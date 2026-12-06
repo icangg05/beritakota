@@ -35,7 +35,13 @@ class Dashboard extends Component
                     : ['label' => 'Kategori', 'ikon' => 'tag', 'value' => Category::count(),
                         'ket' => 'rubrik berita', 'rute' => $user->can('viewAny', Category::class) ? 'admin.categories.index' : null],
             ],
-            'latestPosts' => (clone $posts)->with('user:id,name')->latestFirst()->limit(5)->get(),
+            // Sebaran berita per kategori untuk pita zona. Satu berita bisa masuk lebih dari satu kategori.
+            'sebaran' => Category::query()
+                ->withCount(['posts' => fn ($q) => $q->when(! $user->isAdmin(), fn ($q) => $q->where('user_id', $user->id))])
+                ->orderByDesc('posts_count')
+                ->orderBy('name')
+                ->get(['id', 'name', 'slug']),
+            'latestPosts' => (clone $posts)->with(['user:id,name', 'categories:id,name'])->latestFirst()->limit(5)->get(),
             // Hanya berita yang sudah pernah dibaca; tanpa kunjungan, peringkat tidak bermakna.
             'popularPosts' => (clone $posts)->where('views', '>', 0)->orderByDesc('views')->limit(5)->get(['id', 'title', 'slug', 'views', 'shares']),
         ]);

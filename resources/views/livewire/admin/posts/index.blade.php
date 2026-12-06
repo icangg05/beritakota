@@ -3,11 +3,7 @@
   @include('livewire.admin.partials.flash')
 
   <x-admin.kepala judul="Berita"
-    keterangan="{{ auth()->user()->isAdmin() ? 'Semua berita yang terbit di portal.' : 'Berita yang Anda tulis.' }}">
-    <x-slot:aksi>
-      <a href="{{ route('admin.posts.create') }}" wire:navigate class="adm-tombol"><x-ikon name="plus" /> Tulis berita</a>
-    </x-slot:aksi>
-  </x-admin.kepala>
+    keterangan="{{ auth()->user()->isAdmin() ? 'Semua berita yang terbit di portal.' : 'Berita yang Anda tulis.' }}" />
 
   <section class="adm-kartu" aria-label="Daftar berita">
     <div class="adm-alat">
@@ -60,7 +56,7 @@
               <tr wire:key="post-{{ $post->id }}">
                 <td class="kolom-utama">
                   <div class="adm-sel-berita">
-                    <img src="{{ $post->imageUrl() }}" alt="" width="72" height="46" loading="lazy"
+                    <img src="{{ $post->thumbUrl(160) }}" alt="" width="72" height="46" loading="lazy"
                       class="adm-gambar-kecil">
                     <div class="adm-sel-berita__teks">
                       <a href="{{ route('admin.posts.edit', $post->id) }}" wire:navigate>{{ $post->title }}</a>
@@ -73,7 +69,7 @@
                   @else
                     <span class="adm-deret-lencana">
                       @foreach ($post->categories as $cat)
-                        <span class="adm-lencana adm-lencana--info">{{ $cat->name }}</span>
+                        <span class="adm-zona adm-zona--{{ $cat->zona() }}">{{ $cat->name }}</span>
                       @endforeach
                     </span>
                   @endif

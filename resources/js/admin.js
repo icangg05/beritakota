@@ -3,8 +3,9 @@
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import recaptcha from './admin/recaptcha';
 import richEditor from './admin/rich-editor';
+import jagaPerubahan from './admin/jaga-perubahan';
 
-const KUNCI_TEMA = 'wirenews:admin-tema';
+const KUNCI_TEMA = 'beritakota:admin-tema';
 
 /** Tema terang bawaan; gelap hanya bila dipilih lewat pengalih di topbar. */
 function terapkanTema() {
@@ -18,8 +19,12 @@ function terapkanTema() {
 // wire:navigate mengganti <html> attributes dari respons server: pasang ulang tema setiap pindah halaman.
 document.addEventListener('livewire:navigated', terapkanTema);
 
+// Dipakai penjaga perubahan form (interceptRequest).
+window.Livewire ??= Livewire;
+
 Alpine.data('recaptcha', recaptcha);
 Alpine.data('richEditor', richEditor);
+Alpine.data('jagaPerubahan', jagaPerubahan);
 
 Alpine.data('temaAdmin', () => ({
     gelap: document.documentElement.dataset.tema === 'gelap',

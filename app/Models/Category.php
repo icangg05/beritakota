@@ -25,6 +25,15 @@ class Category extends Model
         return route('categories.show', $this);
     }
 
+    /**
+     * Nomor warna zona (1-8) untuk panel admin: kategori tampil sebagai kotak legenda berwarna seperti zona di
+     * peta tata ruang (lihat .adm-zona di resources/css/admin.css). Tetap per kategori karena diturunkan dari id.
+     */
+    public function zona(): int
+    {
+        return (max(1, (int) $this->id) - 1) % 8 + 1;
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';

@@ -32,6 +32,24 @@ class AdminContentTest extends TestCase
         }
     }
 
+    public function test_dashboard_shows_category_spread_for_own_posts(): void
+    {
+        $editor = User::factory()->create();
+        $pemerintahan = Category::factory()->create(['name' => 'Pemerintahan']);
+        $event = Category::factory()->create(['name' => 'Event']);
+        Post::factory()->for($editor)->create()->categories()->attach($pemerintahan);
+        Post::factory()->create()->categories()->attach($event);
+
+        $this->actingAs($editor)->get('/admin')
+            ->assertOk()
+            ->assertSee('Sebaran kategori')
+            ->assertSee('Sebaran berita: Pemerintahan 1', false)
+            ->assertDontSee('Event 1', false)
+            ->assertSee('adm-zona--'.$pemerintahan->zona(), false);
+
+        $this->assertSame(1, Category::make(['id' => 9])->forceFill(['id' => 9])->zona());
+    }
+
     public function test_editor_cannot_manage_categories_or_users(): void
     {
         $this->actingAs(User::factory()->create());
@@ -187,6 +205,7 @@ class AdminContentTest extends TestCase
 
         Livewire::test(UserForm::class)
             ->set('name', 'Penulis Baru')
+            ->set('username', 'Penulis_Baru')
             ->set('email', 'Penulis@Kendari.test')
             ->set('role', User::ROLE_EDITOR)
             ->set('password', 'password-aman')
@@ -194,7 +213,7 @@ class AdminContentTest extends TestCase
             ->call('save')
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas('users', ['email' => 'penulis@kendari.test', 'role' => User::ROLE_EDITOR]);
+        $this->assertDatabaseHas('users', ['username' => 'penulis_baru', 'email' => 'penulis@kendari.test', 'role' => User::ROLE_EDITOR]);
 
         Livewire::test(UserForm::class, ['user' => $admin])
             ->set('role', User::ROLE_EDITOR)

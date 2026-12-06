@@ -71,7 +71,7 @@
     </ul>
 
     <p class="mt-auto px-5 pt-8 pb-6 text-[11px] text-teks-2 dark:text-gray-400">
-      &#169; 2021-{{ now()->year }} Dinas Komunikasi dan Informatika Kota Kendari
+      &#169; 2021-{{ now()->year }} <a href="https://diskominfo.kendarikota.go.id" target="_blank" rel="noopener" class="hover:underline">Dinas Komunikasi dan Informatika Kota Kendari</a>
     </p>
   </nav>
 </div>

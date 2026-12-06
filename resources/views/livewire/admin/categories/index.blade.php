@@ -28,7 +28,7 @@
             <tbody>
               @foreach ($categories as $category)
                 <tr wire:key="category-{{ $category->id }}" @class(['terpilih' => $editingId === $category->id])>
-                  <td class="kolom-utama"><strong>{{ $category->name }}</strong></td>
+                  <td class="kolom-utama"><strong @class(['adm-zona', 'adm-zona--' . $category->zona(), 'adm-zona--arsir' => $category->posts_count === 0])>{{ $category->name }}</strong></td>
                   <td data-label="Alamat" class="redup">
                     <a href="{{ $category->url() }}" target="_blank" rel="noopener">/category/{{ $category->slug }}</a>
                   </td>

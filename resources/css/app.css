@@ -38,20 +38,25 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Tata letak koran daring: dasar putih, teks hampir hitam, garis abu tipis, dan satu warna aksen biru
-  (aksi) untuk bilah judul blok, ticker, lencana kategori, dan hover judul. Kaki halaman memakai slate
-  gelap. Mode gelap memakai tinta-slate yang sama dengan panel admin.
+  Tata letak koran daring dalam kotak: latar halaman abu dingin (latar), kotak isi putih selebar 1240px,
+  teks hampir hitam, garis abu tipis, dan satu warna aksen biru (aksi) untuk bilah judul blok, ticker,
+  lencana kategori, dan hover judul. Kepala dan kaki halaman memakai biru aksi yang sama sebagai bingkai.
+  Mode gelap memakai tinta-slate yang sama dengan panel admin.
 */
 @theme {
+  /* Biru web kota (kdi-kendarikota): navy `kota` untuk bidang besar (kepala, kaki, bilah judul blok, ticker),
+     biru `aksi` untuk tombol, tautan, fokus, dan halaman aktif. */
+  --color-kota: #173454;
+  --color-kota-tekan: #10263f;
   --color-aksi: #1a5590;
   --color-aksi-hover: #154676;
   --color-aksi-terang: oklch(0.8 0.085 251);
-  --color-navy: #173454;
   --color-teks: #1d1d1d;
   --color-teks-2: #383838;
   --color-garis: #e9e9e9;
   --color-garis-isian: oklch(0.76 0.025 257);
-  --color-kaki: #25313d;
+  --color-latar: #e4e7eb;
+  --color-bilah: #f4f5f7;
   --color-verif: #2d7cfa;
   --color-ticker: #ffeb3b;
 
@@ -59,6 +64,7 @@
   --color-dark-primary: oklch(0.2 0.009 265);
   --color-dark-secondary: oklch(0.245 0.014 265);
   --color-dark-garis: oklch(0.32 0.014 265);
+  --color-dark-latar: oklch(0.155 0.008 265);
 
   --font-sans: 'Exo 2', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
     'Noto Color Emoji';
@@ -126,6 +132,11 @@
     outline-color: var(--color-aksi-terang);
   }
 
+  /* Di atas slate gelap (kepala, kaki) cincin biru tenggelam; pakai putih. */
+  .permukaan-gelap :focus-visible {
+    outline-color: #fff;
+  }
+
   a {
     text-underline-offset: 0.2em;
     text-decoration-thickness: from-font;
@@ -140,6 +151,58 @@
   h2,
   h3 {
     text-wrap: balance;
+  }
+}
+
+/*
+  Latar kota di kiri-kanan kotak isi: langit bergradien, pita bukit-laut (kendari-laut.svg, direntang), dan
+  siluet Masjid Al-Alam, rumah Tolaki, Tugu MTQ (kiri) serta Jembatan Teluk Kendari (kanan). SVG kecil
+  (total ±6 KB, ±2 KB gzip) dipakai sebagai topeng, jadi warnanya ikut tema. Hanya mulai 1440px, saat celah
+  samping kotak cukup lebar; di bawahnya gambar tidak diunduh. Tinggi siluet mengikuti lebar celah agar tugu
+  (x 470 dari 640, viewBox setinggi 900) tetap utuh. Halaman login admin memakai berkas yang sama (admin.css).
+*/
+:root {
+  --langit-atas: #eef3f8;
+  --langit-bawah: #d2deea;
+  --siluet: rgb(26 85 144 / 0.5);
+}
+
+.dark {
+  --langit-atas: oklch(0.155 0.008 265);
+  --langit-bawah: oklch(0.21 0.028 255);
+  --siluet: oklch(0.45 0.06 255 / 0.5);
+}
+
+@media (min-width: 90rem) {
+  .latar-kota {
+    background-image: linear-gradient(180deg, var(--langit-atas), var(--langit-bawah));
+    background-attachment: fixed;
+  }
+
+  .latar-kota::before,
+  .latar-kota::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    z-index: -1;
+    width: calc((100vw - 1240px) / 2);
+    height: min(82vh, 760px, calc((100vw - 1240px) * 1.62));
+    background-color: var(--siluet);
+    mask-repeat: no-repeat;
+    mask-size: auto 100%, 100% 100%;
+    pointer-events: none;
+  }
+
+  .latar-kota::before {
+    left: 0;
+    mask-image: url('/image/latar/kendari-kiri.svg'), url('/image/latar/kendari-laut.svg');
+    mask-position: right bottom, 0 0;
+  }
+
+  .latar-kota::after {
+    right: 0;
+    mask-image: url('/image/latar/kendari-kanan.svg'), url('/image/latar/kendari-laut.svg');
+    mask-position: left bottom, 0 0;
   }
 }
 
@@ -193,7 +256,24 @@
   background-image: linear-gradient(180deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.5) 40%, rgb(0 0 0 / 0.9) 72%, rgb(0 0 0 / 0.92) 100%);
 }
 
-/* Ticker berita terkini: berhenti saat disorot, diam bagi yang memilih gerak minimal. */
+/* Ticker berita terkini: berhenti saat disorot, diam bagi yang memilih gerak minimal. Pada bahasa Arab (RTL)
+   isinya berjangkar di kanan, jadi berjalan ke kanan: awal kalimat (sisi kanan) masuk lebih dulu dan
+   salinan kedua menyambung tanpa jeda. */
+@media (prefers-reduced-motion: no-preference) {
+  [dir='rtl'] .ticker-isi {
+    animation-name: ticker-rtl;
+  }
+}
+
+@keyframes ticker-rtl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+
 .ticker-jalur:hover .ticker-isi,
 .ticker-jalur:focus-within .ticker-isi {
   animation-play-state: paused;
@@ -272,4 +352,24 @@
   margin: 0;
   aspect-ratio: 3 / 2;
   object-fit: cover;
+}
+
+/* Google Translate (pilihan ID/EN/AR di bilah atas, components/pilih-bahasa): sembunyikan bilah, tooltip, dan
+   sorotan bawaannya, serta geser 40px yang dipasang Google pada <body>. */
+body > .skiptranslate,
+.goog-te-banner-frame,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+.goog-text-highlight {
+  background: none !important;
+  box-shadow: none !important;
 }

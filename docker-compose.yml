@@ -1,9 +1,9 @@
-name: wirenews
+name: beritakota
 
 services:
   app:
     build: .
-    image: wirenews-app
+    image: beritakota-app
     ports:
       - "8005:80"
     volumes:
@@ -18,7 +18,7 @@ services:
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: wirenews
+      MYSQL_DATABASE: beritakota
     ports:
       - "3308:3306"
     volumes:

@@ -36,7 +36,9 @@
   $adaSampul = ($image && ! $errors->has('image')) || ($post?->image && ! $removeImage);
   $awalanSlug = preg_replace('#^https?://#', '', rtrim(url('/'), '/')) . '/';
 @endphp
-<form wire:submit="save" class="adm-tumpuk" novalidate>
+{{-- jagaPerubahan: konfirmasi bila halaman di-refresh/ditutup atau pindah menu saat ada perubahan yang belum disimpan. --}}
+<form wire:submit="save" class="adm-tumpuk" novalidate
+  x-data="jagaPerubahan(@js($post ? 'Perubahan berita belum disimpan. Tinggalkan halaman ini?' : 'Berita yang sedang ditulis belum disimpan. Tinggalkan halaman ini?'))">
   <x-admin.kepala :judul="$post ? 'Sunting berita' : 'Tulis berita'"
     :keterangan="$post ? 'Perubahan langsung tampil di portal setelah disimpan.' : 'Isi judul, tulis beritanya, lalu simpan untuk menerbitkan.'"
     :kembali="route('admin.posts.index')" kembali-label="Daftar berita">
@@ -57,7 +59,7 @@
     </div>
   @endif
 
-  <div class="adm-kisi adm-kisi--utama">
+  <div class="adm-kisi adm-kisi--utama adm-kisi--rentang">
     {{-- Kolom utama: judul, alamat, isi --}}
     <section class="adm-kartu" aria-label="Isi berita">
       <div class="adm-kartu__isi adm-form">
@@ -76,7 +78,7 @@
           </div>
         </x-admin.isian>
 
-        <x-admin.isian label="Isi berita" galat="content" wajib>
+        <x-admin.isian class="adm-isian--rentang" label="Isi berita" galat="content" wajib>
           <div wire:ignore x-data="richEditor({ placeholder: 'Tulis isi berita di sini…' })" class="adm-editor">
             <div class="adm-editor__alat" role="toolbar" aria-label="Format isi berita">
               @foreach ($alatEditor as $kelompok)
@@ -99,7 +101,7 @@
                 x-on:change="uploadImage($event)">
             </div>
             <div class="adm-editor__muat" x-show="!ready">Memuat editor…</div>
-            <div x-ref="editor"></div>
+            <div x-ref="editor" class="adm-editor__isi"></div>
           </div>
           @error('editorImage')
             <p class="adm-galat"><x-ikon name="circle-alert" /> <span>Gambar di isi berita: {{ $message }}</span></p>
@@ -147,7 +149,7 @@
               @if ($image && ! $errors->has('image'))
                 <img src="{{ $image->temporaryUrl() }}" alt="Pratinjau gambar sampul baru">
               @elseif ($post?->image && ! $removeImage)
-                <img src="{{ $post->imageUrl() }}" alt="Gambar sampul saat ini">
+                <img src="{{ $post->thumbUrl(640) }}" alt="Gambar sampul saat ini">
               @else
                 <div class="adm-unggah__kosong">
                   <x-ikon name="image-plus" />
@@ -174,7 +176,7 @@
               @endif
             </div>
 
-            <p class="adm-bantuan">JPG, PNG, atau WEBP, maksimal 1 MB. Tanpa sampul, portal memakai lambang Kota
+            <p class="adm-bantuan">JPG, PNG, atau WEBP, maksimal {{ $maksGambarMb }} MB{{ $kompresAktif ? '; otomatis dikompres ke WebP' : '' }}. Tanpa sampul, portal memakai lambang Kota
               Kendari.</p>
             @error('image')
               <p class="adm-galat"><x-ikon name="circle-alert" /> <span>{{ $message }}</span></p>
@@ -194,7 +196,8 @@
             <div class="adm-opsi" role="group" aria-labelledby="judul-kategori">
               @foreach ($categories as $category)
                 <label wire:key="kat-{{ $category->id }}">
-                  <input wire:model="categoryIds" type="checkbox" value="{{ $category->id }}"> {{ $category->name }}
+                  <input wire:model="categoryIds" type="checkbox" value="{{ $category->id }}">
+                  <span class="adm-zona adm-zona--{{ $category->zona() }}">{{ $category->name }}</span>
                 </label>
               @endforeach
             </div>
@@ -211,10 +214,10 @@
   <div class="adm-bilah-simpan">
     <p class="adm-bilah-simpan__status" role="status">
       @if ($post)
-        <span wire:dirty>Ada perubahan yang belum disimpan.</span>
-        <span wire:dirty.remove>Belum ada perubahan.</span>
+        <span wire:dirty><span class="adm-simbol adm-simbol--arsir" aria-hidden="true"></span> Ada perubahan yang belum disimpan.</span>
+        <span wire:dirty.remove><span class="adm-simbol" aria-hidden="true"></span> Tersimpan, belum ada perubahan.</span>
       @else
-        <span>Berita baru, terbit setelah disimpan.</span>
+        <span><span class="adm-simbol adm-simbol--baru" aria-hidden="true"></span> Berita baru, terbit setelah disimpan.</span>
       @endif
     </p>
     <div class="adm-bilah-simpan__aksi">

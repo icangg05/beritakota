@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
@@ -14,6 +16,8 @@ class Profile extends Component
 {
     public string $name = '';
 
+    public string $username = '';
+
     public string $email = '';
 
     public string $current_password = '';
@@ -25,6 +29,7 @@ class Profile extends Component
     public function mount(): void
     {
         $this->name = auth()->user()->name;
+        $this->username = auth()->user()->username;
         $this->email = auth()->user()->email;
     }
 
@@ -32,12 +37,17 @@ class Profile extends Component
     {
         $user = auth()->user();
 
+        $this->username = Str::lower(trim($this->username));
+
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'regex:'.User::USERNAME_PATTERN, Rule::unique('users', 'username')->ignore($user->id)],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+        ], [
+            'username.regex' => 'Nama pengguna 3-50 karakter, hanya huruf kecil, angka, dan garis bawah.',
         ]);
 
-        $user->update(['name' => $this->name, 'email' => strtolower($this->email)]);
+        $user->update(['name' => $this->name, 'username' => $this->username, 'email' => strtolower($this->email)]);
 
         session()->flash('status', 'Profil berhasil diperbarui.');
     }

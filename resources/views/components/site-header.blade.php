@@ -2,17 +2,17 @@
 
 @php
   $iconButton =
-      'flex h-full items-center justify-center px-3 text-lg text-teks transition-colors duration-300 hover:text-aksi dark:text-gray-300 dark:hover:text-aksi-terang';
+      'flex h-full items-center justify-center px-3 text-lg text-white/85 transition-colors duration-300 hover:bg-white/10 hover:text-white';
 @endphp
 
-<header class="sticky top-0 z-50 bg-white shadow-kepala dark:bg-dark-primary dark:shadow-black/60">
+{{-- Bilah kepala navy web kota (kota, #173454 seperti kdi-kendarikota); menu aktif berlatar navy lebih gelap bergaris
+     bawah putih. Sama di kedua tema. --}}
+<header class="permukaan-gelap sticky top-0 z-50 bg-kota shadow-kepala dark:shadow-black/60">
   <div class="relative mx-auto flex h-[55px] max-w-[1200px] items-center pl-5 pr-2 lg:pr-3">
     {{-- Logo --}}
     <a href="{{ route('home') }}" aria-label="{{ config('app.name') }} - Beranda" class="mr-auto shrink-0">
-      <img src="{{ asset('image/logo-hitam.svg') }}" alt="{{ config('app.name') }}" width="476" height="86"
-        class="h-9 w-auto lg:h-10 dark:hidden">
       <img src="{{ asset('image/logo.svg') }}" alt="{{ config('app.name') }}" width="476" height="86"
-        class="hidden h-9 w-auto lg:h-10 dark:block">
+        class="h-9 w-auto lg:h-10">
     </a>
 
     {{-- Menu kategori --}}
@@ -22,7 +22,11 @@
           @php $current = request()->is('category/' . $item->slug); @endphp
           <li class="h-full">
             <a href="{{ $item->url() }}" @if ($current) aria-current="page" @endif
-              class="flex h-full items-center px-3 text-[15px] font-bold whitespace-nowrap text-teks transition-colors duration-300 hover:text-aksi xl:px-5 xl:text-base dark:text-gray-200 dark:hover:text-aksi-terang">
+              @class([
+                  'flex h-full items-center px-3 text-[15px] font-bold whitespace-nowrap transition-colors duration-300 xl:px-5 xl:text-base',
+                  'bg-kota-tekan text-white shadow-[inset_0_-3px_0_#fff]' => $current,
+                  'text-white/90 hover:bg-white/10 hover:text-white' => !$current,
+              ])>
               {{ $item->name }}
             </a>
           </li>
@@ -46,13 +50,12 @@
 
     {{-- Kotak cari menutupi bilah menu --}}
     <form id="pencarian-kepala" action="{{ route('search') }}" method="GET" role="search" x-show="isSearch" x-cloak
-      x-transition.opacity.duration.200ms
-      class="absolute inset-0 flex items-center gap-2 bg-white pl-5 pr-2 lg:pr-3 dark:bg-dark-primary">
+      x-transition.opacity.duration.200ms class="absolute inset-0 flex items-center gap-2 bg-kota pl-5 pr-2 lg:pr-3">
       <label for="header-search" class="sr-only">Cari berita</label>
-      <i class="fa-solid fa-magnifying-glass text-teks-2 dark:text-gray-400" aria-hidden="true"></i>
+      <i class="fa-solid fa-magnifying-glass text-white/70" aria-hidden="true"></i>
       <input x-ref="headerSearch" type="search" id="header-search" name="q" value="{{ request('q') }}" required
         placeholder="Ketik kata kunci lalu tekan Enter..."
-        class="h-full min-w-0 flex-1 bg-transparent px-2 text-base text-teks outline-none placeholder:text-teks-2/60 focus-visible:outline-none dark:text-gray-100 dark:placeholder:text-gray-500">
+        class="h-full min-w-0 flex-1 bg-transparent px-2 text-base text-white caret-white outline-none placeholder:text-white/60 focus-visible:outline-none">
       <button type="button" x-on:click="isSearch = false" class="{{ $iconButton }}" aria-label="Tutup pencarian">
         <i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i>
       </button>

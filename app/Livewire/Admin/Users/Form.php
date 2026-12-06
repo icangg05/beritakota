@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Users;
 
 use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
@@ -16,6 +17,8 @@ class Form extends Component
     public ?User $user = null;
 
     public string $name = '';
+
+    public string $username = '';
 
     public string $email = '';
 
@@ -32,6 +35,7 @@ class Form extends Component
 
             $this->user = $user;
             $this->name = $user->name;
+            $this->username = $user->username;
             $this->email = $user->email;
             $this->role = $user->role;
 
@@ -51,14 +55,20 @@ class Form extends Component
 
         $isSelf = $user->exists && $user->id === auth()->id();
 
+        $this->username = Str::lower(trim($this->username));
+
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'regex:'.User::USERNAME_PATTERN, Rule::unique('users', 'username')->ignore($user->id)],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
             'password' => [$user->exists ? 'nullable' : 'required', 'string', 'confirmed', Password::min(8)],
+        ], [
+            'username.regex' => 'Nama pengguna 3-50 karakter, hanya huruf kecil, angka, dan garis bawah.',
         ]);
 
         $user->name = $this->name;
+        $user->username = $this->username;
         $user->email = strtolower($this->email);
 
         // Admin tidak bisa mengubah role akunnya sendiri (mencegah terkunci dari panel).

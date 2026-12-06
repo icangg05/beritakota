@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Gambar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -63,6 +64,15 @@ class Post extends Model
     public function url(): string
     {
         return route('posts.show', $this);
+    }
+
+    /**
+     * Versi kecil WebP sampul untuk kartu dan daftar (App\Support\Gambar::kecil), atau lambang kota bila
+     * sampul kosong atau berkasnya tidak ada. imageUrl() tetap dipakai untuk og:image dan sitemap.
+     */
+    public function thumbUrl(int $width = 480): string
+    {
+        return Gambar::kecil($this->image, $width) ?? asset('image/kota-kendari.png');
     }
 
     public function imageUrl(): string

@@ -12,7 +12,7 @@
   <link rel="preload" href="/fonts/exo-2/exo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     try {
-      document.documentElement.dataset.tema = localStorage.getItem('wirenews:admin-tema') === 'gelap' ? 'gelap' : 'terang';
+      document.documentElement.dataset.tema = localStorage.getItem('beritakota:admin-tema') === 'gelap' ? 'gelap' : 'terang';
     } catch (e) {}
   </script>
 

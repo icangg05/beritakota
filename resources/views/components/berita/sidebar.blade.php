@@ -11,7 +11,7 @@
     aria-labelledby="sidebar-{{ str($title)->slug() }}">
     <div class="mx-5 -mt-5 mb-5">
       <h2 id="sidebar-{{ str($title)->slug() }}"
-        class="inline-flex items-center gap-2 rounded-full bg-aksi px-5 py-[7px] text-lg leading-tight font-bold uppercase text-white">
+        class="inline-flex items-center gap-2 rounded-full bg-kota px-5 py-[7px] text-lg leading-tight font-bold uppercase text-white">
         <i class="{{ $icon }} text-[0.9em]" aria-hidden="true"></i>
         {{ $title }}
       </h2>
@@ -36,7 +36,7 @@
               </p>
             </div>
             <a href="{{ $item->url() }}" tabindex="-1" aria-hidden="true" class="w-[30%] shrink-0 self-start">
-              <img src="{{ $item->imageUrl() }}" alt="{{ $item->title }}" loading="lazy"
+              <img src="{{ $item->thumbUrl(240) }}" alt="{{ $item->title }}" loading="lazy"
                 class="aspect-[12/7] w-full rounded-[3px] bg-garis object-cover dark:bg-dark-garis">
             </a>
           </article>

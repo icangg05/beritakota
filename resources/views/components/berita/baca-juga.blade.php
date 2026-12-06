@@ -8,7 +8,7 @@
   </p>
   <div class="flex items-center gap-2.5 p-2.5">
     <a href="{{ $news->url() }}" tabindex="-1" aria-hidden="true" class="w-[30%] shrink-0 md:w-[15%]">
-      <img src="{{ $news->imageUrl() }}" alt="{{ $news->title }}" loading="lazy"
+      <img src="{{ $news->thumbUrl(240) }}" alt="{{ $news->title }}" loading="lazy"
         class="m-0! aspect-[12/7] w-full rounded-[3px] bg-garis object-cover dark:bg-dark-garis">
     </a>
     <a href="{{ $news->url() }}"

@@ -44,6 +44,118 @@ Alpine.data('mobileSearch', (endpoint) => ({
     },
 }));
 
+/* ------------------------------------------------------------------
+ | Pilihan bahasa ID / EN / AR (components/pilih-bahasa.blade.php)
+ |
+ | Terjemahan memakai Google Translate seperti kdi-kendarikota. Pilihan disimpan Google sendiri
+ | di kuki "googtrans" (/id/en atau /id/ar), jadi halaman berikutnya ikut diterjemahkan; skrip
+ | Google baru dimuat saat pengunjung memilih EN/AR (atau sejak <head> bila pilihan itu sudah
+ | aktif, lihat components/layouts/app.blade.php). Kembali ke ID menghapus kuki lalu memuat
+ | ulang halaman. Bahasa Arab membalik arah halaman (dir="rtl").
+ * ------------------------------------------------------------------ */
+const BAHASA_TERJEMAH = ['en', 'ar'];
+
+const bahasaAktif = () => {
+    const nilai = decodeURIComponent(document.cookie.match(/(?:^|; )googtrans=([^;]*)/)?.[1] ?? '');
+    const kode = nilai.split('/').pop();
+
+    return BAHASA_TERJEMAH.includes(kode) ? kode : 'id';
+};
+
+const aturKukiTerjemah = (nilai) => {
+    const host = location.hostname;
+    // Google memasang kuki di host dan domain induknya; keduanya diatur/dihapus agar tidak tertinggal.
+    for (const domain of [null, host, '.' + host.replace(/^www\./, '')]) {
+        document.cookie = `googtrans=${nilai ?? ''}; path=/;${domain ? ` domain=${domain};` : ''}${nilai ? '' : ' expires=Thu, 01 Jan 1970 00:00:00 GMT;'}`;
+    }
+};
+
+const aturArah = (kode) => {
+    document.documentElement.dir = kode === 'ar' ? 'rtl' : 'ltr';
+};
+
+let skripTerjemah;
+const muatGoogleTranslate = () => {
+    // Halaman dibuka dengan EN/AR aktif: skrip sudah dimuat sejak <head>, pakai janji itu.
+    if (!skripTerjemah && window.__terjemahAwal) {
+        skripTerjemah = window.__terjemahAwal;
+        window.__terjemahAwal = undefined;
+        skripTerjemah.catch(() => (skripTerjemah = undefined));
+    }
+
+    return (skripTerjemah ??= new Promise((selesai, gagal) => {
+        window.googleTranslateElementInit = () => {
+            new window.google.translate.TranslateElement(
+                { pageLanguage: 'id', includedLanguages: 'id,en,ar', autoDisplay: false },
+                'google_translate_element',
+            );
+            selesai();
+        };
+        const skrip = document.createElement('script');
+        skrip.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        skrip.async = true;
+        skrip.onerror = () => {
+            skripTerjemah = undefined;
+            gagal(new Error('Google Translate tidak dapat dimuat'));
+        };
+        document.head.appendChild(skrip);
+    }));
+};
+
+/** Pilih bahasa di pemilih bawaan Google (tersembunyi) begitu pemilih itu siap. */
+const terjemahkanKe = (kode) =>
+    new Promise((selesai, gagal) => {
+        const coba = (sisa) => {
+            const pilihan = document.querySelector('#google_translate_element select.goog-te-combo');
+            if (pilihan && [...pilihan.options].some((o) => o.value === kode)) {
+                pilihan.value = kode;
+                pilihan.dispatchEvent(new Event('change'));
+                return selesai();
+            }
+            if (sisa <= 0) return gagal(new Error('Pemilih bahasa Google tidak muncul'));
+            setTimeout(() => coba(sisa - 1), 250);
+        };
+        coba(40);
+    });
+
+// Satu keadaan untuk semua pemilih di halaman (bilah atas dan menu ponsel).
+Alpine.store('terjemah', {
+    bahasa: bahasaAktif(),
+    memuat: false,
+    galat: false,
+    async pilih(kode) {
+        if (kode === this.bahasa || this.memuat) return;
+
+        if (kode === 'id') {
+            // Cara paling bersih mengembalikan teks asli: hapus kuki lalu muat ulang.
+            aturKukiTerjemah(null);
+            location.reload();
+            return;
+        }
+
+        const sebelumnya = this.bahasa;
+        this.memuat = true;
+        this.galat = false;
+        aturKukiTerjemah('/id/' + kode);
+
+        try {
+            await muatGoogleTranslate();
+            await terjemahkanKe(kode);
+            aturArah(kode);
+            this.bahasa = kode;
+        } catch {
+            aturKukiTerjemah(sebelumnya === 'id' ? null : '/id/' + sebelumnya);
+            this.galat = true;
+        } finally {
+            this.memuat = false;
+        }
+    },
+});
+
+if (bahasaAktif() !== 'id') {
+    muatGoogleTranslate().catch(() => {});
+}
+
 window.Alpine = Alpine;
 Alpine.start();
 
@@ -97,14 +209,19 @@ function initClock() {
     const dateEl = document.getElementById('current-date');
     const timeZone = 'Asia/Makassar';
 
-    const timeFormat = new Intl.DateTimeFormat('id-ID', {
+    // Tanggal dan jam ditulis ulang tiap detik, jadi tidak diterjemahkan Google (translate="no"); formatnya
+    // langsung mengikuti bahasa yang dipilih. Bahasa Arab tetap memakai angka Latin.
+    const bahasa = bahasaAktif();
+    const locale = { id: 'id-ID', en: 'en-GB', ar: 'ar-u-nu-latn' }[bahasa];
+
+    const timeFormat = new Intl.DateTimeFormat(locale, {
         timeZone,
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
         hour12: false,
     });
-    const dateFormat = new Intl.DateTimeFormat('id-ID', {
+    const dateFormat = new Intl.DateTimeFormat(locale, {
         timeZone,
         weekday: 'long',
         day: '2-digit',
@@ -116,7 +233,7 @@ function initClock() {
         const now = new Date();
 
         if (timeEl) timeEl.textContent = timeFormat.format(now).replaceAll('.', ':');
-        if (dateEl) dateEl.textContent = dateFormat.format(now).replace(',', '');
+        if (dateEl) dateEl.textContent = bahasa === 'id' ? dateFormat.format(now).replace(',', '') : dateFormat.format(now);
     };
 
     tick();

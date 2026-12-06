@@ -5,7 +5,7 @@ Portal berita resmi Pemerintah Kota Kendari, dikelola Diskominfo Kota Kendari. A
 - **Situs publik**: beranda, detail berita (`/{slug}`), kategori (`/category/{slug}`), pencarian (`/search`), `sitemap.xml`, dan `robots.txt`. Halaman publik tidak memakai session atau cookie, jadi ringan dan bisa di-cache.
 - **Panel admin** (`/admin`): kelola berita, kategori, pengguna, dan profil. Login memakai reCAPTCHA v2. Ada dua peran: Admin dan Editor.
 
-Teknologi: Laravel 13 (PHP 8.3+, image Docker memakai PHP 8.4), Livewire 4 untuk panel admin, Blade + Tailwind CSS v4 untuk situs publik, Alpine.js, Swiper, MySQL 8.4. Huruf Exo 2 di-host sendiri di `public/fonts`.
+Teknologi: Laravel 13 (PHP 8.3+, image Docker memakai PHP 8.5.12), Livewire 4 untuk panel admin, Blade + Tailwind CSS v4 untuk situs publik, Alpine.js, Swiper, MySQL 8.4. Huruf Exo 2 di-host sendiri di `public/fonts`.
 
 ## Menjalankan dengan Docker
 
@@ -15,7 +15,7 @@ docker compose up -d --build
 ```
 
 - Situs: http://localhost:8005
-- MySQL: `localhost:3308` (user `root`, password `root`, database `wirenews`)
+- MySQL: `localhost:3308` (user `root`, password `root`, database `beritakota`)
 
 Saat container start, `docker/entrypoint.sh` menjalankan migrasi, membuat symlink storage, dan menjalankan seeder bila database masih kosong. Seeder membuat kategori dan satu akun admin awal (lihat `database/seeders/DatabaseSeeder.php`). Segera ganti password akun itu lewat menu "Profil Saya".
 

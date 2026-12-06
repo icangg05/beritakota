@@ -6,12 +6,17 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\ContentSanitizer;
+use App\Support\KompresGambar;
+use App\Support\NamaBerkas;
+use App\Support\PengaturanUnggah;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -21,9 +26,6 @@ use Livewire\WithFileUploads;
 class Form extends Component
 {
     use WithFileUploads;
-
-    /** Batas ukuran gambar (KB), sama seperti panel lama. */
-    public const MAX_IMAGE_KB = 1024;
 
     #[Locked]
     public ?Post $post = null;
@@ -103,7 +105,7 @@ class Form extends Component
     {
         $this->validate(['editorImage' => ['required', ...$this->imageRules()]]);
 
-        $path = $this->editorImage->storeAs('images/content', $this->fileName($this->editorImage), 'public');
+        $path = $this->storeImage($this->editorImage, 'images/content', 'editorImage');
         $this->reset('editorImage');
 
         // URL relatif agar tetap benar walau domain (APP_URL) berubah.
@@ -147,7 +149,7 @@ class Form extends Component
         ]);
 
         if ($this->image) {
-            $post->image = $this->image->storeAs('images', $this->fileName($this->image), 'public');
+            $post->image = $this->storeImage($this->image, 'images', 'image');
         } elseif ($this->removeImage) {
             $post->image = null;
         }
@@ -163,6 +165,8 @@ class Form extends Component
     public function render()
     {
         return view('livewire.admin.posts.form', [
+            'maksGambarMb' => PengaturanUnggah::gambarMb(),
+            'kompresAktif' => PengaturanUnggah::kompres()['aktif'],
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'authors' => Gate::allows('assignAuthor', Post::class)
                 ? User::orderBy('name')->get(['id', 'name'])
@@ -181,7 +185,7 @@ class Form extends Component
     /** @return array<int, string> */
     private function imageRules(): array
     {
-        return ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_IMAGE_KB];
+        return ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.PengaturanUnggah::gambarKb()];
     }
 
     private function uniqueSlug(string $title): string
@@ -202,10 +206,28 @@ class Form extends Component
         return $slug;
     }
 
-    private function fileName(UploadedFile $file): string
+    /**
+     * Simpan gambar ke disk public: WebP terkompres bila bisa, berkas asli bila tidak. Penulisan yang gagal
+     * (disk public tidak melempar galat) dihentikan dengan pesan di isian unggahnya agar data tidak merujuk
+     * berkas yang tidak ada.
+     */
+    private function storeImage(UploadedFile $file, string $folder, string $field): string
     {
-        $name = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'gambar';
+        $disk = Storage::disk('public');
 
-        return now()->format('Y-m-d-His').'-'.Str::lower(Str::random(6)).'-'.Str::limit($name, 60, '').'.'.$file->guessExtension();
+        $nama = fn (string $ekstensi) => NamaBerkas::dariAsli($file->getClientOriginalName(), $ekstensi, $disk, $folder);
+
+        $path = KompresGambar::simpanWebp($file, $disk, $folder, $nama('webp'))
+            ?? $file->storeAs($folder, $nama($file->guessExtension() ?: $file->getClientOriginalExtension()), 'public');
+
+        if (filled($path) && $disk->exists($path)) {
+            return $path;
+        }
+
+        report(new \RuntimeException("Unggahan \"{$file->getClientOriginalName()}\" gagal ditulis ke {$disk->path($folder)}."));
+
+        throw ValidationException::withMessages([
+            $field => 'Gambar gagal disimpan di server. Data belum disimpan; hubungi pengelola server.',
+        ]);
     }
 }

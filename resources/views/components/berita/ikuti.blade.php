@@ -1,8 +1,8 @@
 {{-- Ajakan mengikuti kanal resmi Pemkot di bawah isi berita. --}}
 @php
   $channels = [
-      ['label' => 'Ikuti Facebook Pemkot Kendari', 'icon' => 'fa-brands fa-facebook', 'url' => 'https://www.facebook.com/kendarikota.goideme/', 'text' => 'text-[#1877f2]', 'button' => 'bg-[#1877f2] hover:bg-[#1466d1]'],
-      ['label' => 'Ikuti Instagram @kendarikota', 'icon' => 'fa-brands fa-instagram', 'url' => 'https://www.instagram.com/kendarikota/', 'text' => 'text-[#f00074]', 'button' => 'bg-[#f00074] hover:bg-[#cc0063]'],
+      ['label' => 'Ikuti Facebook Pemkot Kendari', 'icon' => 'fa-brands fa-facebook', 'url' => 'https://www.facebook.com/kendarikota.2025/', 'text' => 'text-[#1877f2]', 'button' => 'bg-[#1877f2] hover:bg-[#1466d1]'],
+      ['label' => 'Ikuti Instagram @kendarikotagoid', 'icon' => 'fa-brands fa-instagram', 'url' => 'https://www.instagram.com/kendarikotagoid/', 'text' => 'text-[#f00074]', 'button' => 'bg-[#f00074] hover:bg-[#cc0063]'],
   ];
 @endphp
 

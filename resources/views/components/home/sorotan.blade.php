@@ -13,7 +13,7 @@
   <div class="grid gap-[30px] md:grid-cols-2 md:gap-4">
     <article>
       <a href="{{ $lead->url() }}" tabindex="-1" aria-hidden="true" class="block">
-        <img src="{{ $lead->imageUrl() }}" alt="{{ $lead->title }}" loading="lazy"
+        <img src="{{ $lead->thumbUrl(960) }}" alt="{{ $lead->title }}" loading="lazy"
           class="aspect-[12/7] w-full rounded-[5px] bg-garis object-cover dark:bg-dark-garis">
       </a>
       <h3 class="mt-3 mb-1.5 text-lg leading-[1.25] font-bold">

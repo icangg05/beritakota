@@ -41,6 +41,7 @@ return [
 
     'attributes' => [
         'name' => 'nama',
+        'username' => 'nama pengguna',
         'email' => 'email',
         'password' => 'kata sandi',
         'current_password' => 'kata sandi saat ini',

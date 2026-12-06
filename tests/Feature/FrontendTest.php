@@ -21,7 +21,11 @@ class FrontendTest extends TestCase
             ->assertSee('<meta name="robots" content="index, follow', false)
             ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
             ->assertSee($post->title)
-            ->assertDontSee('wire:navigate', false);
+            ->assertDontSee('wire:navigate', false)
+            // Pilihan bahasa ID/EN/AR (Google Translate dimuat di browser hanya saat EN/AR dipilih).
+            ->assertSee('aria-label="Pilih bahasa"', false)
+            ->assertSee('id="google_translate_element"', false)
+            ->assertSee("includedLanguages: 'id,en,ar'", false);
 
         $this->assertNull($response->headers->get('X-Robots-Tag'));
         $this->assertEmpty(

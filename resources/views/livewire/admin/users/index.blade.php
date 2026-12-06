@@ -15,7 +15,7 @@
       <label class="adm-cari">
         <x-ikon name="search" />
         <input wire:model.live.debounce.400ms="search" type="search" class="adm-masukan"
-          placeholder="Cari nama atau email…" aria-label="Cari pengguna">
+          placeholder="Cari nama, nama pengguna, atau email…" aria-label="Cari pengguna">
       </label>
       <div class="adm-alat__kanan">
         <span class="adm-alat__jumlah">{{ number_format($users->total(), 0, ',', '.') }} pengguna</span>
@@ -24,7 +24,7 @@
 
     @if ($users->isEmpty())
       <x-admin.kosong ikon="search-x" judul="Pengguna tidak ditemukan"
-        keterangan="Tidak ada nama atau email yang cocok dengan pencarian Anda.">
+        keterangan="Tidak ada nama, nama pengguna, atau email yang cocok dengan pencarian Anda.">
         <button type="button" class="adm-tombol adm-tombol--sekunder adm-tombol--kecil"
           x-on:click="$wire.search = ''; $wire.$refresh()">Hapus pencarian</button>
       </x-admin.kosong>
@@ -54,7 +54,7 @@
                           <span class="adm-catatan">(Anda)</span>
                         @endif
                       </span>
-                      <span class="adm-catatan">{{ $user->email }}</span>
+                      <span class="adm-catatan">{{ $user->username }} &middot; {{ $user->email }}</span>
                     </span>
                   </div>
                 </td>

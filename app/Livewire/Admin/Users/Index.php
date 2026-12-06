@@ -47,7 +47,7 @@ class Index extends Component
         return view('livewire.admin.users.index', [
             'users' => User::query()
                 ->withCount('posts')
-                ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like)))
+                ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('username', 'like', $like)->orWhere('email', 'like', $like)))
                 ->orderBy('name')
                 ->paginate(15),
         ]);

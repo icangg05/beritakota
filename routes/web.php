@@ -69,6 +69,7 @@ Route::prefix('admin')->name('admin.')->middleware('noindex')->group(function ()
         Route::livewire('/users/{user}/edit', Admin\Users\Form::class)->can('viewAny', User::class)->name('users.edit');
 
         Route::livewire('/profile', Admin\Profile::class)->name('profile');
+        Route::livewire('/pengaturan', Admin\Pengaturan::class)->can('manageSettings')->name('settings');
 
         Route::post('/logout', LogoutController::class)->name('logout');
     });

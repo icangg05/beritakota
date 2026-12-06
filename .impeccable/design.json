@@ -1,374 +1,296 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T04:50:02+00:00",
+  "generatedAt": "2026-12-06T13:09:03+00:00",
   "title": "Design System: Portal Berita Kota Kendari",
   "extensions": {
     "colorMeta": {
-      "navy": {
+      "kota": {
         "role": "primary",
-        "displayName": "Navy Teluk (admin)",
-        "canonical": "oklch(0.320 0.067 252.6)",
+        "displayName": "Navy Web Kota",
+        "canonical": "#173454",
         "tonalRamp": [
-          "oklch(0.15 0.020 253)",
-          "oklch(0.25 0.063 253)",
-          "oklch(0.35 0.065 253)",
-          "oklch(0.48 0.058 253)",
-          "oklch(0.60 0.050 253)",
-          "oklch(0.72 0.043 253)",
-          "oklch(0.85 0.035 253)",
-          "oklch(0.95 0.010 253)"
+          "#0b1a2b",
+          "#10263f",
+          "#173454",
+          "#24486f",
+          "#3a618d",
+          "#6386ad",
+          "#a3b7cf",
+          "#e1e8f1"
         ]
       },
-      "navy-dalam": {
+      "kota-tekan": {
         "role": "primary",
-        "displayName": "Navy Dalam",
-        "canonical": "oklch(0.265 0.055 253.1)",
-        "tonalRamp": [
-          "oklch(0.15 0.017 253)",
-          "oklch(0.25 0.054 253)",
-          "oklch(0.35 0.051 253)",
-          "oklch(0.48 0.044 253)",
-          "oklch(0.60 0.038 253)",
-          "oklch(0.72 0.032 253)",
-          "oklch(0.85 0.026 253)",
-          "oklch(0.95 0.007 253)"
-        ]
+        "displayName": "Navy Tekan",
+        "canonical": "#10263f"
       },
       "aksi": {
         "role": "primary",
         "displayName": "Biru Aksi",
-        "canonical": "oklch(0.444 0.114 252.1)",
+        "canonical": "#1a5590",
         "tonalRamp": [
-          "oklch(0.15 0.029 252)",
-          "oklch(0.25 0.094 252)",
-          "oklch(0.35 0.104 252)",
-          "oklch(0.48 0.110 252)",
-          "oklch(0.60 0.098 252)",
-          "oklch(0.72 0.085 252)",
-          "oklch(0.85 0.072 252)",
-          "oklch(0.95 0.022 252)"
+          "#0d2a48",
+          "#123c66",
+          "#154676",
+          "#1a5590",
+          "#3a73ad",
+          "#6c98c6",
+          "#a9c3df",
+          "#e3edf7"
         ]
       },
       "aksi-hover": {
         "role": "primary",
         "displayName": "Biru Aksi Tekan",
-        "canonical": "oklch(0.388 0.097 251.5)",
-        "tonalRamp": [
-          "oklch(0.15 0.027 251)",
-          "oklch(0.25 0.085 251)",
-          "oklch(0.35 0.093 251)",
-          "oklch(0.48 0.089 251)",
-          "oklch(0.60 0.078 251)",
-          "oklch(0.72 0.068 251)",
-          "oklch(0.85 0.056 251)",
-          "oklch(0.95 0.017 251)"
-        ]
+        "canonical": "#154676"
       },
-      "krem": {
-        "role": "neutral",
-        "displayName": "Krem Kantor (admin)",
-        "canonical": "oklch(0.964 0.007 88.6)",
-        "tonalRamp": [
-          "oklch(0.15 0.001 89)",
-          "oklch(0.25 0.002 89)",
-          "oklch(0.35 0.003 89)",
-          "oklch(0.48 0.004 89)",
-          "oklch(0.60 0.005 89)",
-          "oklch(0.72 0.005 89)",
-          "oklch(0.85 0.006 89)",
-          "oklch(0.95 0.002 89)"
-        ]
-      },
-      "garis": {
-        "role": "neutral",
-        "displayName": "Garis Pasir (admin)",
-        "canonical": "oklch(0.932 0.013 86.8)",
-        "tonalRamp": [
-          "oklch(0.15 0.001 87)",
-          "oklch(0.25 0.005 87)",
-          "oklch(0.35 0.006 87)",
-          "oklch(0.48 0.008 87)",
-          "oklch(0.60 0.009 87)",
-          "oklch(0.72 0.010 87)",
-          "oklch(0.85 0.012 87)",
-          "oklch(0.95 0.004 87)"
-        ]
-      },
-      "tinta": {
-        "role": "neutral",
-        "displayName": "Tinta",
-        "canonical": "oklch(0.200 0.010 268.2)",
-        "tonalRamp": [
-          "oklch(0.15 0.004 268)",
-          "oklch(0.25 0.010 268)",
-          "oklch(0.35 0.009 268)",
-          "oklch(0.48 0.008 268)",
-          "oklch(0.60 0.007 268)",
-          "oklch(0.72 0.006 268)",
-          "oklch(0.85 0.004 268)",
-          "oklch(0.95 0.001 268)"
-        ]
-      },
-      "redup": {
-        "role": "neutral",
-        "displayName": "Tinta Redup",
-        "canonical": "oklch(0.446 0.040 257.0)",
-        "tonalRamp": [
-          "oklch(0.15 0.010 257)",
-          "oklch(0.25 0.033 257)",
-          "oklch(0.35 0.037 257)",
-          "oklch(0.48 0.039 257)",
-          "oklch(0.60 0.034 257)",
-          "oklch(0.72 0.030 257)",
-          "oklch(0.85 0.025 257)",
-          "oklch(0.95 0.008 257)"
-        ]
-      },
-      "samar": {
-        "role": "neutral",
-        "displayName": "Tinta Samar",
-        "canonical": "oklch(0.535 0.042 257.0)",
-        "tonalRamp": [
-          "oklch(0.15 0.010 257)",
-          "oklch(0.25 0.031 257)",
-          "oklch(0.35 0.035 257)",
-          "oklch(0.48 0.040 257)",
-          "oklch(0.60 0.040 257)",
-          "oklch(0.72 0.035 257)",
-          "oklch(0.85 0.030 257)",
-          "oklch(0.95 0.009 257)"
-        ]
-      },
-      "bahaya": {
-        "role": "status",
-        "displayName": "Merah Bahaya",
-        "canonical": "oklch(0.577 0.245 27.3)",
-        "tonalRamp": [
-          "oklch(0.15 0.053 27)",
-          "oklch(0.25 0.173 27)",
-          "oklch(0.35 0.195 27)",
-          "oklch(0.48 0.224 27)",
-          "oklch(0.60 0.240 27)",
-          "oklch(0.72 0.213 27)",
-          "oklch(0.85 0.185 27)",
-          "oklch(0.95 0.057 27)"
-        ]
-      },
-      "basuh": {
-        "role": "secondary",
-        "displayName": "Basuh Biru"
-      },
-      "basuh-kuat": {
-        "role": "secondary",
-        "displayName": "Basuh Biru Kuat"
-      },
-      "krem-kepala": {
-        "role": "neutral",
-        "displayName": "Krem Kepala"
-      },
-      "permukaan": {
-        "role": "neutral",
-        "displayName": "Putih Permukaan"
-      },
-      "garis-tombol": {
-        "role": "neutral",
-        "displayName": "Garis Tombol"
-      },
-      "garis-kuat": {
-        "role": "neutral",
-        "displayName": "Garis Kuat"
-      },
-      "garis-isian": {
-        "role": "neutral",
-        "displayName": "Garis Isian"
-      },
-      "bahaya-teks": {
-        "role": "status",
-        "displayName": "Teks Bahaya"
-      },
-      "sukses-teks": {
-        "role": "status",
-        "displayName": "Teks Sukses"
-      },
-      "peringatan-teks": {
-        "role": "status",
-        "displayName": "Teks Peringatan"
-      },
-      "gelap-dasar": {
-        "role": "neutral",
-        "displayName": "Gelap: Dasar Slate (publik dark-primary)"
-      },
-      "gelap-permukaan": {
-        "role": "neutral",
-        "displayName": "Gelap: Permukaan (publik dark-secondary)"
-      },
-      "gelap-garis": {
-        "role": "neutral",
-        "displayName": "Gelap: Garis (publik dark-garis)"
-      },
-      "gelap-navy": {
+      "aksi-terang": {
         "role": "primary",
-        "displayName": "Gelap: Navy Dalam"
-      },
-      "gelap-aksi": {
-        "role": "primary",
-        "displayName": "Gelap: Biru Aksi"
-      },
-      "gelap-tautan": {
-        "role": "primary",
-        "displayName": "Gelap: Tautan & Fokus (publik aksi-terang)"
-      },
-      "gelap-tinta": {
-        "role": "neutral",
-        "displayName": "Gelap: Tinta"
+        "displayName": "Biru Aksi Terang (gelap)",
+        "canonical": "oklch(0.8 0.085 251)"
       },
       "teks": {
         "role": "neutral",
         "displayName": "Teks Koran",
-        "canonical": "oklch(0.231 0.000 89.9)",
-        "tonalRamp": [
-          "oklch(0.15 0.000 90)",
-          "oklch(0.25 0.000 90)",
-          "oklch(0.35 0.000 90)",
-          "oklch(0.48 0.000 90)",
-          "oklch(0.60 0.000 90)",
-          "oklch(0.72 0.000 90)",
-          "oklch(0.85 0.000 90)",
-          "oklch(0.95 0.000 90)"
-        ]
+        "canonical": "#1d1d1d"
       },
       "teks-2": {
         "role": "neutral",
         "displayName": "Teks Koran Kedua",
-        "canonical": "oklch(0.341 0.000 89.9)",
-        "tonalRamp": [
-          "oklch(0.15 0.000 90)",
-          "oklch(0.25 0.000 90)",
-          "oklch(0.35 0.000 90)",
-          "oklch(0.48 0.000 90)",
-          "oklch(0.60 0.000 90)",
-          "oklch(0.72 0.000 90)",
-          "oklch(0.85 0.000 90)",
-          "oklch(0.95 0.000 90)"
-        ]
+        "canonical": "#383838"
       },
       "garis-publik": {
         "role": "neutral",
         "displayName": "Garis Koran",
-        "canonical": "oklch(0.934 0.000 89.9)",
-        "tonalRamp": [
-          "oklch(0.15 0.000 90)",
-          "oklch(0.25 0.000 90)",
-          "oklch(0.35 0.000 90)",
-          "oklch(0.48 0.000 90)",
-          "oklch(0.60 0.000 90)",
-          "oklch(0.72 0.000 90)",
-          "oklch(0.85 0.000 90)",
-          "oklch(0.95 0.000 90)"
-        ]
+        "canonical": "#e9e9e9"
       },
-      "kaki": {
+      "latar": {
         "role": "neutral",
-        "displayName": "Slate Kaki",
-        "canonical": "oklch(0.308 0.027 248.7)",
-        "tonalRamp": [
-          "oklch(0.15 0.007 249)",
-          "oklch(0.25 0.026 249)",
-          "oklch(0.35 0.026 249)",
-          "oklch(0.48 0.023 249)",
-          "oklch(0.60 0.020 249)",
-          "oklch(0.72 0.017 249)",
-          "oklch(0.85 0.014 249)",
-          "oklch(0.95 0.003 249)"
-        ]
+        "displayName": "Latar Halaman",
+        "canonical": "#e4e7eb"
       },
-      "verif": {
-        "role": "secondary",
-        "displayName": "Biru Verifikasi",
-        "canonical": "oklch(0.609 0.203 259.7)",
-        "tonalRamp": [
-          "oklch(0.15 0.036 260)",
-          "oklch(0.25 0.138 260)",
-          "oklch(0.35 0.156 260)",
-          "oklch(0.48 0.180 260)",
-          "oklch(0.60 0.202 260)",
-          "oklch(0.72 0.183 260)",
-          "oklch(0.85 0.159 260)",
-          "oklch(0.95 0.042 260)"
-        ]
+      "bilah-tanggal": {
+        "role": "neutral",
+        "displayName": "Bilah Tanggal",
+        "canonical": "#f4f5f7"
       },
       "ticker": {
         "role": "secondary",
         "displayName": "Kuning Ticker",
-        "canonical": "oklch(0.928 0.180 102.5)",
+        "canonical": "#ffeb3b"
+      },
+      "verif": {
+        "role": "secondary",
+        "displayName": "Biru Verifikasi",
+        "canonical": "#2d7cfa"
+      },
+      "abu-1": {
+        "role": "neutral",
+        "displayName": "Kertas Peta",
+        "canonical": "oklch(0.977 0.004 250)",
         "tonalRamp": [
-          "oklch(0.15 0.016 102)",
-          "oklch(0.25 0.070 102)",
-          "oklch(0.35 0.086 102)",
-          "oklch(0.48 0.108 102)",
-          "oklch(0.60 0.127 102)",
-          "oklch(0.72 0.146 102)",
-          "oklch(0.85 0.168 102)",
-          "oklch(0.95 0.053 102)"
+          "oklch(0.21 0.028 252)",
+          "oklch(0.31 0.026 250)",
+          "oklch(0.43 0.024 250)",
+          "oklch(0.52 0.022 250)",
+          "oklch(0.62 0.02 250)",
+          "oklch(0.76 0.016 250)",
+          "oklch(0.87 0.011 250)",
+          "oklch(0.958 0.006 250)"
+        ]
+      },
+      "abu-3": {
+        "role": "neutral",
+        "displayName": "Garis Peta",
+        "canonical": "oklch(0.925 0.008 250)",
+        "tonalRamp": [
+          "oklch(0.21 0.028 252)",
+          "oklch(0.31 0.026 250)",
+          "oklch(0.43 0.024 250)",
+          "oklch(0.52 0.022 250)",
+          "oklch(0.62 0.02 250)",
+          "oklch(0.76 0.016 250)",
+          "oklch(0.87 0.011 250)",
+          "oklch(0.958 0.006 250)"
+        ]
+      },
+      "abu-8": {
+        "role": "neutral",
+        "displayName": "Tinta Redup",
+        "canonical": "oklch(0.43 0.024 250)",
+        "tonalRamp": [
+          "oklch(0.21 0.028 252)",
+          "oklch(0.31 0.026 250)",
+          "oklch(0.43 0.024 250)",
+          "oklch(0.52 0.022 250)",
+          "oklch(0.62 0.02 250)",
+          "oklch(0.76 0.016 250)",
+          "oklch(0.87 0.011 250)",
+          "oklch(0.958 0.006 250)"
+        ]
+      },
+      "abu-10": {
+        "role": "neutral",
+        "displayName": "Tinta Biru-Hitam",
+        "canonical": "oklch(0.21 0.028 252)",
+        "tonalRamp": [
+          "oklch(0.21 0.028 252)",
+          "oklch(0.31 0.026 250)",
+          "oklch(0.43 0.024 250)",
+          "oklch(0.52 0.022 250)",
+          "oklch(0.62 0.02 250)",
+          "oklch(0.76 0.016 250)",
+          "oklch(0.87 0.011 250)",
+          "oklch(0.958 0.006 250)"
+        ]
+      },
+      "basuh": {
+        "role": "neutral",
+        "displayName": "Basuh Biru",
+        "canonical": "oklch(0.965 0.016 250)"
+      },
+      "gelap-bilah": {
+        "role": "primary",
+        "displayName": "Bilah Navy Gelap",
+        "canonical": "oklch(0.34 0.085 255)"
+      },
+      "zona-1": {
+        "role": "secondary",
+        "displayName": "Zona 1: Kuning Permukiman",
+        "canonical": "oklch(0.88 0.15 95)",
+        "tonalRamp": [
+          "oklch(0.2 0.078 95)",
+          "oklch(0.3 0.099 95)",
+          "oklch(0.4 0.119 95)",
+          "oklch(0.5 0.14 95)",
+          "oklch(0.62 0.136 95)",
+          "oklch(0.74 0.111 95)",
+          "oklch(0.86 0.087 95)",
+          "oklch(0.95 0.068 95)"
+        ]
+      },
+      "zona-2": {
+        "role": "secondary",
+        "displayName": "Zona 2: Merah Perdagangan",
+        "canonical": "oklch(0.62 0.2 27)",
+        "tonalRamp": [
+          "oklch(0.2 0.105 27)",
+          "oklch(0.3 0.132 27)",
+          "oklch(0.4 0.159 27)",
+          "oklch(0.5 0.186 27)",
+          "oklch(0.62 0.181 27)",
+          "oklch(0.74 0.148 27)",
+          "oklch(0.86 0.115 27)",
+          "oklch(0.95 0.091 27)"
+        ]
+      },
+      "zona-3": {
+        "role": "secondary",
+        "displayName": "Zona 3: Hijau RTH",
+        "canonical": "oklch(0.7 0.15 145)",
+        "tonalRamp": [
+          "oklch(0.2 0.078 145)",
+          "oklch(0.3 0.099 145)",
+          "oklch(0.4 0.119 145)",
+          "oklch(0.5 0.14 145)",
+          "oklch(0.62 0.136 145)",
+          "oklch(0.74 0.111 145)",
+          "oklch(0.86 0.087 145)",
+          "oklch(0.95 0.068 145)"
+        ]
+      },
+      "zona-4": {
+        "role": "secondary",
+        "displayName": "Zona 4: Ungu Perkantoran",
+        "canonical": "oklch(0.6 0.13 300)",
+        "tonalRamp": [
+          "oklch(0.2 0.068 300)",
+          "oklch(0.3 0.086 300)",
+          "oklch(0.4 0.103 300)",
+          "oklch(0.5 0.121 300)",
+          "oklch(0.62 0.118 300)",
+          "oklch(0.74 0.096 300)",
+          "oklch(0.86 0.075 300)",
+          "oklch(0.95 0.059 300)"
+        ]
+      },
+      "zona-5": {
+        "role": "secondary",
+        "displayName": "Zona 5: Merah Muda Pariwisata",
+        "canonical": "oklch(0.74 0.14 350)",
+        "tonalRamp": [
+          "oklch(0.2 0.073 350)",
+          "oklch(0.3 0.092 350)",
+          "oklch(0.4 0.111 350)",
+          "oklch(0.5 0.13 350)",
+          "oklch(0.62 0.127 350)",
+          "oklch(0.74 0.104 350)",
+          "oklch(0.86 0.081 350)",
+          "oklch(0.95 0.064 350)"
+        ]
+      },
+      "zona-6": {
+        "role": "secondary",
+        "displayName": "Zona 6: Jingga Pendidikan",
+        "canonical": "oklch(0.76 0.15 62)",
+        "tonalRamp": [
+          "oklch(0.2 0.078 62)",
+          "oklch(0.3 0.099 62)",
+          "oklch(0.4 0.119 62)",
+          "oklch(0.5 0.14 62)",
+          "oklch(0.62 0.136 62)",
+          "oklch(0.74 0.111 62)",
+          "oklch(0.86 0.087 62)",
+          "oklch(0.95 0.068 62)"
+        ]
+      },
+      "zona-7": {
+        "role": "secondary",
+        "displayName": "Zona 7: Biru Perairan",
+        "canonical": "oklch(0.72 0.11 232)",
+        "tonalRamp": [
+          "oklch(0.2 0.057 232)",
+          "oklch(0.3 0.072 232)",
+          "oklch(0.4 0.087 232)",
+          "oklch(0.5 0.102 232)",
+          "oklch(0.62 0.1 232)",
+          "oklch(0.74 0.082 232)",
+          "oklch(0.86 0.064 232)",
+          "oklch(0.95 0.05 232)"
+        ]
+      },
+      "zona-8": {
+        "role": "secondary",
+        "displayName": "Zona 8: Abu-ungu Industri",
+        "canonical": "oklch(0.62 0.045 285)",
+        "tonalRamp": [
+          "oklch(0.2 0.024 285)",
+          "oklch(0.3 0.03 285)",
+          "oklch(0.4 0.036 285)",
+          "oklch(0.5 0.042 285)",
+          "oklch(0.62 0.041 285)",
+          "oklch(0.74 0.033 285)",
+          "oklch(0.86 0.026 285)",
+          "oklch(0.95 0.02 285)"
         ]
       }
     },
     "typographyMeta": {
-      "login": {
-        "displayName": "Login",
-        "purpose": "Judul pintu masuk panel di atas foto Teluk Kendari."
-      },
-      "sapaan": {
-        "displayName": "Sapaan",
-        "purpose": "Satu-satunya judul dasbor, Exo 2 600."
-      },
-      "angka": {
-        "displayName": "Angka",
-        "purpose": "Nilai sel angka dasbor, tabular."
-      },
-      "judul-halaman": {
-        "displayName": "Judul Halaman",
-        "purpose": "Judul setiap halaman admin."
-      },
-      "judul-kartu": {
-        "displayName": "Judul Kartu",
-        "purpose": "Kepala wadah."
-      },
-      "isi": {
-        "displayName": "Isi",
-        "purpose": "Teks dasar panel."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Label isian dan sel angka."
-      },
-      "bantuan": {
-        "displayName": "Bantuan",
-        "purpose": "Teks bantuan isian dan judul grup menu."
-      },
       "judul-artikel": {
         "displayName": "Judul Artikel",
-        "purpose": "H1 halaman berita publik, 30px desktop dan 24px di HP."
-      },
-      "judul-arsip": {
-        "displayName": "Judul Arsip",
-        "purpose": "Judul baris daftar kategori dan pencarian."
+        "purpose": "Satu h1 di halaman berita publik; 24px di HP."
       },
       "judul-blok": {
         "displayName": "Judul Blok",
-        "purpose": "Teks bilah judul blok dan pil judul sidebar publik."
+        "purpose": "Teks di bilah judul blok navy dan pil judul sidebar."
       },
       "judul-baris": {
-        "displayName": "Judul Baris",
-        "purpose": "Judul kartu baris publik."
-      },
-      "menu-publik": {
-        "displayName": "Menu Publik",
-        "purpose": "Menu kategori di kepala publik (15px lg, 16px xl)."
+        "displayName": "Judul Kartu Baris",
+        "purpose": "Judul kartu baris di blok kategori publik."
       },
       "isi-artikel": {
         "displayName": "Isi Artikel",
-        "purpose": "Prose berita, 16px di HP dan 17px mulai lg."
+        "purpose": "Prose berita; 16px di HP."
       },
       "meta": {
         "displayName": "Meta",
@@ -376,19 +298,55 @@
       },
       "lencana-kategori": {
         "displayName": "Lencana Kategori",
-        "purpose": "Lencana kategori publik, huruf kapital."
+        "purpose": "Lencana aksi berhuruf kapital di baris meta publik."
+      },
+      "bahasa": {
+        "displayName": "Pemilih Bahasa",
+        "purpose": "Label ID/EN/AR di bar tanggal."
+      },
+      "judul-halaman": {
+        "displayName": "Judul Halaman Admin",
+        "purpose": "h1 di kepala halaman panel, termasuk sapaan dasbor."
+      },
+      "angka": {
+        "displayName": "Angka",
+        "purpose": "Nilai di daftar Angka portal, tabular."
+      },
+      "judul-kartu": {
+        "displayName": "Judul Panel",
+        "purpose": "Kepala panel admin."
+      },
+      "tab": {
+        "displayName": "Tab Bilah",
+        "purpose": "Menu tab di bilah atas navy."
+      },
+      "isi": {
+        "displayName": "Isi Admin",
+        "purpose": "Dasar teks panel."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Label isian admin."
+      },
+      "kepala-tabel": {
+        "displayName": "Kepala Tabel",
+        "purpose": "Kepala kolom tabel, kalimat biasa."
+      },
+      "ruas-pita": {
+        "displayName": "Ruas Pita",
+        "purpose": "Persen di ruas pita sebaran kategori."
       }
     },
     "shadows": [
       {
-        "name": "kartu",
+        "name": "kartu-koran",
         "value": "0 0 5px 0 rgb(0 0 0 / 0.1)",
-        "purpose": "Kartu baris berbingkai dan kartu kisi publik."
+        "purpose": "Kartu baris dan kisi publik."
       },
       {
         "name": "kepala",
         "value": "0 1px 4px rgb(0 0 0 / 0.16)",
-        "purpose": "Kepala lengket publik."
+        "purpose": "Kepala lengket publik dan bilah atas admin."
       },
       {
         "name": "bilah-bawah",
@@ -396,353 +354,296 @@
         "purpose": "Bilah menu bawah publik di HP."
       },
       {
-        "name": "tirai",
-        "value": "linear-gradient(180deg, rgb(10 10 10 / 0) 0%, rgb(10 10 10 / 0.45) 35%, rgb(10 10 10 / 0.88) 70%, rgb(10 10 10 / 0.92) 100%)",
-        "purpose": "Tirai foto kartu overlay publik."
+        "name": "melayang",
+        "value": "0 14px 34px -14px rgb(15 28 43 / 0.32), 0 2px 6px -2px rgb(15 28 43 / 0.12)",
+        "purpose": "Menu akun, laci, modal, toast admin."
       },
       {
-        "name": "tirai-tinggi",
-        "value": "linear-gradient(180deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.5) 40%, rgb(0 0 0 / 0.9) 72%, rgb(0 0 0 / 0.92) 100%)",
-        "purpose": "Tirai kartu tinggi Terpopuler."
+        "name": "simpan",
+        "value": "0 -10px 28px -18px rgb(15 28 43 / 0.4)",
+        "purpose": "Bilah simpan yang menempel di dasar layar."
       },
       {
-        "name": "cincin",
-        "value": "0 0 0 1px rgb(20 22 27 / 0.07)",
-        "purpose": "Tepi semua wadah, menggantikan border."
+        "name": "kartu-login",
+        "value": "0 18px 40px -22px rgb(15 28 43 / 0.45)",
+        "purpose": "Kartu masuk di atas langit login."
       },
       {
-        "name": "bayang",
-        "value": "0 10px 30px -24px rgb(20 22 27 / 0.45)",
-        "purpose": "Wadah diam."
-      },
-      {
-        "name": "bayang-naik",
-        "value": "0 24px 56px -24px rgb(23 52 84 / 0.45)",
-        "purpose": "Modal, toast, bilah simpan, laci menu, kartu login."
-      },
-      {
-        "name": "bayang-menu-aktif",
-        "value": "0 10px 24px -14px rgb(0 0 0 / 0.7)",
-        "purpose": "Pil putih menu aktif di atas navy."
-      },
-      {
-        "name": "cincin-fokus-isian",
-        "value": "0 0 0 1px #1a5590, 0 0 0 4px color-mix(in oklab, #1a5590 18%, transparent)",
-        "purpose": "Fokus isian."
+        "name": "bingkai-legenda",
+        "value": "inset 0 0 0 4px var(--permukaan), inset 0 0 0 5px var(--garis)",
+        "purpose": "Garis dalam kedua panel Sebaran kategori."
       }
     ],
     "motion": [
       {
+        "name": "admin-transisi",
+        "value": "150ms ease-out",
+        "purpose": "Hover tombol, tab, isian, baris di panel."
+      },
+      {
+        "name": "admin-muncul",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Modal naik 200ms; toast, menu akun, laci turun 180ms; tirai modal pudar 160ms ease-out."
+      },
+      {
+        "name": "publik-hover",
+        "value": "300ms",
+        "purpose": "Warna tombol dan menu publik."
+      },
+      {
+        "name": "publik-kartu",
+        "value": "500ms",
+        "purpose": "Warna judul, geser kartu baris 4px, naik kartu kisi 8px."
+      },
+      {
         "name": "ticker",
         "value": "50s linear infinite",
-        "purpose": "Ticker Berita Terkini (translateX 0 ke -50%); berhenti saat disorot, mati bila prefers-reduced-motion."
+        "purpose": "Ticker Berita Terkini; ticker-rtl untuk Arab."
       },
       {
-        "name": "hover-publik",
-        "value": "300ms",
-        "purpose": "Warna menu, tombol, lencana, ikon publik."
-      },
-      {
-        "name": "geser-baris",
-        "value": "500ms, translateX 4px",
-        "purpose": "Kartu baris Berita Terbaru saat disorot."
-      },
-      {
-        "name": "naik-kisi",
-        "value": "500ms, translateY -8px",
-        "purpose": "Kartu kisi publik saat disorot."
-      },
-      {
-        "name": "carousel",
-        "value": "autoplay 4500ms, jeda saat disorot",
-        "purpose": "Swiper Terpopuler dan Berita Terkait; tanpa autoplay bila prefers-reduced-motion."
-      },
-      {
-        "name": "menu-geser",
-        "value": "300ms ease-out masuk, 200ms ease-in keluar",
-        "purpose": "Menu geser HP publik."
-      },
-      {
-        "name": "transisi-dasar",
-        "value": "150ms ease-out",
-        "purpose": "Warna latar, tepi, dan teks pada hover."
-      },
-      {
-        "name": "pudar",
-        "value": "160ms ease-out",
-        "purpose": "Tirai modal dan laci."
-      },
-      {
-        "name": "naik",
-        "value": "220ms cubic-bezier(0.2, 0.7, 0.2, 1)",
-        "purpose": "Modal dan toast masuk (translateY 12px, scale 0.985); laci menu HP bergeser."
-      },
-      {
-        "name": "kurangi-gerak",
-        "value": "1ms",
-        "purpose": "prefers-reduced-motion: semua animasi dan transisi admin."
+        "name": "gt-bilah",
+        "value": "1.1s ease-in-out infinite",
+        "purpose": "Bilah progres terjemahan; halaman memudar masuk 150ms ease-out."
       }
     ],
     "breakpoints": [
       {
-        "name": "md (publik)",
-        "value": "48rem"
-      },
-      {
-        "name": "lg (publik: kolom 70/30, menu kepala)",
-        "value": "64rem"
-      },
-      {
-        "name": "xl (publik)",
-        "value": "80rem"
-      },
-      {
-        "name": "hp-kecil",
-        "value": "22rem"
-      },
-      {
-        "name": "sm",
+        "name": "admin-ponsel",
         "value": "40rem"
       },
       {
-        "name": "tablet",
+        "name": "admin-form",
         "value": "48rem"
       },
       {
-        "name": "laci",
+        "name": "admin-laci",
         "value": "64rem"
       },
       {
-        "name": "kisi-utama",
+        "name": "admin-kisi",
         "value": "75rem"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "latar-kota",
+        "value": "1440px"
       }
     ]
   },
   "components": [
     {
-      "name": "Bilah Judul Blok",
-      "kind": "custom",
-      "refersTo": "bilah-judul-blok",
-      "description": "Pembuka setiap blok kategori publik: bilah biru penuh, nama kategori kiri, Lihat Semua kanan.",
-      "html": "<div class=\"ds-blok\"><h2><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h16\"/><path d=\"M8 12h12\"/><path d=\"M4 18h16\"/></svg>Pemerintahan</h2><a href=\"#\">Lihat Semua <svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></a></div>",
-      "css": ".ds-blok{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem .625rem;border-radius:3px;background:var(--color-aksi,#1a5590);color:#fff}.ds-blok h2{display:flex;align-items:center;gap:.5rem;margin:0;font-size:1.125rem;font-weight:700;line-height:1.25}.ds-blok a{display:inline-flex;align-items:center;gap:.375rem;color:#fff;font-size:13px;font-weight:700;text-decoration:none}.ds-blok a:hover{text-decoration:underline}.ds-blok a:focus-visible{outline:2px solid #fff;outline-offset:2px}"
-    },
-    {
-      "name": "Ticker Berita Terkini",
-      "kind": "custom",
-      "refersTo": "ticker",
-      "description": "Judul berjalan di atas beranda dengan segitiga kuning; berhenti saat disorot.",
-      "html": "<div class=\"ds-ticker\"><b>BERITA TERKINI:</b><div class=\"ds-ticker__jalur\"><div class=\"ds-ticker__isi\"><span><i></i><a href=\"#\">Wali Kota Kendari Dukung Molulo International Festival 2026</a></span><span><i></i><a href=\"#\">Futsal Porprov XV 2026, Kota Kendari Buka Laga</a></span><span><i></i><a href=\"#\">Wali Kota Kendari Dukung Molulo International Festival 2026</a></span><span><i></i><a href=\"#\">Futsal Porprov XV 2026, Kota Kendari Buka Laga</a></span></div></div><button aria-label=\"Tutup\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div>",
-      "css": ".ds-ticker{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;gap:.375rem;padding:.375rem .25rem .375rem .5rem;overflow:hidden;border-radius:3px;background:var(--color-aksi,#1a5590);color:#fff;font-size:.875rem}.ds-ticker b{flex-shrink:0;font-weight:700}.ds-ticker__jalur{flex:1;min-width:0;overflow:hidden}.ds-ticker__isi{display:inline-flex;white-space:nowrap;animation:ds-ticker 50s linear infinite}.ds-ticker__jalur:hover .ds-ticker__isi{animation-play-state:paused}.ds-ticker span{display:inline-flex;align-items:center;margin-right:2.5rem}.ds-ticker i{width:0;height:0;margin-right:.625rem;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:10px solid var(--color-ticker,#ffeb3b)}.ds-ticker a{color:#fff;font-weight:500;text-decoration:none}.ds-ticker a:hover{text-decoration:underline}.ds-ticker button{display:flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;border:0;background:none;color:#fff;cursor:pointer}@keyframes ds-ticker{to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.ds-ticker__isi{animation:none}}"
-    },
-    {
-      "name": "Kartu Baris",
-      "kind": "card",
-      "refersTo": "kartu-baris",
-      "description": "Gambar 40% kiri, judul dan tanggal kanan; varian berbingkai di blok kategori.",
-      "html": "<article class=\"ds-baris\"><div class=\"ds-baris__img\"></div><div><h3><a href=\"#\">Pemkot Kendari Sampaikan Permohonan Maaf atas Tumpukan Sampah di Sejumlah TPS</a></h3><p>3 Januari 2026</p></div></article>",
-      "css": ".ds-baris{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:flex;gap:.625rem;max-width:24rem;padding:7px 7px 2px;border-radius:5px;background:#fff;box-shadow:0 0 5px 0 rgb(0 0 0 / .1)}.ds-baris__img{flex:0 0 40%;align-self:flex-start;margin-bottom:5px;aspect-ratio:12/7;border-radius:3px;background:linear-gradient(135deg,#9bb3c9,#4a6a8a)}.ds-baris h3{margin:0 0 5px;font-size:.875rem;font-weight:700;line-height:1.25}.ds-baris a{color:var(--color-teks,#1d1d1d);text-decoration:none;transition:color 500ms}.ds-baris a:hover{color:var(--color-aksi,#1a5590)}.ds-baris a:focus-visible{outline:2px solid #1a5590;outline-offset:2px}.ds-baris p{margin:0;color:var(--color-teks-2,#383838);font-size:.625rem;line-height:1.25}"
-    },
-    {
-      "name": "Kartu Overlay",
-      "kind": "card",
-      "refersTo": "kartu-kisi",
-      "description": "Foto penuh dengan tirai gelap dari bawah, tanggal dan judul putih.",
-      "html": "<a class=\"ds-overlay\" href=\"#\"><span class=\"ds-overlay__img\"></span><span class=\"ds-overlay__tirai\"></span><small>4 Desember 2026</small><strong>Wali Kota Kendari Dukung Molulo International Festival 2026</strong></a>",
-      "css": ".ds-overlay{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;position:relative;display:flex;flex-direction:column;justify-content:flex-end;max-width:26rem;height:260px;padding:.625rem;overflow:hidden;color:#fff;text-decoration:none}.ds-overlay__img{position:absolute;inset:0;background:linear-gradient(135deg,#c9a77a,#5b7d9c 60%,#2c3e50)}.ds-overlay__tirai{position:absolute;inset:0;background-image:linear-gradient(180deg,rgb(10 10 10 / 0) 0%,rgb(10 10 10 / .45) 35%,rgb(10 10 10 / .88) 70%,rgb(10 10 10 / .92) 100%)}.ds-overlay small,.ds-overlay strong{position:relative}.ds-overlay small{margin-bottom:5px;font-size:11px;opacity:.95}.ds-overlay strong{font-size:1.125rem;font-weight:700;line-height:1.25}.ds-overlay:focus-visible{outline:2px solid #1a5590;outline-offset:2px}"
-    },
-    {
-      "name": "Kartu Kisi",
-      "kind": "card",
-      "refersTo": "kartu-kisi",
-      "description": "Kartu foto 12:7 dengan judul di bawah; naik 8px saat disorot.",
-      "html": "<article class=\"ds-kisi\"><div class=\"ds-kisi__img\"></div><h3><a href=\"#\">Kota Kendari Raih Juara Umum HUT ke-61 Sulawesi Tenggara</a></h3></article>",
-      "css": ".ds-kisi{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;max-width:15rem;border-radius:5px;background:#fff;box-shadow:0 0 5px 0 rgb(0 0 0 / .1);transition:transform 500ms}.ds-kisi:hover{transform:translateY(-8px)}.ds-kisi__img{aspect-ratio:12/7;border-radius:5px 5px 0 0;background:linear-gradient(135deg,#d77fb3,#6b5bd6)}.ds-kisi h3{margin:0;padding:.625rem .375rem;font-size:15px;font-weight:700;line-height:1.25}.ds-kisi a{color:var(--color-teks-2,#383838);text-decoration:none;transition:color 500ms}.ds-kisi a:hover{color:var(--color-aksi,#1a5590)}.ds-kisi a:focus-visible{outline:2px solid #1a5590;outline-offset:2px}@media (prefers-reduced-motion:reduce){.ds-kisi{transition:none}.ds-kisi:hover{transform:none}}"
-    },
-    {
-      "name": "Lencana Kategori",
-      "kind": "chip",
-      "refersTo": "lencana-kategori",
-      "description": "Lencana kategori publik di baris meta, sesudah penulis dan tanggal.",
-      "html": "<p class=\"ds-meta\">Oleh Admin <span class=\"ds-meta__v\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span> — 4 Desember 2026 <a class=\"ds-lencana-kat\" href=\"#\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/></svg>Pemerintahan</a></p>",
-      "css": ".ds-meta{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:.375rem;margin:0;color:var(--color-teks-2,#383838);font-size:.75rem}.ds-meta__v{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:9999px;background:var(--color-verif,#2d7cfa);color:#fff}.ds-lencana-kat{display:inline-flex;align-items:center;gap:.375rem;margin-left:.25rem;padding:2px 6px;border-radius:2px;background:var(--color-aksi,#1a5590);color:#fff;font-size:.625rem;font-weight:600;line-height:1.25;text-transform:uppercase;text-decoration:none;transition:background-color 300ms}.ds-lencana-kat:hover{background:var(--color-aksi-hover,#154676)}.ds-lencana-kat:focus-visible{outline:2px solid #1a5590;outline-offset:2px}"
-    },
-    {
-      "name": "Cari Publik",
-      "kind": "input",
-      "refersTo": "isian-publik",
-      "description": "Isian dan tombol Cari di halaman pencarian dan 404.",
-      "html": "<form class=\"ds-cari-pub\"><input type=\"search\" placeholder=\"Ketik kata kunci...\"><button><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>Cari</button></form>",
-      "css": ".ds-cari-pub{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:flex;gap:.5rem;max-width:28rem}.ds-cari-pub input{font:inherit;flex:1;min-width:0;padding:.625rem .75rem;border:1px solid var(--color-garis,#e9e9e9);border-radius:5px;background:#fff;color:#1d1d1d;font-size:.875rem;outline:none}.ds-cari-pub input:focus{border-color:var(--color-aksi,#1a5590)}.ds-cari-pub button{font:inherit;display:inline-flex;align-items:center;gap:.5rem;padding:0 1.25rem;border:0;border-radius:5px;background:var(--color-aksi,#1a5590);color:#fff;font-size:.875rem;font-weight:700;cursor:pointer;transition:background-color 300ms}.ds-cari-pub button:hover{background:var(--color-aksi-hover,#154676)}.ds-cari-pub button:focus-visible{outline:2px solid #1a5590;outline-offset:2px}"
-    },
-    {
-      "name": "Paginasi Publik",
+      "name": "Bilah Atas Admin",
       "kind": "nav",
-      "refersTo": "paginasi-aktif",
-      "description": "Kotak bersudut tajam bertepi garis; halaman aktif biru penuh.",
-      "html": "<nav class=\"ds-pag\"><a href=\"#\">‹</a><span aria-current=\"page\">1</span><a href=\"#\">2</a><a href=\"#\">3</a><a href=\"#\">›</a></nav>",
-      "css": ".ds-pag{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:5px}.ds-pag a,.ds-pag span{display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:.75rem 1rem;font-size:.875rem;line-height:1;text-decoration:none}.ds-pag a{border:1px solid var(--color-garis,#e9e9e9);color:#000;transition:border-color 300ms,color 300ms}.ds-pag a:hover{border-color:var(--color-aksi,#1a5590);color:var(--color-aksi,#1a5590)}.ds-pag a:focus-visible{outline:2px solid #1a5590;outline-offset:2px}.ds-pag span{background:var(--color-aksi,#1a5590);color:#fff;font-weight:700}"
-    },
-    {
-      "name": "Kotak Sidebar",
-      "kind": "custom",
-      "refersTo": "judul-sidebar",
-      "description": "Bingkai garis dengan pil judul biru menumpang di garis atas.",
-      "html": "<section class=\"ds-sb\"><h2><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 2 3 14h9l-1 8 10-12h-9l1-8z\"/></svg>Terbaru</h2><article><a href=\"#\">Komite Otsus Papua dan Pemkot Kendari Perkuat Koordinasi Jaga Mahasiswa</a><small>3 Desember 2026</small></article><article><a href=\"#\">Wali Kota Kendari Terima Pendapat Hukum Kajari</a><small>3 Desember 2026</small></article></section>",
-      "css": ".ds-sb{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;max-width:20rem;margin-top:1.5rem;padding:0 1.25rem 1.25rem;border:1px solid var(--color-garis,#e9e9e9);border-radius:5px}.ds-sb h2{display:inline-flex;align-items:center;gap:.5rem;margin:-1.25rem 0 1.25rem;padding:7px 1.25rem;border-radius:9999px;background:var(--color-aksi,#1a5590);color:#fff;font-size:1.125rem;font-weight:700;line-height:1.25;text-transform:uppercase}.ds-sb article{display:grid;gap:5px;padding:.625rem 0;border-bottom:1px solid var(--color-garis,#e9e9e9)}.ds-sb a{color:var(--color-teks-2,#383838);font-size:.875rem;font-weight:500;line-height:1.3;text-decoration:none;transition:color 500ms}.ds-sb a:hover{color:var(--color-aksi,#1a5590)}.ds-sb a:focus-visible{outline:2px solid #1a5590;outline-offset:2px}.ds-sb small{color:var(--color-teks-2,#383838);font-size:.625rem}"
+      "refersTo": "bilah-atas-admin",
+      "description": "Bilah navy 3.5rem dengan merek, tab bergaris bawah putih, dan tombol putih Tulis berita.",
+      "html": "<header class=\"ds-atas\"><span class=\"ds-atas__merek\">Panel Redaksi<small>kendarikota.go.id</small></span><nav class=\"ds-atas__nav\"><a class=\"aktif\" href=\"#\">Dasbor</a><a href=\"#\">Berita</a><a href=\"#\">Kategori</a></nav><a class=\"ds-atas__tulis\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14M12 5v14\"/></svg>Tulis berita</a></header>",
+      "css": ".ds-atas { display: flex; align-items: center; gap: 1.75rem; height: 3.5rem; padding: 0 2rem; background: var(--bilah, #173454); color: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.16); font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; } .ds-atas__merek { display: grid; font-size: 0.9375rem; font-weight: 700; line-height: 1.12; } .ds-atas__merek small { font-size: 0.75rem; font-weight: 500; color: rgb(255 255 255 / 0.8); } .ds-atas__nav { display: flex; align-self: stretch; } .ds-atas__nav a { display: inline-flex; align-items: center; padding: 0 0.875rem; color: rgb(255 255 255 / 0.8); font-size: 0.875rem; font-weight: 600; text-decoration: none; transition: background-color 150ms ease-out, color 150ms ease-out; } .ds-atas__nav a:hover, .ds-atas__nav a.aktif { background: var(--bilah-tekan, #10263f); color: #fff; } .ds-atas__nav a.aktif { box-shadow: inset 0 -3px 0 #fff; } .ds-atas a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; } .ds-atas__tulis { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; min-height: 2.25rem; padding: 0 0.875rem; border-radius: 4px; background: #fff; color: var(--bilah, #173454); font-size: 0.875rem; font-weight: 600; text-decoration: none; } .ds-atas__tulis:hover { background: var(--abu-2, oklch(0.958 0.006 250)); }"
     },
     {
       "name": "Tombol Utama (admin)",
       "kind": "button",
       "refersTo": "tombol-utama",
-      "description": "Aksi utama: simpan, tulis berita, masuk.",
-      "html": "<button class=\"ds-tombol\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Tulis berita</button>",
-      "css": ".ds-tombol{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:.5rem;min-height:2.5rem;padding:0 1.125rem;border:1px solid transparent;border-radius:9999px;background:#1a5590;color:#fff;font-size:.875rem;font-weight:600;line-height:1;cursor:pointer;transition:background-color 150ms ease-out}.ds-tombol:hover{background:#154676}.ds-tombol:active{transform:translateY(1px)}.ds-tombol:focus-visible{outline:2px solid #1a5590;outline-offset:2px}"
+      "description": "Aksi utama panel: biru aksi, sudut 4px.",
+      "html": "<button class=\"ds-tombol\">Simpan perubahan</button>",
+      "css": ".ds-tombol { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.375rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 4px; background: var(--aksi, #1a5590); color: #fff; font-size: 0.875rem; font-weight: 600; line-height: 1; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms ease-out; } .ds-tombol:hover { background: var(--aksi-hover, #154676); } .ds-tombol:active { transform: translateY(1px); } .ds-tombol:focus-visible { outline: 2px solid var(--fokus, #1a5590); outline-offset: 2px; }"
     },
     {
       "name": "Tombol Sekunder (admin)",
       "kind": "button",
       "refersTo": "tombol-sekunder",
-      "description": "Aksi pendamping: Lihat situs, Lihat di situs.",
-      "html": "<button class=\"ds-tombol-sek\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/></svg>Lihat situs</button>",
-      "css": ".ds-tombol-sek{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:.5rem;min-height:2.5rem;padding:0 1.125rem;border:1px solid oklch(0.84 0.014 85);border-radius:9999px;background:#fff;color:#14161b;font-size:.875rem;font-weight:600;line-height:1;cursor:pointer;transition:border-color 150ms ease-out}.ds-tombol-sek:hover{border-color:oklch(0.62 0.032 257)}.ds-tombol-sek:focus-visible{outline:2px solid #1a5590;outline-offset:2px}"
-    },
-    {
-      "name": "Tombol Bahaya (admin)",
-      "kind": "button",
-      "refersTo": "tombol-bahaya",
-      "description": "Hanya di modal konfirmasi hapus.",
-      "html": "<button class=\"ds-tombol-bahaya\">Hapus</button>",
-      "css": ".ds-tombol-bahaya{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;min-height:2.5rem;padding:0 1.125rem;border:0;border-radius:9999px;background:oklch(0.577 0.245 27.325);color:#fff;font-size:.875rem;font-weight:600;cursor:pointer;transition:background-color 150ms ease-out}.ds-tombol-bahaya:hover{background:oklch(0.505 0.213 27.518)}.ds-tombol-bahaya:focus-visible{outline:2px solid #1a5590;outline-offset:2px}"
+      "description": "Putih bertepi abu-4, untuk Batal dan aksi pendamping.",
+      "html": "<button class=\"ds-tombol-sek\">Batal</button>",
+      "css": ".ds-tombol-sek { display: inline-flex; align-items: center; min-height: 2.375rem; padding: 0 1rem; border: 1px solid var(--abu-4, oklch(0.87 0.011 250)); border-radius: 4px; background: var(--abu-0, #fff); color: var(--abu-10, oklch(0.21 0.028 252)); font-size: 0.875rem; font-weight: 600; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-tombol-sek:hover { border-color: var(--abu-6, oklch(0.62 0.02 250)); background: var(--abu-1, oklch(0.977 0.004 250)); } .ds-tombol-sek:focus-visible { outline: 2px solid var(--fokus, #1a5590); outline-offset: 2px; }"
     },
     {
       "name": "Isian (admin)",
       "kind": "input",
       "refersTo": "isian",
-      "description": "Isian teks standar dengan label 650.",
-      "html": "<label class=\"ds-isian\"><span>Judul berita <b>*</b></span><input placeholder=\"Tulis judul berita\"></label>",
-      "css": ".ds-isian{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:grid;gap:.375rem;max-width:24rem;color:#14161b}.ds-isian span{font-size:.8125rem;font-weight:650}.ds-isian b{color:oklch(0.577 0.245 27.325)}.ds-isian input{font:inherit;min-height:2.5rem;padding:.5rem .875rem;border:1px solid oklch(0.76 0.025 257);border-radius:12px;background:#fff;color:#14161b;font-size:.875rem;transition:border-color 150ms ease-out,box-shadow 150ms ease-out}.ds-isian input::placeholder{color:oklch(0.535 0.042 257)}.ds-isian input:hover{border-color:oklch(0.62 0.032 257)}.ds-isian input:focus{outline:none;border-color:#1a5590;box-shadow:0 0 0 1px #1a5590,0 0 0 4px rgb(26 85 144 / .18)}"
+      "description": "Isian 2.5rem bertepi abu-6, fokus tepi biru dengan halo 3px.",
+      "html": "<input class=\"ds-isian\" placeholder=\"Masukkan nama pengguna\">",
+      "css": ".ds-isian { width: 100%; min-height: 2.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--abu-6, oklch(0.62 0.02 250)); border-radius: 4px; background: var(--abu-0, #fff); color: var(--abu-10, oklch(0.21 0.028 252)); font-size: 0.875rem; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: border-color 150ms ease-out, box-shadow 150ms ease-out; } .ds-isian::placeholder { color: var(--abu-7, oklch(0.52 0.022 250)); } .ds-isian:hover { border-color: var(--abu-7, oklch(0.52 0.022 250)); } .ds-isian:focus { outline: none; border-color: var(--fokus, #1a5590); box-shadow: 0 0 0 3px color-mix(in oklab, #1a5590 22%, transparent); }"
     },
     {
-      "name": "Bilah Cari (admin)",
-      "kind": "input",
-      "refersTo": "isian-cari",
-      "description": "Cari berita di bilah alat tabel, berbentuk pil.",
-      "html": "<div class=\"ds-cari\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input placeholder=\"Cari judul berita\"></div>",
-      "css": ".ds-cari{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;position:relative;max-width:24rem}.ds-cari svg{position:absolute;top:50%;left:.875rem;transform:translateY(-50%);color:oklch(0.535 0.042 257);pointer-events:none}.ds-cari input{font:inherit;width:100%;min-height:2.25rem;padding:.375rem .875rem .375rem 2.375rem;border:1px solid oklch(0.76 0.025 257);border-radius:9999px;background:#fff;color:#14161b;font-size:.875rem}.ds-cari input:hover{border-color:oklch(0.62 0.032 257)}.ds-cari input:focus{outline:none;border-color:#1a5590;box-shadow:0 0 0 1px #1a5590,0 0 0 4px rgb(26 85 144 / .18)}"
+      "name": "Sebaran Kategori (admin)",
+      "kind": "custom",
+      "refersTo": "kartu-admin",
+      "description": "Gerak khas dasbor: panel berbingkai legenda, pita guna lahan zona, legenda dengan arsir untuk kategori kosong.",
+      "html": "<section class=\"ds-legenda\"><h2>Sebaran kategori</h2><div class=\"ds-pita\"><span style=\"flex-grow:20;background:oklch(0.88 0.15 95)\">65%</span><span style=\"flex-grow:4;background:oklch(0.62 0.2 27);color:#fff\">13%</span><span style=\"flex-grow:3;background:oklch(0.74 0.14 350)\">10%</span></div><ul><li><i style=\"--z:oklch(0.88 0.15 95)\"></i>Berita<b>20</b></li><li><i style=\"--z:oklch(0.62 0.2 27)\"></i>Pemerintahan<b>4</b></li><li class=\"kosong\"><i style=\"--z:oklch(0.76 0.15 62)\"></i>Foto<b>0</b></li></ul></section>",
+      "css": ".ds-legenda { padding: 1.25rem; border: 1px solid var(--abu-3, oklch(0.925 0.008 250)); border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px var(--abu-3, oklch(0.925 0.008 250)); font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; color: oklch(0.21 0.028 252); } .ds-legenda h2 { margin: 0 0 1rem; font-size: 0.9375rem; font-weight: 700; } .ds-pita { display: flex; gap: 2px; height: 2.25rem; padding: 3px; border: 1px solid rgb(15 28 43 / 0.5); } .ds-pita span { display: flex; align-items: center; padding: 0 0.5rem; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; color: oklch(0.2 0.03 252); } .ds-legenda ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); column-gap: 2rem; margin: 1.125rem 0 0; padding: 0; list-style: none; } .ds-legenda li { display: flex; align-items: center; gap: 0.4375rem; min-height: 2.25rem; border-bottom: 1px dashed oklch(0.925 0.008 250); font-size: 0.8125rem; font-weight: 550; } .ds-legenda li b { margin-left: auto; font-variant-numeric: tabular-nums; } .ds-legenda i { width: 0.75rem; height: 0.75rem; background: var(--z); box-shadow: inset 0 0 0 1px rgb(15 28 43 / 0.5); } .ds-legenda li.kosong { color: oklch(0.52 0.022 250); } .ds-legenda li.kosong i { background: repeating-linear-gradient(-45deg, var(--z) 0 1.5px, transparent 1.5px 3.5px); }"
     },
     {
-      "name": "Kolom Sisi Navy (admin)",
-      "kind": "nav",
-      "refersTo": "kolom-sisi",
-      "description": "Menu admin 17rem dengan pil putih untuk halaman aktif.",
-      "html": "<nav class=\"ds-sisi\"><p>Konten</p><a class=\"aktif\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/></svg>Berita</a><a href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/></svg>Kategori</a></nav>",
-      "css": ".ds-sisi{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:grid;gap:2px;width:17rem;padding:.75rem;background:#173454;color:rgb(255 255 255 / .9)}.ds-sisi p{margin:0;padding:0 .875rem .375rem;color:rgb(255 255 255 / .66);font-size:.78125rem;font-weight:600}.ds-sisi a{display:flex;align-items:center;gap:.75rem;min-height:2.5rem;padding:.4375rem .875rem;border-radius:9999px;color:inherit;font-size:.875rem;font-weight:550;text-decoration:none;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-sisi a svg{color:rgb(255 255 255 / .66)}.ds-sisi a:hover{background:rgb(255 255 255 / .08);color:#fff}.ds-sisi a.aktif{background:#fff;color:#173454;font-weight:650;box-shadow:0 10px 24px -14px rgb(0 0 0 / .7)}.ds-sisi a.aktif svg{color:#1a5590}.ds-sisi a:focus-visible{outline:2px solid #fff;outline-offset:2px}"
+      "name": "Kepala Halaman (admin)",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Judul halaman bergaris bawah dengan tanda registrasi di kedua ujung.",
+      "html": "<div class=\"ds-kepala\"><h1>Selamat malam, Admin</h1><p>Minggu, 6 Desember 2026 · ringkasan portal.</p></div>",
+      "css": ".ds-kepala { position: relative; padding-bottom: 1.25rem; border-bottom: 1px solid var(--abu-3, oklch(0.925 0.008 250)); font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; } .ds-kepala::before, .ds-kepala::after { content: ''; position: absolute; bottom: -4px; width: 1px; height: 7px; background: var(--abu-7, oklch(0.52 0.022 250)); } .ds-kepala::before { left: 0; } .ds-kepala::after { right: 0; } .ds-kepala h1 { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; color: oklch(0.21 0.028 252); } .ds-kepala p { margin: 0.3125rem 0 0; color: var(--abu-8, oklch(0.43 0.024 250)); font-size: 0.875rem; }"
     },
     {
-      "name": "Lencana (admin)",
+      "name": "Simbol Legenda Status (admin)",
       "kind": "chip",
-      "refersTo": "lencana",
-      "description": "Kategori berita dan peran pengguna.",
-      "html": "<span class=\"ds-lencana ds-lencana--info\">Pemerintahan</span> <span class=\"ds-lencana\">Editor</span>",
-      "css": ".ds-lencana{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;padding:.125rem .5625rem;border-radius:9999px;background:rgb(20 22 27 / .07);color:oklch(0.446 0.04 257);font-size:.75rem;font-weight:650;line-height:1.25}.ds-lencana--info{background:oklch(0.935 0.028 250);color:#173454}"
+      "refersTo": null,
+      "description": "Padat = tersimpan, arsir = belum disimpan, garis putus = baru; selalu dengan teks.",
+      "html": "<div class=\"ds-status\"><span><i class=\"padat\"></i>Tersimpan</span><span><i class=\"arsir\"></i>Belum disimpan</span><span><i class=\"baru\"></i>Berita baru</span></div>",
+      "css": ".ds-status { display: flex; gap: 1rem; color: oklch(0.43 0.024 250); font-size: 0.8125rem; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; } .ds-status span { display: inline-flex; align-items: center; gap: 0.5rem; } .ds-status i { width: 0.75rem; height: 0.75rem; } .ds-status .padat { background: oklch(0.6 0.15 152); box-shadow: inset 0 0 0 1px rgb(15 28 43 / 0.5); } .ds-status .arsir { background: repeating-linear-gradient(-45deg, oklch(0.76 0.16 70) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px rgb(15 28 43 / 0.5); } .ds-status .baru { outline: 1px dashed oklch(0.52 0.022 250); outline-offset: -1px; }"
     },
     {
-      "name": "Wadah Angka Dasbor (admin)",
-      "kind": "card",
-      "refersTo": "wadah",
-      "description": "Satu wadah 24px dengan sel angka berpembatas, bukan kartu kembar.",
-      "html": "<div class=\"ds-angka\"><a href=\"#\"><span>Berita</span><strong>20</strong><small>artikel diterbitkan</small></a><a href=\"#\"><span>Dibaca</span><strong>1.284</strong><small>total kunjungan berita</small></a><a href=\"#\"><span>Pengguna</span><strong>3</strong><small>akun admin &amp; editor</small></a></div>",
-      "css": ".ds-angka{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:24px;background:#fff;color:#14161b;box-shadow:0 0 0 1px rgb(20 22 27 / .07),0 10px 30px -24px rgb(20 22 27 / .45)}.ds-angka a{display:grid;gap:.25rem;padding:1.375rem 1.5rem 1.5rem;border-inline-start:1px solid #ece8df;color:inherit;text-decoration:none;transition:background-color 150ms ease-out}.ds-angka a:first-child{border:0;border-radius:24px 0 0 24px}.ds-angka a:last-child{border-radius:0 24px 24px 0}.ds-angka a:hover{background:oklch(0.972 0.012 250)}.ds-angka a:focus-visible{outline:2px solid #1a5590;outline-offset:2px}.ds-angka span{color:oklch(0.446 0.04 257);font-size:.8125rem;font-weight:600}.ds-angka strong{margin-top:.375rem;font-size:2.25rem;font-weight:650;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.ds-angka small{color:oklch(0.446 0.04 257);font-size:.8125rem}"
+      "name": "Kepala Publik",
+      "kind": "nav",
+      "refersTo": "kepala-publik",
+      "description": "Bilah navy kota 55px; kategori aktif navy tekan bergaris bawah putih.",
+      "html": "<header class=\"ds-kepala-pub\"><strong>kendarikota.go.id</strong><nav><a class=\"aktif\" href=\"#\">Berita</a><a href=\"#\">Pemerintahan</a><a href=\"#\">Smart City</a></nav></header>",
+      "css": ".ds-kepala-pub { display: flex; align-items: center; height: 55px; padding-left: 20px; background: var(--color-kota, #173454); color: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.16); font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; } .ds-kepala-pub strong { margin-right: auto; font-size: 1.25rem; } .ds-kepala-pub nav { display: flex; align-self: stretch; } .ds-kepala-pub a { display: flex; align-items: center; padding: 0 20px; color: rgb(255 255 255 / 0.9); font-size: 1rem; font-weight: 700; text-decoration: none; transition: background-color 300ms; } .ds-kepala-pub a:hover { background: rgb(255 255 255 / 0.1); color: #fff; } .ds-kepala-pub a.aktif { background: var(--color-kota-tekan, #10263f); color: #fff; box-shadow: inset 0 -3px 0 #fff; } .ds-kepala-pub a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }"
     },
     {
-      "name": "Bilah Simpan (admin)",
+      "name": "Bilah Judul Blok",
       "kind": "custom",
-      "refersTo": "bilah-simpan",
-      "description": "Pil putih menempel di bawah form berita: status kiri, aksi kanan.",
-      "html": "<div class=\"ds-simpan\"><span>Belum ada perubahan.</span><div><button class=\"ds-simpan__batal\">Batal</button><button class=\"ds-simpan__ok\">Simpan perubahan</button></div></div>",
-      "css": ".ds-simpan{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.625rem .625rem .625rem 1.25rem;border-radius:9999px;background:#fff;box-shadow:0 0 0 1px rgb(20 22 27 / .07),0 24px 56px -24px rgb(23 52 84 / .45)}.ds-simpan span{color:oklch(0.446 0.04 257);font-size:.8125rem}.ds-simpan div{display:flex;gap:.5rem}.ds-simpan button{font:inherit;min-height:2.5rem;padding:0 1.125rem;border:0;border-radius:9999px;font-size:.875rem;font-weight:600;cursor:pointer;transition:background-color 150ms ease-out}.ds-simpan__batal{background:transparent;color:#14161b}.ds-simpan__batal:hover{background:rgb(20 22 27 / .07)}.ds-simpan__ok{background:#1a5590;color:#fff}.ds-simpan__ok:hover{background:#154676}.ds-simpan button:focus-visible{outline:2px solid #1a5590;outline-offset:2px}"
+      "refersTo": "bilah-judul-blok",
+      "description": "Pembuka blok kategori publik: bilah navy 3px dengan Lihat Semua di ujung.",
+      "html": "<div class=\"ds-judul-blok\"><h2>Pemerintahan</h2><a href=\"#\">Lihat Semua &rsaquo;</a></div>",
+      "css": ".ds-judul-blok { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 3px; background: var(--color-kota, #173454); font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; } .ds-judul-blok h2 { margin: 0; color: #fff; font-size: 1.125rem; font-weight: 700; line-height: 1.25; } .ds-judul-blok a { color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; } .ds-judul-blok a:hover { text-decoration: underline; } .ds-judul-blok a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }"
     },
     {
-      "name": "Toast (admin)",
+      "name": "Ticker Berita Terkini",
       "kind": "custom",
-      "refersTo": "toast",
-      "description": "Konfirmasi simpan berhasil, navy di pojok kanan bawah.",
-      "html": "<div class=\"ds-toast\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg><span>Berita berhasil disimpan.</span><button aria-label=\"Tutup\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div>",
-      "css": ".ds-toast{font-family:\"Exo 2\",ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:.625rem;padding:.75rem .75rem .75rem .875rem;border-radius:16px;background:#173454;color:#fff;font-size:.875rem;font-weight:550;box-shadow:0 24px 56px -24px rgb(23 52 84 / .45)}.ds-toast>svg{color:oklch(0.83 0.15 152)}.ds-toast button{display:grid;place-items:center;width:1.75rem;height:1.75rem;padding:0;border:0;border-radius:9999px;background:transparent;color:rgb(255 255 255 / .7);cursor:pointer}.ds-toast button:hover{background:rgb(255 255 255 / .12);color:#fff}.ds-toast button:focus-visible{outline:2px solid #fff;outline-offset:2px}"
+      "refersTo": "ticker",
+      "description": "Bilah navy dengan judul berjalan, segitiga kuning, berhenti saat disorot.",
+      "html": "<div class=\"ds-ticker\"><b>BERITA TERKINI:</b><div class=\"ds-ticker__jalur\"><span class=\"ds-ticker__isi\"><i></i><a href=\"#\">Wali Kota Kendari Dukung Molulo International Festival 2026</a></span></div></div>",
+      "css": ".ds-ticker { display: flex; align-items: center; gap: 6px; padding: 6px 4px 6px 8px; border-radius: 3px; background: var(--color-kota, #173454); color: #fff; font-size: 14px; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; overflow: hidden; } .ds-ticker b { flex-shrink: 0; font-weight: 700; } .ds-ticker__jalur { flex: 1; min-width: 0; overflow: hidden; } .ds-ticker__isi { display: inline-flex; align-items: center; white-space: nowrap; animation: ds-ticker 50s linear infinite; } .ds-ticker__jalur:hover .ds-ticker__isi { animation-play-state: paused; } .ds-ticker i { width: 0; height: 0; margin-inline-end: 10px; border-block: 7px solid transparent; border-inline-start: 10px solid var(--color-ticker, #ffeb3b); } .ds-ticker a { color: #fff; font-weight: 500; text-decoration: none; } .ds-ticker a:hover { text-decoration: underline; } @keyframes ds-ticker { to { transform: translateX(-50%); } } @media (prefers-reduced-motion: reduce) { .ds-ticker__isi { animation: none; } }"
+    },
+    {
+      "name": "Lencana Kategori",
+      "kind": "chip",
+      "refersTo": "lencana-kategori",
+      "description": "Lencana aksi 2px berhuruf kapital di baris meta publik.",
+      "html": "<a class=\"ds-lencana\" href=\"#\">Pemerintahan</a>",
+      "css": ".ds-lencana { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 2px; background: var(--color-aksi, #1a5590); color: #fff; font-size: 0.625rem; font-weight: 600; line-height: 1.25; text-transform: uppercase; text-decoration: none; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 300ms; } .ds-lencana:hover { background: var(--color-aksi-hover, #154676); } .ds-lencana:focus-visible { outline: 2px solid var(--color-aksi, #1a5590); outline-offset: 2px; }"
+    },
+    {
+      "name": "Pemilih Bahasa",
+      "kind": "chip",
+      "refersTo": "pilih-bahasa",
+      "description": "Grup ID/EN/AR di bar tanggal; aktif biru aksi, translate=\"no\".",
+      "html": "<div class=\"ds-bahasa notranslate\" translate=\"no\" role=\"group\" aria-label=\"Pilih bahasa\"><button aria-pressed=\"true\" lang=\"id\">ID</button><button aria-pressed=\"false\" lang=\"en\">EN</button><button aria-pressed=\"false\" lang=\"ar\">AR</button></div>",
+      "css": ".ds-bahasa { display: inline-flex; gap: 1px; padding: 1px; border: 1px solid var(--color-garis, #e9e9e9); border-radius: 3px; background: #fff; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; } .ds-bahasa button { min-width: 1.75rem; height: 22px; padding: 0 6px; border: 0; border-radius: 2px; background: transparent; color: var(--color-teks-2, #383838); font: 700 11px/1 'Exo 2', sans-serif; letter-spacing: 0.025em; cursor: pointer; transition: color 200ms, background-color 200ms; } .ds-bahasa button:hover { color: var(--color-aksi, #1a5590); } .ds-bahasa button[aria-pressed='true'] { background: var(--color-aksi, #1a5590); color: #fff; } .ds-bahasa button:focus-visible { outline: 2px solid var(--color-aksi, #1a5590); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tombol Cari Publik",
+      "kind": "button",
+      "refersTo": "tombol-publik",
+      "description": "Tombol aksi publik 5px.",
+      "html": "<button class=\"ds-cari\">Cari</button>",
+      "css": ".ds-cari { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 20px; border: 0; border-radius: 5px; background: var(--color-aksi, #1a5590); color: #fff; font-size: 0.875rem; font-weight: 700; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 300ms; } .ds-cari:hover { background: var(--color-aksi-hover, #154676); } .ds-cari:focus-visible { outline: 2px solid var(--color-aksi, #1a5590); outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "Kantor di Balik Beranda",
-    "overview": "Dua permukaan, satu rumah, dua ruangan yang berbeda rupa. Di depan, pembaca membuka beranda koran daring: dasar putih, judul tebal hampir hitam, garis abu tipis, bilah judul blok dan ticker biru aksi, kaki halaman slate gelap dengan gelombang putih di atasnya. Beranda ini salinan setia tata letak koran daring GP Newspaper dengan merahnya diganti biru situs (keputusan pengguna, 2026-12-06). Di belakang, staf Diskominfo masuk lewat pintu bergambar senja Teluk Kendari lalu bekerja di kantor krem-navy yang tokennya disalin utuh dari keluarga kdi-kendarikota (`admin.css`). Benang yang menyatukan keduanya: biru aksi yang sama untuk semua yang bisa ditekan, huruf Exo 2 di mana pun, mode terang sebagai bawaan, dan mode gelap tinta-slate yang sama.\n\nBeranda itu padat dan berirama koran: wadah 1200px, kolom isi 70% dan sidebar 30%, blok kategori berbaris dengan bilah judul biru penuh, kartu kecil berbayang tipis bersudut 5px, foto dengan judul putih di atas tirai gelap. Kepadatan adalah sifatnya; pembaca HP datang dari tautan WhatsApp dan Facebook untuk memindai, bukan menikmati ruang kosong. Panel admin sebaliknya berekspresi di wadah: kolom navy setinggi layar, wadah putih membulat 24px di atas krem, tombol pil, isi tabel yang rapat dan rapi. Kedalaman di kedua permukaan selalu lembut, tidak pernah offset keras.\n\nYang ditolak (dikonfirmasi lewat kontrak arah): di admin, dasbor template biru-abu dengan kartu kembar, sidebar biru gelap generik, dan tombol persegi; di publik, hero slider layar penuh dan kartu besar berjarak lega dari dunia sebelumnya.",
+    "northStar": "Koran Kota di Depan, Peta Tata Kota di Belakang",
+    "overview": "Dua permukaan, satu rumah, dua ruangan yang berbeda rupa. Di depan, pembaca membuka beranda koran daring dalam kotak: latar halaman abu dingin, kotak isi putih 1240px, judul tebal hampir hitam, garis abu tipis, lalu navy web kota `kota` sebagai bidang besar (kepala, kaki, bilah judul blok, ticker, pil judul sidebar). Beranda ini salinan setia tata letak koran daring GP Newspaper dengan merahnya diganti biru situs (keputusan pengguna, 2026-12-06). Di belakang, staf Diskominfo masuk ke Panel Redaksi yang dibaca seperti lembar peta tata ruang kota (RTRW) di dinding kantor Pemkot: kertas peta dingin, satu rampa abu-biru bernomor, kategori sebagai zona berwarna dengan kotak legenda bergaris, status sebagai simbol legenda (padat, arsir, garis putus), dan sebaran berita per kategori sebagai pita guna lahan. Benang yang menyatukan keduanya: navy `kota` #173454 (biru web kendarikota.go.id, pin pengguna 6 Des 2026) hanya sebagai pita dan bidang, biru `aksi` untuk semua yang bisa ditekan, Exo 2 di mana pun, mode terang sebagai bawaan.\n\nBeranda itu padat dan berirama koran: wadah 1200px, kolom isi 70% dan sidebar 30%, blok kategori dengan bilah judul navy penuh, kartu kecil berbayang tipis bersudut 5px, foto dengan judul putih di atas tirai gelap. Pembaca HP datang dari tautan WhatsApp dan Facebook untuk memindai, bukan menikmati ruang kosong. Situs bisa dibaca dalam Bahasa Indonesia, Inggris, dan Arab lewat pemilih ID/EN/AR di bilah tanggal; Arab membalik arah halaman. Panel Redaksi sebaliknya tenang dan bergaris: bilah atas navy setinggi 3.5rem berisi menu tab bergaris bawah putih, isi 82rem di kertas peta, panel putih bergaris 1px bersudut 6px, kendali 4px, tanpa bentuk pil, bayangan hanya untuk lapisan yang melayang.\n\nYang ditolak (dikonfirmasi lewat kontrak arah dan pengguna): di admin, dasbor template kolom-gelap-plus-kartu-angka, dan seluruh dunia admin kdi-kendarikota (kolom navy, menu pil putih, dasar krem, wadah 24px, tombol pil, pintu login foto + judul kiri + kartu kanan); dari kdi-kendarikota hanya nilai navy yang dipinjam. Di publik, hero slider layar penuh dan kartu besar berjarak lega dari dunia sebelumnya.",
     "keyCharacteristics": [
-      "Publik: dasar putih, teks `teks` dan `teks-2`, garis `garis-publik`, biru `aksi` untuk bilah judul blok, ticker, lencana kategori, tombol, halaman aktif, dan hover judul; kaki `kaki`.",
-      "Admin: dasar `krem`, permukaan putih, tinta `tinta`; navy `navy` untuk bidang besar, `aksi` untuk semua yang bisa ditekan.",
-      "Mode terang adalah bawaan di kedua permukaan; mode gelap hanya lewat pengalih, tidak mengikuti preferensi OS.",
-      "Exo 2 untuk semua teks, tanpa huruf kedua; penekanan lewat bobot dan ukuran, bukan ganti font.",
-      "Bentuk publik bersudut kecil (2–7px) kecuali tombol bagikan, avatar, dan judul sidebar yang bulat; bentuk admin pil, wadah 24px, isian 12px.",
-      "Ikon Lucide di panel admin; ikon Font Awesome (dirender sebagai SVG oleh `all.min.js`) di situs publik; tanpa emoji di keduanya."
+      "Navy `kota` hanya untuk pita dan bidang besar: bilah atas admin, kepala dan kaki publik, bilah judul blok, ticker, pil judul sidebar, kepala dan kaki halaman galat server.",
+      "Biru `aksi` untuk tombol, tautan, fokus, halaman aktif, lencana kategori publik, dan pilihan bahasa aktif.",
+      "Delapan warna zona RTRW hanya untuk kategori di panel; kategori tanpa berita memakai arsir zona.",
+      "Netral admin hanya dari rampa `abu-0` sampai `abu-10`; netral publik dari `teks`, `teks-2`, `garis-publik`, `latar`, `bilah-tanggal`.",
+      "Mode terang bawaan di kedua permukaan; mode gelap hanya lewat pengalih, tidak mengikuti preferensi OS.",
+      "Exo 2 untuk semua teks, di-host sendiri di `public/fonts/exo-2`; penekanan lewat bobot dan ukuran.",
+      "Publik bersudut kecil 2–7px (pil hanya untuk tombol bagikan, avatar, judul sidebar); admin 4px kendali, 6px panel, tanpa pil.",
+      "Ikon Lucide di panel; Font Awesome (dirender SVG oleh `all.min.js`) di publik; tanpa emoji."
     ],
     "rules": [
       {
-        "name": "The Satu Biru Rule",
-        "body": "Biru `aksi` adalah satu-satunya aksen di kedua permukaan. Di publik ia boleh tampil sebagai bidang selebar kolom (bilah judul blok, ticker) karena itulah tulang punggung tata letak koran; warna lain hanya kuning segitiga ticker, biru verifikasi, dan warna merek platform.",
+        "name": "The Navy Pita Rule",
+        "body": "Navy `kota` hanya untuk pita dan bidang besar: bilah atas admin, kepala dan kaki publik, bilah judul blok, ticker, pil judul sidebar. Tombol navy, tautan navy, atau navy sebagai isian kartu adalah pelanggaran.",
         "section": "colors"
       },
       {
-        "name": "The Navy Bidang, Biru Tombol Rule",
-        "body": "Di admin, `navy` hanya untuk bidang luas (kolom, header HP, toast); `aksi` untuk apa pun yang bisa ditekan atau difokus. Tombol navy di atas krem atau bidang biru aksi selebar kolom di admin adalah pelanggaran. Situs publik tidak memakai navy.",
+        "name": "The Biru Aksi Rule",
+        "body": "Biru `aksi` untuk apa pun yang bisa ditekan, dipilih, atau difokus: tombol, tautan, cincin fokus, halaman aktif, lencana kategori publik, bahasa aktif. Bidang selebar kolom tidak pernah memakai `aksi`.",
         "section": "colors"
       },
       {
-        "name": "The Token-Only Rule",
-        "body": "Komponen admin mengambil warna dari token di `:root`; komponen publik dari token `@theme` di `app.css`. Heks lepas hanya untuk warna merek platform dan bidang admin yang tetap navy di kedua tema.",
+        "name": "The Zona Hanya Kategori Rule",
+        "body": "Delapan warna zona RTRW hanya menandai kategori. Status memakai simbol legenda dari warna status, bukan zona; grafik, tombol, atau dekorasi tidak meminjam warna zona.",
+        "section": "colors"
+      },
+      {
+        "name": "The Satu Rampa Rule",
+        "body": "Netral admin hanya dari `abu-0` sampai `abu-10` lewat alias di `:root` (`--dasar`, `--permukaan`, `--garis`, `--tinta`, `--redup`, `--samar`). Heks lepas di komponen admin hanya putih di atas navy.",
         "section": "colors"
       },
       {
         "name": "The Satu Huruf Rule",
-        "body": "Semua teks memakai Exo 2, di situs publik maupun panel: judul artikel, bilah blok, ticker, kaki, judul login, sapaan dasbor, lockup merek, halaman 404 dan 503. Jangan menambah huruf serif atau huruf aksen; penekanan memakai bobot dan ukuran. Keputusan pengguna: \"ubah ke font exo2 semua muanya\".",
+        "body": "Semua teks memakai Exo 2, di situs publik maupun panel: judul artikel, bilah blok, ticker, kaki, kartu login, sapaan dasbor, angka, semua halaman galat. Jangan menambah huruf serif atau huruf aksen; penekanan memakai bobot dan ukuran.",
         "section": "typography"
       },
       {
         "name": "The Tanpa Kapital Rule",
-        "body": "Di admin, label, kepala tabel, dan judul grup menu ditulis kalimat biasa dengan bobot 600–650, bukan huruf kapital berjarak lebar. Di publik huruf kapital hanya ada di tiga tempat warisan template: lencana kategori, pil judul sidebar, dan label \"BERITA TERKINI:\"; tanpa jarak huruf tambahan.",
+        "body": "Di admin, label, kepala tabel, tab, dan judul panel ditulis kalimat biasa dengan bobot 600–700, bukan huruf kapital berjarak lebar. Di publik huruf kapital hanya ada di tiga tempat warisan template: lencana kategori, pil judul sidebar, dan label \"BERITA TERKINI:\".",
         "section": "typography"
       },
       {
-        "name": "The Diletakkan, Bukan Melayang Rule",
-        "body": "Wadah admin diam hanya mendapat cincin + bayang; bayang naik khusus untuk yang muncul sementara atau menempel di atas isi.",
+        "name": "The Angka Tabular Rule",
+        "body": "Setiap angka yang dibandingkan memakai `tabular-nums`: jam bar tanggal, tabel admin, angka portal, legenda zona, ruas pita, paginasi, kode galat.",
+        "section": "typography"
+      },
+      {
+        "name": "The Melayang Saja Rule",
+        "body": "Di admin bayangan hanya untuk lapisan yang melayang atau menempel di atas isi. Panel diam memakai garis 1px, tidak pernah bayangan.",
         "section": "elevation"
       },
       {
         "name": "The Judul Terbaca di Foto Rule",
         "body": "Setiap judul putih di atas foto publik duduk di atas tirai yang mencapai hitam 88–92% di sepertiga bawah; jangan memakai tirai yang lebih tipis.",
         "section": "elevation"
+      },
+      {
+        "name": "The Tanpa Pil Rule",
+        "body": "Panel Redaksi tidak memakai bentuk pil atau sudut di atas 6px. Sudut publik (pil judul sidebar, tombol bagikan bulat) tidak dibawa ke admin, dan sudut admin tidak dibawa ke publik.",
+        "section": "shapes"
       }
     ],
     "dos": [
-      "Do mulai dalam mode terang di kedua permukaan dan simpan pilihan gelap di `localStorage` (`wirenews:admin-tema` untuk admin, `currentTheme` untuk publik); jangan membaca `prefers-color-scheme`.",
-      "Do pakai Exo 2 untuk semua teks; jangan menambah font kedua.",
-      "Do buka setiap blok kategori publik dengan bilah judul blok `aksi` radius 3px dan tautan \"Lihat Semua\" di kanan.",
-      "Do taruh lencana kategori publik di baris meta bersama penulis dan tanggal, bukan di atas judul.",
-      "Do potong semua foto berita publik 12:7 dan beri latar `garis-publik` selama memuat.",
-      "Do biarkan judul berita publik berwarna `teks-2` lalu berubah `aksi` (gelap: `aksi-terang`) saat disorot.",
-      "Do buat tombol, lencana, bilah cari, saringan, dan paginasi admin berbentuk pil (9999px); wadah 24px.",
-      "Do taruh angka panel dalam satu wadah dengan sel berpembatas.",
-      "Do sebut nama data di modal konfirmasi hapus, dan tampilkan toast navy setelah simpan berhasil.",
-      "Do pakai ikon Lucide dari `resources/icons/lucide.php` lewat komponen `ikon` di panel admin; di publik pakai Font Awesome yang sudah dimuat.",
-      "Do hormati `prefers-reduced-motion`: animasi dan transisi admin dipendekkan ke 1ms; di publik ticker berhenti, carousel tidak autoplay, dan geser/naik kartu dimatikan."
+      "**Do** pakai navy `kota` #173454 hanya untuk pita dan bidang besar: bilah atas admin, kepala dan kaki publik, bilah judul blok, ticker, pil judul sidebar.",
+      "**Do** pakai biru `aksi` #1a5590 untuk tombol, tautan, fokus, halaman aktif, lencana kategori publik, dan bahasa aktif.",
+      "**Do** tandai kategori di panel dengan entri zona dari `Category::zona()`; kategori tanpa berita memakai kotak arsir.",
+      "**Do** tulis status di panel sebagai simbol legenda (padat, arsir, garis putus) plus teks, bukan warna saja.",
+      "**Do** ambil netral admin dari rampa `abu-0` sampai `abu-10` lewat aliasnya; sudut 4px untuk kendali dan 6px untuk panel.",
+      "**Do** buka setiap halaman admin dengan kepala halaman bergaris bawah bertanda registrasi.",
+      "**Do** mulai dalam mode terang di kedua permukaan dan simpan pilihan gelap di `localStorage` (`beritakota:admin-tema` untuk admin, `currentTheme` untuk publik); jangan membaca `prefers-color-scheme`.",
+      "**Do** pakai Exo 2 dari `public/fonts/exo-2` untuk semua teks.",
+      "**Do** pertahankan latar siluet kota Kendari (Tugu MTQ, Jembatan Teluk Kendari, pita bukit-laut) di halaman login.",
+      "**Do** buka setiap blok kategori publik dengan bilah judul blok navy radius 3px dan tautan \"Lihat Semua\" di ujung.",
+      "**Do** taruh lencana kategori publik di baris meta bersama penulis dan tanggal, bukan di atas judul.",
+      "**Do** potong semua foto berita publik 12:7 dan beri latar `garis-publik` selama memuat.",
+      "**Do** pakai properti logis (`ms/me/ps/pe/start/end`) untuk komponen publik yang berarah, agar tata letak benar di `dir=\"rtl\"`; beri `translate=\"no\"` pada label yang tidak boleh diterjemahkan (pemilih bahasa, tanggal, jam).",
+      "**Do** sebut nama data di modal konfirmasi hapus, dan tampilkan toast setelah simpan berhasil.",
+      "**Do** pakai ikon Lucide dari `resources/icons/lucide.php` lewat komponen `ikon` di panel admin; di publik Font Awesome yang sudah dimuat.",
+      "**Do** hormati `prefers-reduced-motion`: animasi dan transisi admin dipendekkan ke 1ms; di publik ticker berhenti, carousel tidak autoplay, bilah progres terjemahan diam."
     ],
     "donts": [
-      "Don't pakai eyebrow atau kicker (label kecil berhuruf kapital di atas judul), di permukaan mana pun.",
-      "Don't pakai emoji sebagai ikon.",
-      "Don't pakai teks bergradien (`background-clip: text`).",
-      "Don't pakai garis tebal di sisi kiri kartu atau peringatan sebagai penanda; garis kutipan bawaan prose di isi artikel adalah pengecualian.",
-      "Don't pakai tombol persegi, sidebar biru gelap generik, atau deretan kartu statistik kembar di admin.",
-      "Don't bawa hero slider layar penuh atau kartu besar berjarak lega kembali ke beranda publik.",
-      "Don't pakai bayangan offset keras; kedalaman hanya bayang lembut, cincin, dan tirai foto.",
-      "Don't menyalin bentuk pil admin ke kartu dan tombol publik, atau sudut kecil publik ke wadah admin; masing-masing ruangan punya bahasa bentuknya sendiri.",
-      "Don't menulis heks lepas di komponen; ambil dari token, kecuali warna merek platform."
+      "**Don't** pakai navy `kota` untuk tombol, tautan, atau isian kartu, atau biru `aksi` sebagai bidang selebar kolom.",
+      "**Don't** pakai warna zona RTRW untuk apa pun selain kategori.",
+      "**Don't** bawa dunia admin kdi-kendarikota ke Panel Redaksi: kolom navy, menu pil putih, dasar krem, wadah 24px, tombol pil, atau pintu login foto + judul kiri + kartu kanan. Yang dipinjam hanya nilai navy.",
+      "**Don't** pakai bentuk pil, sudut di atas 6px, atau bayangan pada panel diam di admin.",
+      "**Don't** pakai dasbor template kolom gelap plus deretan kartu angka kembar.",
+      "**Don't** pakai eyebrow atau kicker (label kecil berhuruf kapital di atas judul), di permukaan mana pun.",
+      "**Don't** pakai emoji sebagai ikon.",
+      "**Don't** pakai teks bergradien (`background-clip: text`).",
+      "**Don't** pakai garis tebal di sisi kiri kartu atau peringatan sebagai penanda; garis kutipan bawaan prose adalah pengecualian.",
+      "**Don't** pakai bayangan offset keras; kedalaman hanya bayang lembut, garis, dan tirai foto.",
+      "**Don't** bawa hero slider layar penuh atau kartu besar berjarak lega kembali ke beranda publik.",
+      "**Don't** menulis heks lepas di komponen; ambil dari token, kecuali warna merek platform dan putih di atas navy.",
+      "**Don't** membuat halaman galat server (500, 503, 5xx) bergantung pada database atau komposer view."
     ]
   }
 }

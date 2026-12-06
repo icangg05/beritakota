@@ -15,6 +15,32 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    /*
+    | Kata sandi akun admin awal (kominfo_1) yang dibuat DatabaseSeeder pada database kosong.
+    */
+
+    'admin_password' => env('ADMIN_PASSWORD'),
+
+    /*
+    | Unggahan gambar panel (sampul dan gambar di editor) dikompres ke WebP oleh App\Support\KompresGambar,
+    | seperti kdi-kendarikota. Kualitas yang sama dipakai untuk versi kecil tampilan (App\Support\Gambar::kecil).
+    */
+
+    /*
+    | Batas unggahan sementara Livewire (KB) dan plafon pengaturan unggahan di panel. Selaras dengan
+    | upload_max_filesize = 20M di docker/php.ini.
+    */
+
+    'max_file_size' => (int) env('MAX_FILE_SIZE_KB', 102400),
+
+    'upload' => [
+        'kompres_gambar' => [
+            'aktif' => (bool) env('KOMPRES_GAMBAR', true),
+            'lebar_maks' => 1920,
+            'kualitas' => 85, // kualitas WebP 0-100
+        ],
+    ],
+
     // Deskripsi default untuk meta description & Open Graph halaman depan.
     'description' => env('APP_DESCRIPTION', 'Berita terbaru seputar Kota Kendari: pemerintahan, smart city, event, penghargaan, foto, dan video.'),
 

@@ -48,6 +48,8 @@ export default function richEditor({ placeholder = 'Tulis isi berita di sini...'
                 },
                 onUpdate: ({ editor }) => {
                     this.$wire.content = editor.isEmpty ? '' : editor.getHTML();
+                    // Perubahan lewat tombol toolbar tidak memicu event input bawaan; kabari penjaga perubahan form.
+                    this.$el.dispatchEvent(new Event('input', { bubbles: true }));
                 },
                 onTransaction: () => {
                     this.tick++;

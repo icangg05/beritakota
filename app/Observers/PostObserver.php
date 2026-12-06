@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Post;
+use App\Support\Gambar;
 use Illuminate\Support\Facades\Storage;
 
 class PostObserver
@@ -16,6 +17,7 @@ class PostObserver
 
         if ($post->wasChanged('image') && $oldImage) {
             Storage::disk('public')->delete($oldImage);
+            Gambar::hapusKecil($oldImage);
         }
     }
 
@@ -26,6 +28,7 @@ class PostObserver
     {
         if ($post->image) {
             Storage::disk('public')->delete($post->image);
+            Gambar::hapusKecil($post->image);
         }
     }
 }

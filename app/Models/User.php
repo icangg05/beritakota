@@ -11,12 +11,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'username', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /** Pola nama pengguna: huruf kecil, angka, dan garis bawah (3-50 karakter). */
+    public const USERNAME_PATTERN = '/^[a-z0-9_]{3,50}$/';
 
     public const ROLE_ADMIN = 'admin';
 

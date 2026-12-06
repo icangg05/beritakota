@@ -10,7 +10,7 @@
 ])
 
 <a href="{{ $news->url() }}" {{ $attributes->class(["relative flex flex-col justify-end overflow-hidden p-2.5 $height $radius"]) }}>
-  <img src="{{ $news->imageUrl() }}" alt="{{ $news->title }}"
+  <img src="{{ $news->thumbUrl(960) }}" alt="{{ $news->title }}"
     @if ($eager) fetchpriority="high" @else loading="lazy" @endif
     class="absolute inset-0 size-full bg-dark-secondary object-cover">
   <span @class(['absolute inset-0', 'tirai-tinggi' => $tall, 'tirai' => !$tall]) aria-hidden="true"></span>

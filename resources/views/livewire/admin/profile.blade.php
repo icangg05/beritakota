@@ -12,7 +12,12 @@
         <input wire:model="name" id="name" type="text" class="adm-masukan" autocomplete="name"
           @error('name') aria-invalid="true" aria-describedby="name-galat" @enderror>
       </x-admin.isian>
-      <x-admin.isian label="Email" untuk="email" wajib bantuan="Dipakai untuk masuk ke panel.">
+      <x-admin.isian label="Nama pengguna" untuk="username" wajib bantuan="Dipakai untuk masuk ke panel. Huruf kecil, angka, dan garis bawah.">
+        <input wire:model="username" id="username" type="text" class="adm-masukan" autocomplete="username" autocapitalize="none"
+          spellcheck="false" @error('username') aria-invalid="true" aria-describedby="username-galat" @enderror>
+      </x-admin.isian>
+
+      <x-admin.isian label="Email" untuk="email" wajib bantuan="Untuk kontak dan pemberitahuan akun.">
         <input wire:model="email" id="email" type="email" class="adm-masukan" autocomplete="email"
           @error('email') aria-invalid="true" aria-describedby="email-galat" @enderror>
       </x-admin.isian>

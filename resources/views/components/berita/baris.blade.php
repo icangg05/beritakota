@@ -10,7 +10,7 @@
     'transition-transform duration-500 hover:translate-x-1 motion-reduce:transition-none motion-reduce:hover:translate-x-0' => $slide,
 ])>
   <a href="{{ $news->url() }}" tabindex="-1" aria-hidden="true" @class(['w-[40%] shrink-0 self-start', 'pb-[5px]' => $boxed])>
-    <img src="{{ $news->imageUrl() }}" alt="{{ $news->title }}" loading="lazy"
+    <img src="{{ $news->thumbUrl(320) }}" alt="{{ $news->title }}" loading="lazy"
       class="{{ $radius }} aspect-[12/7] w-full bg-garis object-cover dark:bg-dark-garis">
   </a>
   <div class="w-[60%] min-w-0">

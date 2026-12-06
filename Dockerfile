@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
 
-# ---------- Base: PHP 8.4 + Apache dengan ekstensi yang dibutuhkan ----------
-FROM php:8.4-apache AS base
+# ---------- Base: PHP 8.5.12 + Apache dengan ekstensi yang dibutuhkan ----------
+# OPcache sudah tertanam di inti PHP 8.5, jadi tidak dipasang lagi lewat install-php-extensions.
+FROM php:8.5.12-apache AS base
 
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_mysql intl zip gd bcmath exif opcache \
+RUN install-php-extensions pdo_mysql intl zip gd bcmath exif \
     && apt-get update && apt-get install -y --no-install-recommends unzip \
     && rm -rf /var/lib/apt/lists/*
 

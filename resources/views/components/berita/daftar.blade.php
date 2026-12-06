@@ -7,7 +7,7 @@
 
 <article class="flex flex-col gap-2.5 md:flex-row md:gap-5">
   <a href="{{ $news->url() }}" tabindex="-1" aria-hidden="true" class="shrink-0 self-start md:w-[40%] max-md:w-full">
-    <img src="{{ $news->imageUrl() }}" alt="{{ $news->title }}" loading="lazy"
+    <img src="{{ $news->thumbUrl(640) }}" alt="{{ $news->title }}" loading="lazy"
       class="aspect-[12/7] w-full rounded-[7px] bg-garis object-cover dark:bg-dark-garis">
   </a>
   <div class="min-w-0 flex-1">

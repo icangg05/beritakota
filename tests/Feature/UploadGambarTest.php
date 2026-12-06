@@ -1,0 +1,166 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\Pengaturan;
+use App\Livewire\Admin\Posts\Form as PostForm;
+use App\Models\Post;
+use App\Models\User;
+use App\Support\PengaturanUnggah;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class UploadGambarTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function jpegBesar(string $nama, int $lebar = 2400, int $tinggi = 1600): UploadedFile
+    {
+        // Gambar berpola (bukan satu warna) agar ukurannya mendekati foto sungguhan.
+        $gambar = imagecreatetruecolor($lebar, $tinggi);
+        for ($y = 0; $y < $tinggi; $y += 8) {
+            for ($x = 0; $x < $lebar; $x += 8) {
+                imagefilledrectangle($gambar, $x, $y, $x + 7, $y + 7, imagecolorallocate($gambar, ($x * 7) % 256, ($y * 3) % 256, ($x + $y) % 256));
+            }
+        }
+        ob_start();
+        imagejpeg($gambar, null, 92);
+
+        return UploadedFile::fake()->createWithContent($nama, ob_get_clean());
+    }
+
+    public function test_cover_is_compressed_to_webp_with_original_name_and_timestamp(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(now()->setTimestamp(1764400000));
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test(PostForm::class)
+            ->set('title', 'Peresmian Taman Kota')
+            ->set('content', '<p>Isi</p>')
+            ->set('userId', auth()->id())
+            ->set('image', $this->jpegBesar('Foto Taman (1).jpg'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $post = Post::where('slug', 'peresmian-taman-kota')->firstOrFail();
+
+        $this->assertSame('images/Foto Taman 1_1764400000.webp', $post->image);
+        $isi = Storage::disk('public')->get($post->image);
+        $info = getimagesizefromstring($isi);
+        $this->assertSame('image/webp', $info['mime']);
+        $this->assertSame(1920, $info[0], 'Lebar diperkecil ke batas 1920px.');
+    }
+
+    public function test_same_name_in_same_second_does_not_overwrite(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(now()->setTimestamp(1764400000));
+        $this->actingAs(User::factory()->create());
+
+        $urls = collect(range(1, 2))->map(fn () => Livewire::test(PostForm::class)
+            ->set('editorImage', $this->jpegBesar('isi.jpg', 800, 600))
+            ->call('storeEditorImage')
+            ->effects['returns'][0]);
+
+        $this->assertSame([
+            '/storage/images/content/isi_1764400000.webp',
+            '/storage/images/content/isi_1764400001.webp',
+        ], $urls->all());
+    }
+
+    public function test_compression_can_be_disabled_in_settings(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(now()->setTimestamp(1764400000));
+        $this->actingAs(User::factory()->admin()->create());
+
+        PengaturanUnggah::simpan([PengaturanUnggah::KOMPRES => false]);
+
+        $url = Livewire::test(PostForm::class)
+            ->set('editorImage', $this->jpegBesar('asli.jpg', 800, 600))
+            ->call('storeEditorImage')
+            ->effects['returns'][0];
+
+        $this->assertSame('/storage/images/content/asli_1764400000.jpg', $url);
+    }
+
+    public function test_image_size_limit_follows_settings(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->admin()->create());
+
+        PengaturanUnggah::simpan([PengaturanUnggah::GAMBAR => 1]);
+
+        Livewire::test(PostForm::class)
+            ->set('editorImage', UploadedFile::fake()->image('besar.jpg')->size(1500))
+            ->call('storeEditorImage')
+            ->assertHasErrors(['editorImage']);
+    }
+
+    public function test_thumbnail_is_generated_once_and_removed_with_post(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('images/sampul.jpg', $this->jpegBesar('sampul.jpg', 1600, 1000)->get());
+        $post = Post::factory()->create(['image' => 'images/sampul.jpg']);
+
+        $this->assertStringEndsWith('/storage/thumb/480/images/sampul.webp', $post->thumbUrl(480));
+        Storage::disk('public')->assertExists('thumb/480/images/sampul.webp');
+        $this->assertSame(480, getimagesizefromstring(Storage::disk('public')->get('thumb/480/images/sampul.webp'))[0]);
+
+        $post->delete();
+
+        Storage::disk('public')->assertMissing('images/sampul.jpg');
+        Storage::disk('public')->assertMissing('thumb/480/images/sampul.webp');
+    }
+
+    public function test_missing_cover_falls_back_to_city_emblem(): void
+    {
+        Storage::fake('public');
+        $post = Post::factory()->create(['image' => 'images/tidak-ada.jpg']);
+
+        $this->assertStringEndsWith('/image/kota-kendari.png', $post->thumbUrl(320));
+    }
+
+    public function test_only_admin_can_open_and_save_settings(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/admin/pengaturan')->assertForbidden();
+
+        $this->actingAs(User::factory()->admin()->create())->get('/admin/pengaturan')->assertOk()->assertSee('Unggahan gambar');
+
+        Livewire::test(Pengaturan::class)
+            ->set('gambarMb', 5)
+            ->set('berkasMb', 15)
+            ->set('kompres', true)
+            ->set('lebarMaks', 1600)
+            ->set('kualitas', 80)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame(5, PengaturanUnggah::gambarMb());
+        $this->assertSame(15, PengaturanUnggah::berkasMb());
+        $this->assertSame(['aktif' => true, 'lebar_maks' => 1600, 'kualitas' => 80], PengaturanUnggah::kompres());
+
+        Livewire::test(Pengaturan::class)
+            ->set('gambarMb', 999)
+            ->set('kualitas', 5)
+            ->call('save')
+            ->assertHasErrors(['gambarMb', 'kualitas']);
+    }
+
+    public function test_file_size_setting_ranges_from_1_to_100_mb(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->assertSame(100, PengaturanUnggah::berkasMb(), 'Bawaan berkas 100 MB bila belum diatur.');
+
+        Livewire::test(Pengaturan::class)->set('berkasMb', 100)->call('save')->assertHasNoErrors();
+        $this->assertSame(100, PengaturanUnggah::berkasMb());
+
+        Livewire::test(Pengaturan::class)->set('berkasMb', 101)->call('save')->assertHasErrors(['berkasMb' => 'max']);
+        Livewire::test(Pengaturan::class)->set('berkasMb', 0)->call('save')->assertHasErrors(['berkasMb' => 'min']);
+    }
+}
