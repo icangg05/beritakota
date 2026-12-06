@@ -1,0 +1,11 @@
+{
+  "files": [
+    "resources/views/components/layouts/app.blade.php",
+    "resources/views/layouts/admin.blade.php",
+    "resources/views/layouts/admin-guest.blade.php",
+    "resources/views/errors/503.blade.php"
+  ],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}

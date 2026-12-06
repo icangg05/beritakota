@@ -1,0 +1,139 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Post;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class FrontendTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_home_page_is_indexable_and_sets_no_session_cookie(): void
+    {
+        $post = Post::factory()->create(['title' => 'Wali Kota Resmikan Taman Kota']);
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSee('<meta name="robots" content="index, follow', false)
+            ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
+            ->assertSee($post->title)
+            ->assertDontSee('wire:navigate', false);
+
+        $this->assertNull($response->headers->get('X-Robots-Tag'));
+        $this->assertEmpty(
+            collect($response->headers->getCookies())->filter(fn ($c) => str_contains($c->getName(), 'session'))->all(),
+            'Halaman publik tidak boleh membuat cookie session.'
+        );
+    }
+
+    public function test_post_page_has_seo_meta_and_structured_data(): void
+    {
+        $category = Category::factory()->create(['name' => 'Pemerintahan', 'slug' => 'pemerintahan']);
+        $post = Post::factory()->create([
+            'title' => 'Pemkot Kendari Gelar Rapat Koordinasi',
+            'slug' => 'pemkot-kendari-gelar-rapat-koordinasi',
+            'content' => '<p>Isi berita tentang rapat koordinasi.</p>',
+        ]);
+        $post->categories()->attach($category);
+
+        $this->get('/pemkot-kendari-gelar-rapat-koordinasi')
+            ->assertOk()
+            ->assertSee('<title>Pemkot Kendari Gelar Rapat Koordinasi - '.config('app.name').'</title>', false)
+            ->assertSee('<h1', false)
+            ->assertSee('<meta property="og:type" content="article">', false)
+            ->assertSee('<meta property="og:title" content="Pemkot Kendari Gelar Rapat Koordinasi">', false)
+            ->assertSee('<meta name="description" content="Isi berita tentang rapat koordinasi.">', false)
+            ->assertSee('"@type":"NewsArticle"', false)
+            ->assertSee('"@type":"BreadcrumbList"', false)
+            ->assertSee(route('posts.view', $post), false);
+    }
+
+    public function test_unknown_post_returns_404_with_noindex(): void
+    {
+        $this->get('/berita-yang-tidak-ada')
+            ->assertNotFound()
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+    }
+
+    public function test_category_page_only_lists_posts_in_that_category(): void
+    {
+        $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
+        $foto = Category::factory()->create(['name' => 'Foto', 'slug' => 'foto']);
+
+        $inEvent = Post::factory()->create(['title' => 'Festival Teluk Kendari']);
+        $inEvent->categories()->attach($event);
+        $inFoto = Post::factory()->create(['title' => 'Galeri Foto Kota Lama']);
+        $inFoto->categories()->attach($foto);
+
+        // Berita lain boleh muncul di sidebar (terbaru/populer), jadi yang dicek daftar utamanya.
+        $this->get('/category/event')
+            ->assertOk()
+            ->assertSee('Festival Teluk Kendari')
+            ->assertViewHas('newsByCategory', fn ($page) => $page->pluck('id')->all() === [$inEvent->id]);
+
+        $this->get('/category/tidak-ada')->assertNotFound();
+    }
+
+    public function test_search_finds_posts_and_is_not_indexed(): void
+    {
+        $jembatan = Post::factory()->create(['title' => 'Pembangunan Jembatan Bahteramas']);
+        Post::factory()->create(['title' => 'Lomba Perahu Naga']);
+
+        $this->get('/search?q=Jembatan')
+            ->assertOk()
+            ->assertSee('Pembangunan Jembatan Bahteramas')
+            ->assertViewHas('results', fn ($page) => $page->pluck('id')->all() === [$jembatan->id])
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+
+        $this->getJson('/search/suggest?q=Perahu')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Lomba Perahu Naga');
+    }
+
+    public function test_view_counter_counts_once_per_visitor_and_keeps_updated_at(): void
+    {
+        $post = Post::factory()->create(['views' => 10]);
+        $post->forceFill(['updated_at' => now()->subWeek()])->saveQuietly();
+        $updatedAt = $post->fresh()->updated_at;
+
+        $first = $this->postJson(route('posts.view', $post))->assertOk()->assertJson(['views' => 11]);
+        $cookie = collect($first->headers->getCookies())->first(fn ($c) => $c->getName() === "post_views_{$post->id}");
+        $this->assertNotNull($cookie);
+
+        // Kunjungan kedua dengan cookie yang sama tidak dihitung lagi
+        // (withCredentials: request JSON di test baru mengirim cookie bila diminta).
+        $this->withCredentials()
+            ->withCookie($cookie->getName(), '1')
+            ->postJson(route('posts.view', $post))
+            ->assertOk()
+            ->assertJson(['views' => 11]);
+
+        $this->assertSame(11, $post->fresh()->views);
+        $this->assertTrue($updatedAt->equalTo($post->fresh()->updated_at));
+    }
+
+    public function test_sitemap_and_robots_txt(): void
+    {
+        $post = Post::factory()->create();
+        $category = Category::factory()->create();
+
+        $sitemap = $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+            ->assertSee('<loc>'.$post->url().'</loc>', false)
+            ->assertSee('<loc>'.$category->url().'</loc>', false);
+
+        $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $sitemap->getContent());
+        $this->assertNotFalse(simplexml_load_string($sitemap->getContent()), 'Sitemap harus XML yang valid.');
+
+        $this->get('/robots.txt')
+            ->assertOk()
+            ->assertSee('Allow: /')
+            ->assertSee('Sitemap: '.route('sitemap'));
+    }
+}
