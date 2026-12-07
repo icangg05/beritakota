@@ -5,25 +5,83 @@ namespace App\Support;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Versi kecil (WebP) gambar di disk public untuk tampilan ringan (diadaptasi dari kdi-kendarikota/app/Support/Gambar.php).
+ * Gambar siap tampil (diadaptasi dari kdi-kendarikota/app/Support/Gambar.php).
  *
- * kecil() membuat thumbnail sekali saat pertama diminta lalu menyimpannya di storage/app/public/thumb/{lebar}/…,
- * dan membuatnya ulang bila berkas aslinya lebih baru. Bila berkas asli tidak ada: null (pemanggil memakai gambar
- * bawaan). Bila GD tanpa WebP, berkas tidak terbaca, atau thumbnail gagal disimpan: URL berkas asli.
+ * url() memeriksa berkas fisiknya lewat App\Support\Berkas dan memakai gambar bawaan (BAWAAN, WebP) bila nilainya
+ * kosong atau berkasnya tidak ada. URL situs lain (gambar berita hasil impor di situs lama) dipakai apa adanya;
+ * bila ternyata gagal dimuat, peramban menukarnya ke gambar bawaan (resources/js/gambar-bawaan.js).
+ *
+ * kecil() membuat versi kecil WebP sekali saat pertama diminta lalu menyimpannya di storage/app/public/thumb/{lebar}/…,
+ * dan membuatnya ulang bila berkas aslinya lebih baru. Bila berkas asli tidak ada: null. Bila GD tanpa WebP, berkas
+ * tidak terbaca, atau thumbnail gagal disimpan: URL berkas asli.
  */
 final class Gambar
 {
-    /** @var array<string, bool> hasil cek keberadaan berkas per permintaan */
-    private static array $ada = [];
+    /** Gambar bawaan di folder public/: WebP 1200×700 (rasio 12:7 foto berita), dibuat php artisan app:gambar-bawaan. */
+    public const BAWAAN = 'image/bawaan.webp';
 
-    /** Nilai tidak kosong dan berkasnya benar-benar ada di disk public. */
+    public static function bawaan(): string
+    {
+        return asset(self::BAWAAN);
+    }
+
+    /** Nilai tidak kosong dan berkasnya benar-benar ada di server (lihat Berkas::path() untuk bentuk nilainya). */
     public static function ada(?string $path): bool
     {
-        if (blank($path)) {
-            return false;
+        return Berkas::ada($path);
+    }
+
+    /**
+     * URL gambar untuk ditampilkan. Berkas di disk public dengan $lebar memakai versi kecil WebP; berkas lokal
+     * lain memakai URL-nya; URL situs lain apa adanya; kosong atau berkas hilang: gambar bawaan.
+     */
+    public static function url(?string $nilai, ?int $lebar = null): string
+    {
+        $nilai = trim((string) $nilai);
+
+        if (Berkas::jarakJauh($nilai)) {
+            return $nilai;
         }
 
-        return self::$ada[$path] ??= (bool) rescue(fn () => Storage::disk('public')->exists($path), false, false);
+        if (! Berkas::ada($nilai)) {
+            return self::bawaan();
+        }
+
+        return match (true) {
+            preg_match('#^(https?:)?//#i', $nilai) === 1 => $nilai,
+            str_starts_with($nilai, '/') => asset(ltrim($nilai, '/')),
+            $lebar !== null => self::kecil($nilai, $lebar) ?? self::bawaan(),
+            default => asset('storage/'.$nilai),
+        };
+    }
+
+    /**
+     * Ganti gambar lokal yang berkasnya hilang di isi berita dengan gambar bawaan. srcset dan sizes ikut dibuang
+     * agar peramban tidak memilih varian yang juga hilang. Gambar dari situs lain tidak disentuh.
+     */
+    public static function perbaikiIsi(string $html): string
+    {
+        if (stripos($html, '<img') === false) {
+            return $html;
+        }
+
+        return preg_replace_callback('/<img\b[^>]*>/i', function (array $cocok) {
+            $tag = $cocok[0];
+
+            if (! preg_match('/\ssrc\s*=\s*(["\'])(.*?)\1/is', $tag, $src)) {
+                return $tag;
+            }
+
+            $nilai = html_entity_decode($src[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+            if (preg_match('#^(data|blob):#i', $nilai) || Berkas::jarakJauh($nilai) || Berkas::ada($nilai)) {
+                return $tag;
+            }
+
+            $tag = (string) preg_replace('/\s(?:srcset|sizes)\s*=\s*(["\']).*?\1/is', '', $tag);
+
+            return str_replace($src[0], ' src="'.e(self::bawaan()).'"', $tag);
+        }, $html) ?? $html;
     }
 
     public static function kecil(?string $path, int $lebar = 480): ?string

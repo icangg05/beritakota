@@ -28,6 +28,14 @@ return [
         'secret_key' => env('RECAPTCHA_SECRET_KEY'),
     ],
 
+    /*
+    | Situs berita lama (WordPress) untuk fitur "Ambil dari sistem lama". Nilai ini hanya bawaan: admin bisa
+    | mengubahnya di /admin/pengaturan (App\Support\SumberWordpress).
+    */
+    'wordpress' => [
+        'domain' => env('WORDPRESS_DOMAIN', 'https://berita.kendarikota.go.id'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

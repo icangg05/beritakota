@@ -1,9 +1,16 @@
-@php($adaSaringan = trim($search) !== '' || $category !== '')
+@php($adaSaringan = trim($search) !== '' || $category !== '' || $sumber !== '')
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
   <x-admin.kepala judul="Berita"
-    keterangan="{{ auth()->user()->isAdmin() ? 'Semua berita yang terbit di portal.' : 'Berita yang Anda tulis.' }}" />
+    keterangan="{{ auth()->user()->isAdmin() ? 'Semua berita yang terbit di portal.' : 'Berita yang Anda tulis.' }}">
+    @can('import', App\Models\Post::class)
+      <x-slot:aksi>
+        <a href="{{ route('admin.posts.import') }}" wire:navigate class="adm-tombol adm-tombol--sekunder"><x-ikon
+            name="inbox" /> Ambil dari sistem lama</a>
+      </x-slot:aksi>
+    @endcan
+  </x-admin.kepala>
 
   <section class="adm-kartu" aria-label="Daftar berita">
     <div class="adm-alat">
@@ -19,6 +26,12 @@
             <option value="{{ $cat->slug }}">{{ $cat->name }}</option>
           @endforeach
         </select>
+        <select wire:model.live="sumber" class="adm-pilihan" aria-label="Saring menurut sumber berita">
+          <option value="">Semua sumber</option>
+          @foreach (App\Models\Post::SOURCES as $kunci => $label)
+            <option value="{{ $kunci }}">{{ $label }}</option>
+          @endforeach
+        </select>
         <span class="adm-alat__jumlah">{{ number_format($posts->total(), 0, ',', '.') }} berita</span>
       </div>
     </div>
@@ -26,9 +39,9 @@
     @if ($posts->isEmpty())
       @if ($adaSaringan)
         <x-admin.kosong ikon="search-x" judul="Tidak ada berita yang cocok"
-          keterangan="Coba kata kunci lain atau pilih kategori yang berbeda.">
+          keterangan="Coba kata kunci lain atau pilih kategori dan sumber yang berbeda.">
           <button type="button" class="adm-tombol adm-tombol--sekunder adm-tombol--kecil"
-            x-on:click="$wire.search = ''; $wire.category = ''; $wire.$refresh()">Hapus saringan</button>
+            x-on:click="$wire.search = ''; $wire.category = ''; $wire.sumber = ''; $wire.$refresh()">Hapus saringan</button>
         </x-admin.kosong>
       @else
         <x-admin.kosong ikon="newspaper" judul="Belum ada berita"
@@ -40,12 +53,13 @@
     @else
       <div class="adm-tabel-wadah">
         <table class="adm-tabel adm-tabel--tumpuk" wire:loading.class="adm-sedang-memuat"
-          wire:target="search, category, gotoPage, previousPage, nextPage, delete">
+          wire:target="search, category, sumber, gotoPage, previousPage, nextPage, delete">
           <thead>
             <tr>
               <th scope="col">Berita</th>
               <th scope="col">Kategori</th>
               <th scope="col">Penulis</th>
+              <th scope="col">Sumber</th>
               <th scope="col">Tanggal</th>
               <th scope="col" class="angka">Dibaca</th>
               <th scope="col" class="kolom-aksi"><span class="adm-sr">Aksi</span></th>
@@ -75,6 +89,14 @@
                   @endif
                 </td>
                 <td data-label="Penulis" class="nowrap">{{ $post->authorName() }}</td>
+                <td data-label="Sumber" class="nowrap">
+                  @if ($post->isImported())
+                    <span class="adm-lencana adm-lencana--info"
+                      title="Diambil dari {{ $post->source_url ? parse_url($post->source_url, PHP_URL_HOST) : 'situs lama' }} lewat API WordPress">{{ $post->sourceLabel() }}</span>
+                  @else
+                    <span class="adm-lencana">{{ $post->sourceLabel() }}</span>
+                  @endif
+                </td>
                 <td data-label="Tanggal" class="nowrap redup">
                   <time datetime="{{ $post->created_at->toIso8601String() }}">{{ $post->created_at->translatedFormat('j M Y, H.i') }}</time>
                 </td>

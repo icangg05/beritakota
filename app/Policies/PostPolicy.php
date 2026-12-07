@@ -31,6 +31,14 @@ class PostPolicy
     }
 
     /**
+     * Mengambil berita dari sistem lama (WordPress) hanya untuk admin.
+     */
+    public function import(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /**
      * Hanya admin yang boleh memilih penulis lain untuk sebuah berita.
      */
     public function assignAuthor(User $user): bool

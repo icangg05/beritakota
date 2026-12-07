@@ -23,7 +23,7 @@
           <li class="h-full">
             <a href="{{ $item->url() }}" @if ($current) aria-current="page" @endif
               @class([
-                  'flex h-full items-center px-3 text-[15px] font-bold whitespace-nowrap transition-colors duration-300 xl:px-5 xl:text-base',
+                  'flex h-full items-center px-3 text-sm font-bold whitespace-nowrap transition-colors duration-300 xl:px-5 xl:text-[15px]',
                   'bg-kota-tekan text-white shadow-[inset_0_-3px_0_#fff]' => $current,
                   'text-white/90 hover:bg-white/10 hover:text-white' => !$current,
               ])>

@@ -18,7 +18,7 @@
 @endphp
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="light">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="light" data-gambar-bawaan="{{ gambar_bawaan() }}">
 
 <head>
   <meta charset="utf-8">

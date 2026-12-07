@@ -47,13 +47,18 @@
       ['label' => 'WhatsApp', 'icon' => 'fa-brands fa-whatsapp', 'url' => 'https://wa.me/?text=' . rawurlencode("*{$shareText}*\n\nBaca selengkapnya: {$url}"), 'class' => 'bg-[#30d14e] hover:bg-[#069d22]'],
       ['label' => 'Telegram', 'icon' => 'fa-brands fa-telegram', 'url' => 'https://t.me/share/url?url=' . rawurlencode($url) . '&text=' . rawurlencode($shareText), 'class' => 'bg-[#34aae2] hover:bg-[#1f8fc4]'],
   ];
+  $stats = [
+      ['kolom' => 'shares', 'label' => 'Dibagikan', 'kata' => 'dibagikan', 'nilai' => (int) $post->shares],
+      ['kolom' => 'views', 'label' => 'Dibaca', 'kata' => 'dibaca', 'nilai' => (int) $post->views],
+  ];
   $shareClasses =
       'flex size-8 items-center justify-center rounded-full text-[17px] text-white transition-colors duration-500';
 
   // "Baca Juga" disisipkan setelah paragraf kedua; bila tidak memungkinkan, ditaruh setelah isi.
   $alsoRead = $relatedNews->first();
   $alsoReadHtml = $alsoRead ? view('components.berita.baca-juga', ['news' => $alsoRead])->render() : '';
-  $content = (string) $post->content;
+  // Gambar lokal di isi yang berkasnya hilang diganti gambar bawaan (App\Support\Gambar::perbaikiIsi).
+  $content = \App\Support\Gambar::perbaikiIsi((string) $post->content);
   $contentWithAlsoRead = $alsoRead ? insert_after_paragraph($content, $alsoReadHtml) : null;
   $initial = str($post->authorName())->trim()->substr(0, 1)->upper();
 @endphp
@@ -84,27 +89,50 @@
                 <x-berita.lencana :category="$item" class="ml-1" />
               @endforeach
             </p>
-            <p class="flex flex-wrap items-center gap-x-3 text-xs text-teks-2 dark:text-gray-400">
+            <p class="text-xs text-teks-2 dark:text-gray-400">
               <x-berita.tanggal :news="$post" :time="true" />
-              <span class="inline-flex items-center gap-1.5">
-                <i class="fa-regular fa-eye" aria-hidden="true"></i>
-                {{ format_views($post->views) }} kali dibaca
-              </span>
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
-          @foreach ($shares as $share)
-            <a href="{{ $share['url'] }}" target="_blank" rel="noopener" aria-label="Bagikan ke {{ $share['label'] }}"
-              data-share-url="{{ route('posts.share', $post) }}" class="{{ $shareClasses }} {{ $share['class'] }}">
-              <i class="{{ $share['icon'] }}" aria-hidden="true"></i>
-            </a>
-          @endforeach
-          <button type="button" x-on:click="copyText(@js($url))" aria-label="Salin tautan"
-            class="{{ $shareClasses }} bg-aksi hover:bg-aksi-hover">
-            <i class="fa-solid fa-link text-[15px]" aria-hidden="true"></i>
-          </button>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          {{-- Jumlah dibagikan dan dibaca; diperbarui resources/js/app.js dari jawaban penghitung. --}}
+          <dl class="flex items-center">
+            @foreach ($stats as $stat)
+              <div @class([
+                  'flex flex-col-reverse items-center px-3 leading-none first:ps-0',
+                  'border-s border-garis dark:border-dark-garis' => !$loop->first,
+              ])>
+                <dt class="mt-1 text-[10px] font-semibold tracking-[0.06em] text-teks-2 uppercase dark:text-gray-400">
+                  {{ $stat['label'] }}</dt>
+                <dd class="text-lg font-bold text-teks tabular-nums dark:text-gray-100" data-jumlah="{{ $stat['kolom'] }}"
+                  title="{{ number_format($stat['nilai'], 0, ',', '.') }} kali {{ $stat['kata'] }}">
+                  {{ format_views($stat['nilai']) }}</dd>
+              </div>
+            @endforeach
+          </dl>
+
+          <div class="flex items-center gap-1.5">
+            @foreach ($shares as $share)
+              <a href="{{ $share['url'] }}" target="_blank" rel="noopener" aria-label="Bagikan ke {{ $share['label'] }}"
+                data-share-url="{{ route('posts.share', $post) }}" class="{{ $shareClasses }} {{ $share['class'] }}">
+                <i class="{{ $share['icon'] }}" aria-hidden="true"></i>
+              </a>
+            @endforeach
+            {{-- Salin tautan: tanpa alert, tombolnya sendiri yang memberi tanda (resources/js/app.js salinTautan). --}}
+            <span x-data="salinTautan(@js($url))" class="relative inline-flex">
+              <button type="button" x-on:click="salin()" data-share-url="{{ route('posts.share', $post) }}"
+                x-bind:data-status="status || null" x-bind:aria-label="status === 'gagal' ? 'Gagal menyalin tautan' : 'Salin tautan'"
+                aria-label="Salin tautan" class="tombol-salin {{ $shareClasses }} bg-aksi hover:bg-aksi-hover">
+                <i class="fa-solid fa-link tombol-salin__ikon text-[15px]" aria-hidden="true" x-show="!status"></i>
+                <i class="fa-solid fa-check tombol-salin__ikon text-[16px]" aria-hidden="true" x-show="status === 'disalin'" x-cloak></i>
+                <i class="fa-solid fa-xmark tombol-salin__ikon text-[16px]" aria-hidden="true" x-show="status === 'gagal'" x-cloak></i>
+              </button>
+              <span class="tombol-salin__label" aria-hidden="true" x-show="status" x-cloak
+                x-text="status === 'gagal' ? 'Gagal menyalin' : 'Tautan disalin'"></span>
+              <span class="sr-only" role="status" x-text="status === 'disalin' ? 'Tautan disalin' : (status === 'gagal' ? 'Gagal menyalin tautan' : '')"></span>
+            </span>
+          </div>
         </div>
       </div>
 

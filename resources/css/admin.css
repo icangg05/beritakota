@@ -1041,11 +1041,13 @@ a.adm-tombol--hantu {
   position: static;
 }
 
-/* Kolom samping form pendek: menempel saat isi utama digulir. */
+/* Kolom samping form pendek: menempel saat isi utama digulir. align-content: panel tetap setinggi isinya saat
+   kolom samping direntang setinggi isi berita yang panjang (.adm-kisi--rentang). */
 .adm-samping {
   position: sticky;
   top: calc(var(--tinggi-bilah) + 1.5rem);
   display: grid;
+  align-content: start;
   gap: 1.5rem;
 }
 
@@ -2702,6 +2704,175 @@ li:first-child .adm-peringkat {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* ---------- Ambil dari sistem lama ---------- */
+
+.adm-impor-sumber {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  font-weight: 600;
+}
+
+.adm-impor-cepat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: -0.375rem;
+}
+
+.adm-impor-opsi {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.adm-impor-opsi .adm-centang-baris {
+  align-items: flex-start;
+  min-height: 0;
+}
+
+.adm-impor-opsi .adm-centang {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.adm-impor-opsi .adm-centang-baris > span {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.adm-impor-kaki {
+  justify-content: space-between;
+}
+
+.adm-impor-kaki__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Hasil Cek jumlah: satu panel bergaris berisi baris Angka portal, lalu kategori yang akan ditambahkan. */
+.adm-impor-cek {
+  overflow: hidden;
+  border: 1px solid var(--garis);
+  border-radius: var(--r-kendali);
+}
+
+.adm-impor-cek__judul {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--garis);
+  background: var(--permukaan-2);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.adm-impor-cek__judul small {
+  color: var(--redup);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.adm-impor-cek .adm-angka__sel {
+  padding-block: 0.625rem;
+}
+
+.adm-impor-cek .adm-angka__sel:last-child {
+  border-radius: 0;
+}
+
+.adm-impor-cek .adm-angka__nilai {
+  font-size: 1.25rem;
+}
+
+.adm-impor-cek__kategori {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--garis);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.adm-impor-cek__kategori .lucide {
+  flex: none;
+  margin-top: 0.0625rem;
+  color: var(--tautan);
+}
+
+.adm-impor-kemajuan {
+  gap: 0.625rem;
+}
+
+.adm-impor-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.adm-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid color-mix(in oklab, var(--aksi) 30%, transparent);
+  border-radius: var(--r-kendali);
+  background: var(--basuh);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.adm-info .lucide {
+  flex: none;
+  margin-top: 0.0625rem;
+  color: var(--tautan);
+}
+
+/* Riwayat bisa ratusan baris: digulir di dalam panel agar panel Hasil dan tombolnya tetap dekat. */
+.adm-impor-riwayat {
+  max-height: 34rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--garis);
+}
+
+/* Judul riwayat dibiarkan membungkus (tidak dipotong) agar bisa diperiksa utuh. */
+.adm-impor-riwayat .adm-daftar__teks {
+  flex: 1;
+}
+
+.adm-impor-riwayat .adm-daftar__teks strong {
+  white-space: normal;
+}
+
+.adm-impor-riwayat .adm-daftar__teks a {
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.adm-impor-riwayat .adm-daftar__teks a:hover strong {
+  color: var(--tautan);
+  text-decoration: underline;
+}
+
+.adm-impor-riwayat .adm-daftar__teks small {
+  display: block;
+}
+
+.adm-impor-riwayat .adm-daftar__baris {
+  align-items: flex-start;
+}
+
+.adm-impor-riwayat .adm-lencana {
+  flex: none;
+  min-width: 5.5rem;
+  justify-content: center;
 }
 
 /* ---------- Responsif ---------- */

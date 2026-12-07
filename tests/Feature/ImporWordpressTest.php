@@ -1,0 +1,578 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\Pengaturan;
+use App\Livewire\Admin\Posts\Impor;
+use App\Livewire\Admin\Posts\Index as PostIndex;
+use App\Models\Category;
+use App\Models\Post;
+use App\Models\User;
+use App\Support\ImporWordpress;
+use App\Support\SumberWordpress;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ImporWordpressTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const SITUS = 'https://berita.kendarikota.go.id';
+
+    private const API = self::SITUS.'/wp-json/wp/v2';
+
+    /**
+     * Angka di halaman berita situs lama per path: [dibagikan, dibaca] seperti tampilan JNews, null = halaman tanpa
+     * penghitung, 'gagal' = HTTP 500. Path lain: 0 dan 0.
+     *
+     * @var array<string, array{0: string, 1: string}|string|null>
+     */
+    private array $detail = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow('2026-12-07 10:00:00');
+        config(['services.wordpress.domain' => self::SITUS]);
+        Http::preventStrayRequests();
+        Storage::fake('public');
+
+        // Halaman berita situs lama (untuk jumlah dibagikan dan dibaca). REST API diteruskan ke fake berikutnya.
+        Http::fake([self::SITUS.'/*' => function (Request $request) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            if (str_starts_with($path, '/wp-json/')) {
+                return null;
+            }
+
+            $angka = array_key_exists($path, $this->detail) ? $this->detail[$path] : ['0', '0'];
+
+            return $angka === 'gagal' ? Http::response('Galat', 500) : Http::response($this->halamanDetail($angka));
+        }]);
+    }
+
+    public function test_import_page_and_button_are_admin_only(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $this->get('/admin/posts/impor')->assertOk()->assertSee('berita.kendarikota.go.id');
+        $this->get('/admin/posts')->assertSee('Ambil dari sistem lama');
+
+        $this->actingAs(User::factory()->create());
+        $this->get('/admin/posts/impor')->assertForbidden();
+        $this->get('/admin/posts')->assertDontSee('Ambil dari sistem lama');
+    }
+
+    public function test_imports_every_post_in_range_page_by_page_and_keeps_images_remote(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $berita = Category::factory()->create(['name' => 'Berita', 'slug' => 'berita']);
+        $this->fakeApi([[$this->pos(1), $this->pos(2), $this->posSampah(3)], [$this->pos(4)]]);
+
+        $komponen = Livewire::actingAs($admin)->test(Impor::class)
+            ->set('dari', '2026-11-01')
+            ->set('sampai', '2026-11-30')
+            ->call('mulai')
+            ->assertSet('status', Impor::BERJALAN)
+            ->assertSet('halaman', 1)
+            ->assertSet('total', 4);
+
+        // Langkah berikutnya diminta peramban lewat $wire.lanjut().
+        $this->assertSame('$wire.lanjut()', data_get($komponen->effects, 'xjs.0.expression'));
+
+        $komponen->call('lanjut')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSet('hitung.baru', 3)
+            ->assertSet('hitung.dilewati', 1)
+            ->assertSee('Selesai.')
+            ->assertSee('diduga pos sampah');
+
+        Http::assertSent(function (Request $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+
+            return str_starts_with($request->url(), self::API.'/posts')
+                && $q['after'] === '2026-10-31T23:59:59'
+                && $q['before'] === '2026-12-01T00:00:00'
+                && $q['order'] === 'asc';
+        });
+
+        $post = Post::where('source_id', 1)->firstOrFail();
+        $this->assertTrue($post->isImported());
+        $this->assertSame('berita-lama-1', $post->slug);
+        $this->assertSame('Berita Lama 1 – Kendari', $post->title);
+        $this->assertSame($admin->id, $post->user_id);
+        $this->assertSame(self::SITUS.'/berita-lama-1/', $post->source_url);
+        // Jam GMT dari WordPress dikonversi ke zona waktu aplikasi (Asia/Makassar, UTC+8).
+        $this->assertSame('2026-11-03 12:11:37', $post->created_at->format('Y-m-d H:i:s'));
+        $this->assertEquals([$berita->id], $post->categories()->pluck('categories.id')->all());
+
+        // Gambar tetap di situs lama: sampul berupa URL, isi menaut ke situs lama, tidak ada berkas tersimpan.
+        $sampul = self::SITUS.'/wp-content/uploads/2026/11/sampul-1-1024x683.jpg';
+        $this->assertSame($sampul, $post->image);
+        $this->assertSame($sampul, $post->thumbUrl(480));
+        $this->assertSame($sampul, $post->imageUrl());
+        $this->assertStringContainsString('src="'.self::SITUS.'/wp-content/uploads/2026/11/isi-1.jpg"', $post->content);
+        $this->assertStringNotContainsString('<script', $post->content);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        $this->assertDatabaseMissing('posts', ['source_id' => 3]);
+        $this->get('/berita-lama-1')->assertOk()->assertSee($sampul, false);
+    }
+
+    public function test_running_the_same_range_again_skips_or_updates_imported_posts(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $impor = app(ImporWordpress::class);
+
+        $this->assertSame(ImporWordpress::BARU, $impor->simpan($this->pos(1), $admin)['status']);
+        Post::where('source_id', 1)->update(['views' => 77]);
+
+        $ulang = $impor->simpan($this->pos(1), $admin);
+        $this->assertSame(ImporWordpress::DILEWATI, $ulang['status']);
+        $this->assertSame('Sudah pernah diambil.', $ulang['alasan']);
+
+        $diubah = $this->pos(1, ['title' => ['rendered' => 'Judul Diperbaiki'], 'slug' => 'slug-lain']);
+        $this->assertSame(ImporWordpress::DIPERBARUI, $impor->simpan($diubah, $admin, ['perbarui' => true])['status']);
+
+        $post = Post::where('source_id', 1)->sole();
+        $this->assertSame('Judul Diperbaiki', $post->title);
+        $this->assertSame('berita-lama-1', $post->slug, 'Alamat berita tidak berubah saat diperbarui.');
+        $this->assertSame(77, $post->views);
+    }
+
+    public function test_views_and_shares_come_from_the_old_detail_pages(): void
+    {
+        $this->detail = [
+            '/berita-lama-1/' => ['337', '887'],
+            '/berita-lama-2/' => ['8.7k', '22.9k'],
+            '/berita-lama-4/' => null,
+            '/berita-lama-5/' => 'gagal',
+        ];
+        $this->fakeApi([[$this->pos(1), $this->pos(2), $this->posSampah(3), $this->pos(4), $this->pos(5),
+            $this->pos(6, ['link' => 'https://situs-lain.test/berita-lama-6/'])]]);
+        $admin = User::factory()->admin()->create();
+
+        Livewire::actingAs($admin)->test(Impor::class)
+            ->set('dari', '2026-11-01')->set('sampai', '2026-11-30')
+            ->call('mulai')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSet('hitung.baru', 5)
+            ->assertSee('887 dibaca · 337 dibagikan di situs lama')
+            ->assertSee('22.900 dibaca · 8.700 dibagikan di situs lama');
+
+        $angka = fn (int $id) => Post::where('source_id', $id)->sole()->only('views', 'shares');
+        $this->assertSame(['views' => 887, 'shares' => 337], $angka(1));
+        // JNews menampilkan angka di atas seribu dibulatkan: 22.9k => 22.900 (perkiraan).
+        $this->assertSame(['views' => 22900, 'shares' => 8700], $angka(2));
+        // Halaman tanpa penghitung, gagal dimuat, atau di luar situs lama: mulai dari 0, pengambilan tetap jalan.
+        $this->assertSame(['views' => 0, 'shares' => 0], $angka(4));
+        $this->assertSame(['views' => 0, 'shares' => 0], $angka(5));
+        $this->assertSame(['views' => 0, 'shares' => 0], $angka(6));
+
+        // Pos sampah dan tautan ke situs lain tidak diminta.
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/berita-lama-3/'));
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'situs-lain.test'));
+
+        // Berita yang sudah diambil tidak meminta halamannya lagi kecuali diperbarui.
+        $halamanDetail = fn () => Http::recorded(fn (Request $request) => ! str_contains($request->url(), '/wp-json/'))->count();
+        $sebelum = $halamanDetail();
+        $this->assertSame([], app(ImporWordpress::class)->statistik([$this->pos(1), $this->pos(2)]));
+        $this->assertSame($sebelum, $halamanDetail());
+
+        $this->get('/berita-lama-2')->assertOk()
+            ->assertSee('data-jumlah="views"', false)
+            ->assertSee('title="22.900 kali dibaca"', false)
+            ->assertSee('8.7k');
+    }
+
+    public function test_updating_keeps_the_higher_count_between_portal_and_old_site(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $impor = app(ImporWordpress::class);
+        $impor->simpan($this->pos(1), $admin, [], ['views' => 100, 'shares' => 5]);
+        Post::where('source_id', 1)->update(['views' => 30000, 'shares' => 6]);
+
+        $this->detail = ['/berita-lama-1/' => ['8.7k', '22.9k']];
+        $statistik = $impor->statistik([$this->pos(1)], ['perbarui' => true]);
+        $this->assertSame([1 => ['views' => 22900, 'shares' => 8700]], $statistik);
+
+        $hasil = $impor->simpan($this->pos(1), $admin, ['perbarui' => true], $statistik[1]);
+
+        $this->assertSame(ImporWordpress::DIPERBARUI, $hasil['status']);
+        $this->assertSame(['views' => 30000, 'shares' => 8700], Post::where('source_id', 1)->sole()->only('views', 'shares'));
+
+        // Tanpa statistik (mis. halaman lama gagal dimuat) angkanya tidak disentuh.
+        $impor->simpan($this->pos(1), $admin, ['perbarui' => true]);
+        $this->assertSame(['views' => 30000, 'shares' => 8700], Post::where('source_id', 1)->sole()->only('views', 'shares'));
+    }
+
+    public function test_jnews_counters_are_parsed(): void
+    {
+        $this->assertSame(887, ImporWordpress::angka('887'));
+        $this->assertSame(8700, ImporWordpress::angka('8.7k'));
+        $this->assertSame(22900, ImporWordpress::angka(' 22,9K '));
+        $this->assertSame(1200000, ImporWordpress::angka('1.2M'));
+        $this->assertSame(1234, ImporWordpress::angka('1,234'));
+        $this->assertSame(0, ImporWordpress::angka('0'));
+        $this->assertNull(ImporWordpress::angka(''));
+        $this->assertNull(ImporWordpress::angka('banyak'));
+
+        $this->assertSame(['views' => 887, 'shares' => 337], ImporWordpress::statistikDariHalaman($this->halamanDetail(['337', '887'])));
+        $this->assertNull(ImporWordpress::statistikDariHalaman('<html><body>Tanpa penghitung</body></html>'));
+    }
+
+    public function test_slug_already_used_by_another_post_is_skipped(): void
+    {
+        $manual = Post::factory()->create(['slug' => 'berita-lama-1', 'title' => 'Tulisan redaksi']);
+
+        $hasil = app(ImporWordpress::class)->simpan($this->pos(1), User::factory()->admin()->create());
+
+        $this->assertSame(ImporWordpress::DILEWATI, $hasil['status']);
+        $this->assertStringContainsString('/berita-lama-1 sudah dipakai', $hasil['alasan']);
+        $this->assertSame('Tulisan redaksi', $manual->fresh()->title);
+        $this->assertSame(Post::SOURCE_MANUAL, $manual->fresh()->source);
+    }
+
+    public function test_missing_old_categories_are_added_automatically(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pos = fn (int $id) => $this->pos($id, ['_embedded' => ['wp:term' => [[
+            ['taxonomy' => 'category', 'slug' => 'pengumuman', 'name' => 'Pengumuman &amp; Info'],
+            ['taxonomy' => 'category', 'slug' => 'berita-kendari', 'name' => 'Berita'],
+            ['taxonomy' => 'category', 'slug' => 'uncategorized', 'name' => 'Uncategorized'],
+        ]]]]);
+
+        $pertama = app(ImporWordpress::class)->simpan($pos(1), $admin);
+        $kedua = app(ImporWordpress::class)->simpan($pos(2), $admin);
+
+        $this->assertSame(['Pengumuman & Info', 'Berita'], $pertama['kategori_baru']);
+        $this->assertSame([], $kedua['kategori_baru'], 'Kategori yang sudah ditambahkan dipakai ulang.');
+        $this->assertSame(1, Category::where('slug', 'pengumuman')->count());
+        $this->assertDatabaseMissing('categories', ['slug' => 'berita-kendari']);
+        $this->assertDatabaseMissing('categories', ['slug' => 'uncategorized']);
+        $this->assertEqualsCanonicalizing(['pengumuman', 'berita'], Post::where('source_id', 2)->sole()->categories->pluck('slug')->all());
+    }
+
+    public function test_count_check_classifies_posts_without_saving_anything(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Category::factory()->create(['name' => 'Berita', 'slug' => 'berita']);
+        Post::factory()->create(['source' => Post::SOURCE_WORDPRESS, 'source_id' => 1, 'slug' => 'berita-lama-1']);
+        Post::factory()->create(['slug' => 'berita-lama-2']);
+
+        // Halaman 1 (100 berita per halaman saat menghitung) dan halaman 2.
+        $ringkas = fn (int $id, array $kategori = [22], int $sampul = 5) => [
+            'id' => $id, 'slug' => "berita-lama-{$id}", 'title' => ['rendered' => "Berita {$id}"],
+            'categories' => $kategori, 'featured_media' => $sampul,
+        ];
+        $halaman = [
+            [$ringkas(1), $ringkas(2), $ringkas(3, [], 0)],
+            [$ringkas(4, [22, 24]), $ringkas(5, [307])],
+        ];
+        Http::fake([
+            self::API.'/posts*' => function (Request $request) use ($halaman) {
+                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+                $this->assertSame('id,slug,title,categories,featured_media', $q['_fields']);
+                $this->assertSame('100', $q['per_page']);
+
+                return Http::response($halaman[$q['page'] - 1], 200, ['X-WP-Total' => 5, 'X-WP-TotalPages' => 2]);
+            },
+            self::API.'/categories*' => function (Request $request) {
+                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+                $this->assertEqualsCanonicalizing(['22', '24', '307'], explode(',', $q['include']));
+
+                return Http::response([
+                    ['id' => 22, 'slug' => 'berita-kendari', 'name' => 'Berita'],
+                    ['id' => 24, 'slug' => 'pengumuman', 'name' => 'Pengumuman'],
+                    ['id' => 307, 'slug' => 'pkk', 'name' => 'PKK'],
+                ]);
+            },
+        ]);
+
+        $komponen = Livewire::actingAs($admin)->test(Impor::class)
+            ->set('dari', '2026-11-01')->set('sampai', '2026-11-30')
+            ->call('cekJumlah')
+            ->assertSet('cek.total', 5)
+            ->assertSet('cek.baru', 2)
+            ->assertSet('cek.sudah_ada', 1)
+            ->assertSet('cek.sampah', 1)
+            ->assertSet('cek.bentrok', 1)
+            ->assertSet('cek.kategori_baru', ['Pengumuman', 'PKK'])
+            ->assertSee('5 berita terbit di situs lama')
+            ->assertSee('2 kategori baru akan ditambahkan: Pengumuman, PKK.')
+            ->assertSee('Ambil 2 berita')
+            // Pilihan mengubah angka tanpa menghitung ulang.
+            ->set('perbarui', true)
+            ->assertSee('Ambil 3 berita')
+            ->assertSee('Diperbarui dengan data situs lama');
+
+        $this->assertSame(2, Post::count(), 'Cek jumlah tidak menyimpan berita.');
+        $this->assertSame(1, Category::count(), 'Cek jumlah tidak menambahkan kategori.');
+
+        // Rentang diubah: hasil cek lama tidak berlaku lagi.
+        $komponen->set('sampai', '2026-11-15')->assertSet('cek', null)->assertDontSee('5 berita terbit di situs lama');
+    }
+
+    public function test_count_check_shows_connection_errors(): void
+    {
+        Http::fake([self::API.'/posts*' => Http::response('Not found', 404)]);
+
+        Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class)
+            ->set('dari', '2026-11-01')->set('sampai', '2026-11-30')
+            ->call('cekJumlah')
+            ->assertSet('cek', null)
+            ->assertSee('REST API WordPress tidak ditemukan');
+    }
+
+    public function test_range_longer_than_one_month_is_rejected_without_calling_the_api(): void
+    {
+        $komponen = Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class);
+
+        $komponen->set('dari', '2026-10-01')->set('sampai', '2026-11-01')->call('mulai')
+            ->assertHasErrors('sampai')->assertSet('status', '');
+        $komponen->set('dari', '2026-11-10')->set('sampai', '2026-11-01')->call('mulai')->assertHasErrors('sampai');
+        $komponen->set('dari', '2026-12-20')->set('sampai', '2026-12-21')->call('mulai')->assertHasErrors('dari');
+
+        // Tepat 31 hari masih boleh.
+        $this->assertNull(ImporWordpress::cekRentang(Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31')));
+        Http::assertNothingSent();
+    }
+
+    public function test_failed_page_stops_the_process_and_can_be_resumed(): void
+    {
+        $gagal = true;
+        Http::fake([self::API.'/posts*' => function (Request $request) use (&$gagal) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+
+            if ((int) $q['page'] === 2 && $gagal) {
+                $gagal = false;
+
+                return Http::response('Bad gateway', 502);
+            }
+
+            return Http::response([$this->pos((int) $q['page'])], 200, ['X-WP-Total' => 2, 'X-WP-TotalPages' => 2]);
+        }]);
+
+        Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class)
+            ->set('dari', '2026-11-01')->set('sampai', '2026-11-30')
+            ->call('mulai')
+            ->call('lanjut')
+            ->assertSet('status', Impor::BERHENTI)
+            ->assertSet('halaman', 1)
+            ->assertSee('galat HTTP 502')
+            ->call('lanjutkan')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSet('hitung.baru', 2);
+    }
+
+    public function test_stopped_process_does_not_continue_until_resumed(): void
+    {
+        $this->fakeApi([[$this->pos(1)], [$this->pos(2)]]);
+
+        Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class)
+            ->set('dari', '2026-11-01')->set('sampai', '2026-11-30')
+            ->call('mulai')
+            ->call('hentikan')
+            ->call('lanjut')
+            ->assertSet('status', Impor::BERHENTI)
+            ->assertSet('hitung.baru', 1)
+            ->call('lanjutkan')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSet('hitung.baru', 2);
+    }
+
+    public function test_remote_cover_is_never_deleted_from_local_storage(): void
+    {
+        Storage::disk('public')->put('images/lokal.webp', 'x');
+        $post = Post::factory()->create(['source' => Post::SOURCE_WORDPRESS, 'source_id' => 5, 'image' => self::SITUS.'/a.jpg']);
+
+        $post->update(['image' => 'images/lokal.webp']);
+        Storage::disk('public')->assertExists('images/lokal.webp');
+
+        $post->update(['image' => self::SITUS.'/b.jpg']);
+        Storage::disk('public')->assertMissing('images/lokal.webp');
+
+        $post->delete();
+        $this->assertModelMissing($post);
+    }
+
+    public function test_posts_list_marks_and_filters_by_source(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $manual = Post::factory()->create(['title' => 'Tulisan redaksi portal']);
+        $lama = Post::factory()->create(['title' => 'Berita dari situs lama', 'source' => Post::SOURCE_WORDPRESS, 'source_id' => 9]);
+
+        Livewire::test(PostIndex::class)
+            ->assertSee('Input langsung')
+            ->assertSee('Sistem lama')
+            ->set('sumber', Post::SOURCE_WORDPRESS)
+            ->assertSee($lama->title)
+            ->assertDontSee($manual->title)
+            ->set('sumber', Post::SOURCE_MANUAL)
+            ->assertSee($manual->title)
+            ->assertDontSee($lama->title);
+
+        $this->get("/admin/posts/{$lama->id}/edit")->assertOk()->assertSee('Asal berita');
+        $this->get("/admin/posts/{$manual->id}/edit")->assertOk()->assertDontSee('Asal berita');
+    }
+
+    public function test_settings_change_domain_and_rewrite_imported_urls(): void
+    {
+        $lama = Post::factory()->create([
+            'source' => Post::SOURCE_WORDPRESS,
+            'source_id' => 1,
+            'source_url' => self::SITUS.'/berita-a/',
+            'image' => self::SITUS.'/wp-content/uploads/a.jpg',
+            'content' => '<p><img src="http://berita.kendarikota.go.id/wp-content/uploads/b.jpg"> <a href="https://berita.kendarikota.go.id.lain.com/x">x</a></p>',
+        ]);
+        $manual = Post::factory()->create(['content' => '<p><a href="'.self::SITUS.'/berita-a/">sumber</a></p>']);
+
+        Livewire::actingAs(User::factory()->admin()->create())->test(Pengaturan::class)
+            ->assertSet('domainLama', self::SITUS)
+            ->set('domainLama', 'Arsip.KendariKota.go.id/wp-json/wp/v2/')
+            ->call('simpanSumber')
+            ->assertHasNoErrors();
+
+        $this->assertSame('https://arsip.kendarikota.go.id', SumberWordpress::domain());
+        $lama->refresh();
+        $this->assertSame('https://arsip.kendarikota.go.id/wp-content/uploads/a.jpg', $lama->image);
+        $this->assertSame('https://arsip.kendarikota.go.id/berita-a/', $lama->source_url);
+        $this->assertStringContainsString('src="https://arsip.kendarikota.go.id/wp-content/uploads/b.jpg"', $lama->content);
+        $this->assertStringContainsString('berita.kendarikota.go.id.lain.com', $lama->content);
+        $this->assertStringContainsString(self::SITUS, $manual->fresh()->content);
+
+        // Impor berikutnya memakai alamat baru.
+        Http::fake(['https://arsip.kendarikota.go.id/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => 0, 'X-WP-TotalPages' => 0])]);
+        Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class)
+            ->call('mulai')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSee('Tidak ada berita pada rentang ini');
+    }
+
+    public function test_settings_connection_check(): void
+    {
+        Http::fake([
+            self::API.'/posts*' => Http::response([['id' => 1]], 200, ['X-WP-Total' => 6835]),
+            'https://bukan-wordpress.test/*' => Http::response('<html></html>', 404),
+        ]);
+
+        Livewire::actingAs(User::factory()->admin()->create())->test(Pengaturan::class)
+            ->call('cekSumber')
+            ->assertSee('Ada 6.835 berita di situs lama.')
+            ->set('domainLama', 'https://bukan-wordpress.test')
+            ->call('cekSumber')
+            ->assertSee('tidak menjawab sebagai REST API WordPress');
+
+        $this->assertSame(self::SITUS, SumberWordpress::domain(), 'Cek koneksi tidak menyimpan alamat.');
+    }
+
+    public function test_domain_is_normalized(): void
+    {
+        $this->assertSame('https://berita.kendarikota.go.id', SumberWordpress::normalisasi(' berita.kendarikota.go.id/ '));
+        $this->assertSame('http://contoh.go.id/Berita', SumberWordpress::normalisasi('HTTP://Contoh.go.id/Berita/wp-json/?x=1'));
+        $this->assertSame('https://contoh.go.id/wp-json/wp/v2', SumberWordpress::api('https://contoh.go.id'));
+    }
+
+    public function test_artisan_command_imports_a_date_range(): void
+    {
+        User::factory()->admin()->create();
+        $this->fakeApi([[$this->pos(1), $this->posSampah(2)]]);
+
+        $this->artisan('berita:impor-wordpress', ['--dari' => '2026-11-01', '--sampai' => '2026-11-30'])
+            ->expectsOutputToContain('Selesai: 1 baru, 0 diperbarui, 1 dilewati.')
+            ->assertSuccessful();
+
+        $this->assertTrue(Post::where('source_id', 1)->sole()->isImported());
+
+        $this->artisan('berita:impor-wordpress', ['--dari' => '2026-11-01', '--sampai' => '2026-11-30', '--cek' => true])
+            ->expectsOutputToContain('2 berita terbit di')
+            ->assertSuccessful();
+        $this->assertSame(1, Post::count(), '--cek tidak menyimpan berita.');
+
+        $this->artisan('berita:impor-wordpress', ['--dari' => '2026-09-01', '--sampai' => '2026-11-30'])
+            ->expectsOutputToContain('maksimal 1 bulan')
+            ->assertExitCode(2);
+    }
+
+    /** @param  list<list<array<string, mixed>>>  $halaman */
+    private function fakeApi(array $halaman): void
+    {
+        $total = array_sum(array_map('count', $halaman));
+
+        Http::fake([self::API.'/posts*' => function (Request $request) use ($halaman, $total) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+            $isi = $halaman[(int) ($q['page'] ?? 1) - 1] ?? null;
+
+            return $isi === null
+                ? Http::response(['code' => 'rest_post_invalid_page_number'], 400)
+                : Http::response($isi, 200, ['X-WP-Total' => $total, 'X-WP-TotalPages' => count($halaman)]);
+        }]);
+    }
+
+    /**
+     * Potongan halaman berita situs lama (tema JNews) dengan penghitungnya.
+     *
+     * @param  array{0: string, 1: string}|null  $angka  [dibagikan, dibaca]; null = tanpa penghitung
+     */
+    private function halamanDetail(?array $angka): string
+    {
+        $penghitung = $angka === null ? '' : <<<HTML
+                <div class="jeg_share_stats">
+                    <div class="jeg_share_count">
+                        <div class="counts">{$angka[0]}</div>
+                        <span class="sharetext">SHARES</span>
+                    </div>
+                    <div class="jeg_views_count">
+                    <div class="counts">{$angka[1]}</div>
+                    <span class="sharetext">VIEWS</span>
+                </div>
+            HTML;
+
+        return "<!DOCTYPE html><html><body><div class=\"jeg_share_top_container\">{$penghitung}</div></body></html>";
+    }
+
+    /** Pos WordPress seperti jawaban /wp/v2/posts?_embed=wp:featuredmedia,wp:term. */
+    private function pos(int $id, array $ubah = []): array
+    {
+        return array_replace([
+            'id' => $id,
+            'date' => '2026-11-03T12:11:37',
+            'date_gmt' => '2026-11-03T04:11:37',
+            'modified' => '2026-11-04T08:00:00',
+            'modified_gmt' => '2026-11-04T00:00:00',
+            'slug' => "berita-lama-{$id}",
+            'link' => self::SITUS."/berita-lama-{$id}/",
+            'title' => ['rendered' => "Berita Lama {$id} &#8211; Kendari"],
+            'content' => ['rendered' => '<p class="wp-block-paragraph">Isi berita.</p><figure class="wp-block-image"><img src="'.self::SITUS."/wp-content/uploads/2026/11/isi-{$id}.jpg\" alt=\"\"></figure><script>alert(1)</script>"],
+            'featured_media' => 900 + $id,
+            'categories' => [22],
+            '_embedded' => [
+                'wp:featuredmedia' => [[
+                    'id' => 900 + $id,
+                    'source_url' => self::SITUS."/wp-content/uploads/2026/11/sampul-{$id}.jpg",
+                    'media_details' => ['sizes' => ['large' => ['source_url' => self::SITUS."/wp-content/uploads/2026/11/sampul-{$id}-1024x683.jpg"]]],
+                ]],
+                'wp:term' => [[['taxonomy' => 'category', 'slug' => 'berita-kendari', 'name' => 'Berita']], []],
+            ],
+        ], $ubah);
+    }
+
+    /** Pos sampah yang disusupkan ke situs lama: tanpa kategori, tanpa sampul, tanpa _embedded. */
+    private function posSampah(int $id): array
+    {
+        $pos = $this->pos($id, [
+            'slug' => 'pokies-online-exploring-digital-slot-machines',
+            'title' => ['rendered' => 'Pokies Online: Exploring Digital Slot Machines'],
+            'featured_media' => 0,
+            'categories' => [],
+        ]);
+        unset($pos['_embedded']);
+
+        return $pos;
+    }
+}

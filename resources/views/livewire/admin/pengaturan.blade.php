@@ -1,7 +1,7 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Pengaturan" keterangan="Batas ukuran unggahan dan kompres gambar untuk semua unggahan di panel." />
+  <x-admin.kepala judul="Pengaturan" keterangan="Batas ukuran dan kompres gambar untuk semua unggahan di panel, serta alamat situs berita lama." />
 
   <form wire:submit="save" class="adm-tumpuk" novalidate>
     <section class="adm-kartu adm-kartu--sempit">
@@ -61,5 +61,49 @@
         </button>
       </div>
     </section>
+  </form>
+
+  <form wire:submit="simpanSumber" id="sumber-lama" class="adm-kartu adm-kartu--sempit" novalidate>
+    <div class="adm-kartu__kepala">
+      <h2 class="adm-kartu__judul">Sistem lama (WordPress) <small>Sumber berita untuk menu Berita, Ambil dari sistem lama.</small></h2>
+    </div>
+    <div class="adm-kartu__isi adm-form">
+      <x-admin.isian label="Alamat situs lama" untuk="domainLama" wajib
+        bantuan="Alamat utama situs WordPress lama. Berita diambil dari alamat ini ditambah /wp-json/wp/v2. Bila situs lama pindah domain, cukup ganti di sini.">
+        <input id="domainLama" type="url" class="adm-masukan" wire:model.blur="domainLama"
+          placeholder="https://berita.kendarikota.go.id" inputmode="url" autocomplete="off" spellcheck="false"
+          @error('domainLama') aria-invalid="true" aria-describedby="domainLama-galat" @enderror>
+      </x-admin.isian>
+
+      @if ($hasilCek)
+        <div @class(['adm-info' => $hasilCek[0], 'adm-pemberitahuan' => ! $hasilCek[0]]) role="status">
+          <x-ikon :name="$hasilCek[0] ? 'circle-check' : 'circle-alert'" />
+          <span>{{ $hasilCek[1] }}</span>
+        </div>
+      @endif
+
+      @if ($jumlahImpor > 0)
+        <x-admin.isian label="Berita yang sudah diambil" :galat="false"
+          bantuan="Gambar berita hasil impor tidak disalin ke portal ini, jadi alamatnya harus mengikuti domain situs lama. Saat ini {{ \App\Support\SumberWordpress::host($domainTersimpan) }}.">
+          <label class="adm-centang-baris">
+            <input type="checkbox" class="adm-centang" wire:model="gantiTautan">
+            Bila alamat diubah, ganti juga alamat gambar dan tautan pada {{ number_format($jumlahImpor, 0, ',', '.') }} berita hasil impor
+          </label>
+        </x-admin.isian>
+      @endif
+    </div>
+    <div class="adm-kartu__kaki">
+      <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="cekSumber" wire:loading.attr="disabled"
+        wire:target="cekSumber">
+        <x-ikon name="link" />
+        <span wire:loading.remove wire:target="cekSumber">Cek koneksi</span>
+        <span wire:loading wire:target="cekSumber">Memeriksa…</span>
+      </button>
+      <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="simpanSumber">
+        <x-ikon name="save" />
+        <span wire:loading.remove wire:target="simpanSumber">Simpan alamat</span>
+        <span wire:loading wire:target="simpanSumber">Menyimpan…</span>
+      </button>
+    </div>
   </form>
 </div>

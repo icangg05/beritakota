@@ -3,6 +3,9 @@ import Swiper from 'swiper';
 import { Autoplay, Navigation, Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
+import pasangGambarBawaan from './gambar-bawaan';
+
+pasangGambarBawaan();
 
 /* ------------------------------------------------------------------
  | Pencarian instan di menu mobile
@@ -156,37 +159,96 @@ if (bahasaAktif() !== 'id') {
     muatGoogleTranslate().catch(() => {});
 }
 
+/* ------------------------------------------------------------------
+ | Salin tautan berita (frontend/post.blade.php)
+ |
+ | Tanpa alert: tombolnya berubah hijau dengan ikon centang dan label "Tautan disalin" selama 2 detik
+ | (gaya .tombol-salin di app.css). Klik ini juga dihitung sebagai bagikan lewat data-share-url.
+ * ------------------------------------------------------------------ */
+async function salinTeks(teks) {
+    try {
+        await navigator.clipboard.writeText(teks);
+
+        return true;
+    } catch {
+        // Tanpa Clipboard API (HTTP biasa, peramban lama): salin lewat isian sementara.
+        const isian = document.createElement('textarea');
+        isian.value = teks;
+        isian.setAttribute('readonly', '');
+        isian.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+        document.body.appendChild(isian);
+        isian.select();
+
+        try {
+            return document.execCommand('copy');
+        } catch {
+            return false;
+        } finally {
+            isian.remove();
+        }
+    }
+}
+
+Alpine.data('salinTautan', (url) => ({
+    status: '',
+    timer: null,
+
+    async salin() {
+        const berhasil = await salinTeks(url);
+
+        // Klik berulang: lepas status dulu agar animasinya diputar lagi.
+        clearTimeout(this.timer);
+        this.status = '';
+        await this.$nextTick();
+        void this.$el.offsetWidth;
+
+        this.status = berhasil ? 'disalin' : 'gagal';
+        this.timer = setTimeout(() => (this.status = ''), 2000);
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();
 
 /* ------------------------------------------------------------------
- | Salin tautan berita
- * ------------------------------------------------------------------ */
-window.copyText = async function (url) {
-    try {
-        await navigator.clipboard.writeText(url);
-    } catch {
-        const input = document.createElement('input');
-        input.value = url;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand('copy');
-        input.remove();
-    }
-
-    alert('URL berhasil disalin: ' + url);
-};
-
-/* ------------------------------------------------------------------
  | Penghitung views & shares (halaman berita tetap HTML statis)
+ |
+ | Jawaban penghitung ({views: n} atau {shares: n}) langsung memperbarui angka Dibaca/Dibagikan
+ | di halaman ([data-jumlah]), dengan format yang sama seperti format_views() di PHP.
  * ------------------------------------------------------------------ */
-function sendStat(url) {
-    fetch(url, {
-        method: 'POST',
-        keepalive: true,
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-    }).catch(() => {});
+const angkaLengkap = new Intl.NumberFormat('id-ID');
+const KATA_JUMLAH = { views: 'dibaca', shares: 'dibagikan' };
+
+const ringkasJumlah = (n) => (n >= 1000 ? `${Math.round(n / 100) / 10}k` : String(n));
+
+function tampilkanJumlah(data) {
+    for (const [kolom, nilai] of Object.entries(data ?? {})) {
+        if (!KATA_JUMLAH[kolom] || !Number.isFinite(nilai)) {
+            continue;
+        }
+
+        document.querySelectorAll(`[data-jumlah="${kolom}"]`).forEach((el) => {
+            el.textContent = ringkasJumlah(nilai);
+            el.title = `${angkaLengkap.format(nilai)} kali ${KATA_JUMLAH[kolom]}`;
+        });
+    }
+}
+
+async function sendStat(url) {
+    try {
+        const respons = await fetch(url, {
+            method: 'POST',
+            keepalive: true,
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+
+        if (respons.ok) {
+            tampilkanJumlah(await respons.json());
+        }
+    } catch {
+        // Penghitung tidak boleh mengganggu halaman.
+    }
 }
 
 function initPostStats() {

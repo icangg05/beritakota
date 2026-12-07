@@ -14,8 +14,23 @@ class Post extends Model
 {
     use HasFactory;
 
+    /** Ditulis langsung di panel ini. */
+    public const SOURCE_MANUAL = 'manual';
+
+    /** Diambil dari situs berita lama (WordPress) lewat REST API; lihat App\Support\ImporWordpress. */
+    public const SOURCE_WORDPRESS = 'wordpress';
+
+    /** @var array<string, string> */
+    public const SOURCES = [
+        self::SOURCE_MANUAL => 'Input langsung',
+        self::SOURCE_WORDPRESS => 'Sistem lama',
+    ];
+
     protected $fillable = [
         'user_id',
+        'source',
+        'source_id',
+        'source_url',
         'image',
         'title',
         'slug',
@@ -30,7 +45,27 @@ class Post extends Model
         return [
             'views' => 'integer',
             'shares' => 'integer',
+            'source_id' => 'integer',
         ];
+    }
+
+    /** Berita hasil pengambilan dari sistem lama, bukan tulisan langsung di panel. */
+    public function isImported(): bool
+    {
+        return $this->source === self::SOURCE_WORDPRESS;
+    }
+
+    public function sourceLabel(): string
+    {
+        return self::SOURCES[$this->source] ?? self::SOURCES[self::SOURCE_MANUAL];
+    }
+
+    /**
+     * Sampul berupa URL lengkap (berita hasil impor: gambarnya tetap di situs lama), bukan path di disk public.
+     */
+    public static function isRemoteImage(?string $image): bool
+    {
+        return $image !== null && preg_match('#^https?://#i', $image) === 1;
     }
 
     public function categories(): BelongsToMany
@@ -56,6 +91,11 @@ class Post extends Model
         $query->orderByDesc('created_at')->orderByDesc('id');
     }
 
+    public function scopeFromSource(Builder $query, string $source): void
+    {
+        $query->where('source', $source);
+    }
+
     public function scopeInCategory(Builder $query, string $slug): void
     {
         $query->whereHas('categories', fn (Builder $q) => $q->where('slug', $slug));
@@ -67,19 +107,28 @@ class Post extends Model
     }
 
     /**
-     * Versi kecil WebP sampul untuk kartu dan daftar (App\Support\Gambar::kecil), atau lambang kota bila
-     * sampul kosong atau berkasnya tidak ada. imageUrl() tetap dipakai untuk og:image dan sitemap.
+     * Sampul untuk kartu, daftar, dan halaman berita: versi kecil WebP (App\Support\Gambar::url), URL situs lama
+     * apa adanya untuk berita hasil impor (gambarnya tidak disalin ke server ini), atau gambar bawaan WebP bila
+     * sampul kosong atau berkasnya tidak ada di server.
      */
     public function thumbUrl(int $width = 480): string
     {
-        return Gambar::kecil($this->image, $width) ?? asset('image/kota-kendari.png');
+        return Gambar::url($this->image, $width);
     }
 
+    /**
+     * Sampul ukuran asli untuk og:image, data terstruktur, dan sitemap. Bila sampul kosong atau berkasnya hilang
+     * dipakai lambang kota (PNG), karena pratinjau tautan di sebagian aplikasi pesan belum membaca WebP.
+     */
     public function imageUrl(): string
     {
-        return $this->image
-            ? asset('storage/'.$this->image)
-            : asset('image/kota-kendari.png');
+        return $this->hasImage() ? Gambar::url($this->image) : asset('image/kota-kendari.png');
+    }
+
+    /** Punya sampul yang bisa ditampilkan: URL situs lama, atau berkas lokal yang benar-benar ada. */
+    public function hasImage(): bool
+    {
+        return self::isRemoteImage($this->image) || Gambar::ada($this->image);
     }
 
     /**

@@ -13,11 +13,8 @@ class PostObserver
      */
     public function updated(Post $post): void
     {
-        $oldImage = $post->getOriginal('image');
-
-        if ($post->wasChanged('image') && $oldImage) {
-            Storage::disk('public')->delete($oldImage);
-            Gambar::hapusKecil($oldImage);
+        if ($post->wasChanged('image')) {
+            $this->hapusBerkas($post->getOriginal('image'));
         }
     }
 
@@ -26,9 +23,17 @@ class PostObserver
      */
     public function deleted(Post $post): void
     {
-        if ($post->image) {
-            Storage::disk('public')->delete($post->image);
-            Gambar::hapusKecil($post->image);
+        $this->hapusBerkas($post->image);
+    }
+
+    /** Sampul berupa URL situs lama (berita hasil impor) tidak punya berkas di server ini. */
+    private function hapusBerkas(?string $image): void
+    {
+        if (blank($image) || Post::isRemoteImage($image)) {
+            return;
         }
+
+        Storage::disk('public')->delete($image);
+        Gambar::hapusKecil($image);
     }
 }

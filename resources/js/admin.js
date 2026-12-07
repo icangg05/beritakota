@@ -4,6 +4,9 @@ import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.e
 import recaptcha from './admin/recaptcha';
 import richEditor from './admin/rich-editor';
 import jagaPerubahan from './admin/jaga-perubahan';
+import pasangGambarBawaan from './gambar-bawaan';
+
+pasangGambarBawaan();
 
 const KUNCI_TEMA = 'beritakota:admin-tema';
 

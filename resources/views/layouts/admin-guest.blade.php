@@ -1,6 +1,6 @@
 {{-- Kerangka halaman login panel admin (tanpa kolom menu). Isi: App\Livewire\Admin\Auth\Login. --}}
 <!DOCTYPE html>
-<html lang="id" data-tema="terang">
+<html lang="id" data-tema="terang" data-gambar-bawaan="{{ gambar_bawaan() }}">
 
 <head>
   <meta charset="utf-8">

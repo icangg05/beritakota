@@ -1,0 +1,320 @@
+<?php
+
+namespace App\Livewire\Admin\Posts;
+
+use App\Models\Post;
+use App\Support\ImporWordpress;
+use App\Support\SumberWordpress;
+use Illuminate\Support\Carbon;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Ambil berita dari sistem lama (WordPress) menurut rentang tanggal terbit, maksimal 1 bulan (khusus admin).
+ * "Cek jumlah" menghitung dulu berita pada rentang itu (baru, sudah ada, pos sampah, alamat bentrok, kategori
+ * baru) tanpa menyimpan apa pun. Kategori lama yang belum ada di portal otomatis ditambahkan saat mengambil.
+ *
+ * Proses berjalan per halaman API (ImporWordpress::PER_HALAMAN berita): setiap langkah satu permintaan Livewire
+ * yang memanggil langkah berikutnya lewat $this->js(), sehingga tidak ada permintaan panjang yang terpotong
+ * max_execution_time dan kemajuannya tampil. Bila dihentikan atau galat, proses bisa dilanjutkan dari halaman
+ * berikutnya; berita yang sudah diambil dilewati sehingga mengulang rentang yang sama aman.
+ */
+#[Layout('layouts::admin')]
+#[Title('Ambil dari sistem lama')]
+class Impor extends Component
+{
+    public const BERJALAN = 'berjalan';
+
+    public const BERHENTI = 'berhenti';
+
+    public const SELESAI = 'selesai';
+
+    /** Baris riwayat terbaru yang disimpan (ikut bolak-balik di snapshot Livewire). */
+    private const MAKS_LOG = 300;
+
+    public string $dari = '';
+
+    public string $sampai = '';
+
+    public bool $perbarui = false;
+
+    public bool $lewatiSampah = true;
+
+    /**
+     * Hasil Cek jumlah untuk rentang $cek['dari'] sampai $cek['sampai'] (lihat ImporWordpress::periksa()), atau
+     * null bila belum dicek atau rentangnya diubah.
+     */
+    #[Locked]
+    public ?array $cek = null;
+
+    #[Locked]
+    public ?string $galatCek = null;
+
+    /** '' (belum mulai), berjalan, berhenti (dihentikan atau galat; bisa dilanjutkan), selesai. */
+    #[Locked]
+    public string $status = '';
+
+    /** Rentang, alamat situs lama, dan opsi yang dikunci saat proses dimulai. */
+    #[Locked]
+    public array $proses = [];
+
+    #[Locked]
+    public int $halaman = 0;
+
+    #[Locked]
+    public int $totalHalaman = 0;
+
+    #[Locked]
+    public int $total = 0;
+
+    #[Locked]
+    public int $diproses = 0;
+
+    /** @var array<string, int> */
+    #[Locked]
+    public array $hitung = [];
+
+    /** @var list<array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string}> terbaru dulu */
+    #[Locked]
+    public array $log = [];
+
+    /** @var list<string> nama kategori lama yang ditambahkan ke portal selama proses ini */
+    #[Locked]
+    public array $kategoriBaru = [];
+
+    #[Locked]
+    public ?string $galat = null;
+
+    public function mount(): void
+    {
+        $this->authorize('import', Post::class);
+
+        $this->pakaiBulan('ini');
+        $this->hitung = $this->hitungKosong();
+    }
+
+    /** Isi rentang dengan bulan ini (sampai hari ini) atau seluruh bulan lalu. */
+    public function pakaiBulan(string $bulan): void
+    {
+        if ($this->status === self::BERJALAN) {
+            return;
+        }
+
+        $awal = $bulan === 'lalu' ? now()->subMonthNoOverflow()->startOfMonth() : now()->startOfMonth();
+
+        $this->dari = $awal->toDateString();
+        $this->sampai = ($bulan === 'lalu' ? $awal->copy()->endOfMonth() : now())->toDateString();
+        $this->resetValidation();
+        $this->lupakanCek();
+    }
+
+    public function updatedDari(): void
+    {
+        $this->lupakanCek();
+    }
+
+    public function updatedSampai(): void
+    {
+        $this->lupakanCek();
+    }
+
+    /** Hitung berita pada rentang tanpa mengambilnya. */
+    public function cekJumlah(): void
+    {
+        $this->authorize('import', Post::class);
+
+        if ($this->status === self::BERJALAN || ! $this->rentangSah()) {
+            return;
+        }
+
+        $this->lupakanCek();
+
+        try {
+            $domain = SumberWordpress::domain();
+            $this->cek = app(ImporWordpress::class)->pakaiDomain($domain)
+                ->periksa(Carbon::parse($this->dari), Carbon::parse($this->sampai))
+                + ['dari' => $this->dari, 'sampai' => $this->sampai, 'domain' => $domain];
+        } catch (RuntimeException $e) {
+            $this->galatCek = $e->getMessage();
+        }
+    }
+
+    public function mulai(): void
+    {
+        $this->authorize('import', Post::class);
+
+        if ($this->status === self::BERJALAN || ! $this->rentangSah()) {
+            return;
+        }
+
+        $this->proses = [
+            'dari' => $this->dari,
+            'sampai' => $this->sampai,
+            'domain' => SumberWordpress::domain(),
+            'opsi' => [
+                'perbarui' => $this->perbarui,
+                'lewati_sampah' => $this->lewatiSampah,
+            ],
+        ];
+        $this->halaman = $this->totalHalaman = $this->total = $this->diproses = 0;
+        $this->hitung = $this->hitungKosong();
+        $this->log = $this->kategoriBaru = [];
+        $this->galat = null;
+        // Angka Cek jumlah berubah begitu berita mulai diambil.
+        $this->lupakanCek();
+        $this->status = self::BERJALAN;
+
+        $this->langkah();
+    }
+
+    /** Langkah berikutnya; dipanggil berantai dari peramban selama proses berjalan. */
+    public function lanjut(): void
+    {
+        $this->authorize('import', Post::class);
+
+        if ($this->status === self::BERJALAN) {
+            $this->langkah();
+        }
+    }
+
+    public function hentikan(): void
+    {
+        if ($this->status === self::BERJALAN) {
+            $this->status = self::BERHENTI;
+        }
+    }
+
+    /** Lanjutkan dari halaman berikutnya setelah dihentikan atau galat. */
+    public function lanjutkan(): void
+    {
+        $this->authorize('import', Post::class);
+
+        if ($this->status !== self::BERHENTI) {
+            return;
+        }
+
+        $this->galat = null;
+        $this->status = self::BERJALAN;
+        $this->langkah();
+    }
+
+    public function render()
+    {
+        return view('livewire.admin.posts.impor', [
+            'domain' => SumberWordpress::domain(),
+            'jumlahImpor' => Post::query()->fromSource(Post::SOURCE_WORDPRESS)->count(),
+            'persen' => $this->total > 0 ? min(100, (int) floor($this->diproses / $this->total * 100)) : ($this->status === self::SELESAI ? 100 : 0),
+        ]);
+    }
+
+    /** Ambil dan simpan satu halaman berita dari situs lama, lalu minta halaman berikutnya bila masih ada. */
+    private function langkah(): void
+    {
+        $impor = app(ImporWordpress::class)->pakaiDomain($this->proses['domain']);
+
+        try {
+            $hasilHalaman = $impor->ambilHalaman(
+                Carbon::parse($this->proses['dari']),
+                Carbon::parse($this->proses['sampai']),
+                $this->halaman + 1,
+            );
+        } catch (RuntimeException $e) {
+            $this->galat = $e->getMessage();
+            $this->status = self::BERHENTI;
+
+            return;
+        }
+
+        $this->total = $hasilHalaman['total'];
+        $this->totalHalaman = $hasilHalaman['total_halaman'];
+
+        // Jumlah dibaca dan dibagikan di situs lama, agar tidak mulai dari nol.
+        $statistik = $impor->statistik($hasilHalaman['berita'], $this->proses['opsi']);
+
+        foreach ($hasilHalaman['berita'] as $wp) {
+            try {
+                $hasil = $impor->simpan($wp, auth()->user(), $this->proses['opsi'], $statistik[(int) ($wp['id'] ?? 0)] ?? null);
+            } catch (Throwable $e) {
+                report($e);
+
+                $hasil = [
+                    'status' => ImporWordpress::DILEWATI,
+                    'judul' => html_entity_decode(strip_tags((string) data_get($wp, 'title.rendered', 'ID '.($wp['id'] ?? '?'))), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'alasan' => 'Gagal disimpan karena galat di server (tercatat di log).',
+                    'post_id' => null,
+                    'tautan' => null,
+                    'statistik' => null,
+                    'kategori_baru' => [],
+                ];
+            }
+
+            $this->catat($hasil);
+        }
+
+        $this->halaman++;
+
+        // Tanpa header X-WP-TotalPages (dibuang sebagian proxy), halaman yang tidak penuh menandai akhir.
+        $habis = $this->totalHalaman > 0
+            ? $this->halaman >= $this->totalHalaman
+            : count($hasilHalaman['berita']) < ImporWordpress::PER_HALAMAN;
+        $this->total = max($this->total, $this->diproses);
+
+        if ($hasilHalaman['berita'] === [] || $habis) {
+            $this->status = self::SELESAI;
+
+            return;
+        }
+
+        $this->js('$wire.lanjut()');
+    }
+
+    private function catat(array $hasil): void
+    {
+        $this->diproses++;
+        $this->hitung[$hasil['status']] = ($this->hitung[$hasil['status']] ?? 0) + 1;
+
+        $this->kategoriBaru = array_values(array_unique([...$this->kategoriBaru, ...$hasil['kategori_baru']]));
+
+        unset($hasil['kategori_baru']);
+        array_unshift($this->log, $hasil);
+        $this->log = array_slice($this->log, 0, self::MAKS_LOG);
+    }
+
+    /** Validasi tanggal dan batas 1 bulan; galat ditempel ke isian. */
+    private function rentangSah(): bool
+    {
+        $this->validate([
+            'dari' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'sampai' => ['required', 'date_format:Y-m-d', 'after_or_equal:dari'],
+            'perbarui' => ['boolean'],
+            'lewatiSampah' => ['boolean'],
+        ], [], [
+            'dari' => 'tanggal mulai',
+            'sampai' => 'tanggal selesai',
+        ]);
+
+        if ($pesan = ImporWordpress::cekRentang(Carbon::parse($this->dari), Carbon::parse($this->sampai))) {
+            $this->addError('sampai', $pesan);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function lupakanCek(): void
+    {
+        $this->cek = null;
+        $this->galatCek = null;
+    }
+
+    /** @return array<string, int> */
+    private function hitungKosong(): array
+    {
+        return [ImporWordpress::BARU => 0, ImporWordpress::DIPERBARUI => 0, ImporWordpress::DILEWATI => 0];
+    }
+}

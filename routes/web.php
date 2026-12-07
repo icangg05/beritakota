@@ -9,6 +9,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Livewire\Admin;
 use App\Models\Category;
+use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
@@ -58,6 +59,7 @@ Route::prefix('admin')->name('admin.')->middleware('noindex')->group(function ()
 
         Route::livewire('/posts', Admin\Posts\Index::class)->name('posts.index');
         Route::livewire('/posts/create', Admin\Posts\Form::class)->name('posts.create');
+        Route::livewire('/posts/impor', Admin\Posts\Impor::class)->can('import', Post::class)->name('posts.import');
         Route::livewire('/posts/{post:id}/edit', Admin\Posts\Form::class)->name('posts.edit');
 
         Route::livewire('/categories', Admin\Categories\Index::class)

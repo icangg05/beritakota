@@ -16,7 +16,7 @@
     <url>
       <loc>{{ $post->url() }}</loc>
       <lastmod>{{ ($post->updated_at ?? $post->created_at)->toAtomString() }}</lastmod>
-      @if ($post->image)
+      @if ($post->hasImage())
         <image:image>
           <image:loc>{{ $post->imageUrl() }}</image:loc>
         </image:image>

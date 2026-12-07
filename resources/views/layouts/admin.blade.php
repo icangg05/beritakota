@@ -15,7 +15,7 @@
   $judul = $title ?? 'Dasbor';
 @endphp
 <!DOCTYPE html>
-<html lang="id" data-tema="terang">
+<html lang="id" data-tema="terang" data-gambar-bawaan="{{ gambar_bawaan() }}">
 
 <head>
   <meta charset="utf-8">

@@ -2,170 +2,139 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Category;
-use App\Models\Post;
 use App\Models\User;
-use App\Support\ContentSanitizer;
+use App\Support\ImporWordpress;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
- * Mengambil berita dari portal WordPress berita.kendarikota.go.id lewat REST API publiknya,
- * supaya portal ini punya isi nyata untuk dilihat dan diuji.
+ * Versi baris perintah dari Berita > Ambil dari sistem lama: mengambil berita situs WordPress lama menurut rentang
+ * tanggal terbit (maksimal 1 bulan) lewat App\Support\ImporWordpress. Alamat situs lama mengikuti Pengaturan
+ * (bisa ditimpa --domain). Kategori lama yang belum ada otomatis ditambahkan. Gambar tidak diunduh; sampul dan
+ * gambar isi tetap menaut ke situs lama.
  *
- * Bawaan: 12 berita terbaru + 2 berita dari setiap kategori pilihan (Pemerintahan, Penghargaan,
- * Smart City, Event), sehingga beranda dan halaman kategori sama-sama berisi. Kategori mengikuti
- * kategori aslinya di WordPress. Gambar sampul diunduh ke disk public; gambar di dalam isi berita
- * tetap menaut ke berita.kendarikota.go.id. Berita yang slug-nya sudah ada dilewati.
+ * Contoh: php artisan berita:impor-wordpress --dari=2026-11-01 --sampai=2026-11-30
+ *         php artisan berita:impor-wordpress --dari=2026-11-01 --sampai=2026-11-30 --cek   (hitung saja)
  */
 class ImporBeritaWordpress extends Command
 {
     protected $signature = 'berita:impor-wordpress
-        {--terbaru=12 : Jumlah berita terbaru yang diambil}
-        {--per-kategori=2 : Jumlah berita dari setiap kategori pilihan}
-        {--kategori=pemerintahan,penghargaan,smart-city,event : Slug kategori WordPress, dipisah koma}';
+        {--dari= : Tanggal mulai (YYYY-MM-DD); bawaan 6 hari sebelum --sampai}
+        {--sampai= : Tanggal selesai (YYYY-MM-DD); bawaan hari ini}
+        {--domain= : Alamat situs lama; bawaan yang diatur di /admin/pengaturan}
+        {--penulis= : Username penulis berita hasil impor; bawaan admin pertama}
+        {--cek : Hitung saja berita pada rentang itu, tanpa menyimpan apa pun}
+        {--perbarui : Timpa berita yang sudah pernah diambil dengan data terbaru}
+        {--sertakan-sampah : Jangan lewati pos tanpa kategori dan tanpa sampul}';
 
-    protected $description = 'Impor berita dari WordPress berita.kendarikota.go.id';
+    protected $description = 'Ambil berita dari situs WordPress lama menurut rentang tanggal terbit (maksimal 1 bulan)';
 
-    private const API = 'https://berita.kendarikota.go.id/wp-json/wp/v2';
-
-    /** Slug kategori WordPress => slug kategori di portal ini. */
-    private const PETA_KATEGORI = [
-        'berita-kendari' => 'berita',
-        'pemerintahan' => 'pemerintahan',
-        'penghargaan' => 'penghargaan',
-        'smart-city' => 'smart-city',
-        'event' => 'event',
-        'foto' => 'foto',
-        'video' => 'video',
-    ];
-
-    public function handle(ContentSanitizer $sanitizer): int
+    public function handle(ImporWordpress $impor): int
     {
-        $penulis = User::query()->where('role', User::ROLE_ADMIN)->orderBy('id')->first();
+        try {
+            $sampai = Carbon::parse($this->option('sampai') ?: 'today');
+            $dari = Carbon::parse($this->option('dari') ?: $sampai->copy()->subDays(6));
+        } catch (Throwable) {
+            $this->error('Format tanggal tidak dikenali. Pakai YYYY-MM-DD.');
+
+            return self::INVALID;
+        }
+
+        if ($pesan = ImporWordpress::cekRentang($dari, $sampai)) {
+            $this->error($pesan);
+
+            return self::INVALID;
+        }
+
+        if ($this->option('domain')) {
+            $impor->pakaiDomain($this->option('domain'));
+        }
+
+        if ($this->option('cek')) {
+            return $this->cek($impor, $dari, $sampai);
+        }
+
+        $penulis = $this->option('penulis')
+            ? User::where('username', $this->option('penulis'))->first()
+            : User::where('role', User::ROLE_ADMIN)->orderBy('id')->first();
 
         if (! $penulis) {
-            $this->error('Belum ada akun admin. Jalankan php artisan db:seed terlebih dahulu.');
+            $this->error($this->option('penulis')
+                ? "Pengguna \"{$this->option('penulis')}\" tidak ditemukan."
+                : 'Belum ada akun admin. Jalankan php artisan db:seed terlebih dahulu.');
 
             return self::FAILURE;
         }
 
-        try {
-            $berita = $this->kumpulkan();
-        } catch (Throwable $e) {
-            $this->error('Gagal menghubungi berita.kendarikota.go.id: '.$e->getMessage());
+        $opsi = [
+            'perbarui' => (bool) $this->option('perbarui'),
+            'lewati_sampah' => ! $this->option('sertakan-sampah'),
+        ];
+        $kategoriBaru = [];
+        $hitung = [ImporWordpress::BARU => 0, ImporWordpress::DIPERBARUI => 0, ImporWordpress::DILEWATI => 0];
 
-            return self::FAILURE;
-        }
+        $this->info("Mengambil berita {$dari->toDateString()} sampai {$sampai->toDateString()} dari {$impor->domain()}");
 
-        $kategoriLokal = Category::query()->pluck('id', 'slug');
-        $dibuat = 0;
+        for ($halaman = 1; ; $halaman++) {
+            try {
+                $hasilHalaman = $impor->ambilHalaman($dari, $sampai, $halaman);
+            } catch (RuntimeException $e) {
+                $this->error($e->getMessage());
 
-        foreach ($berita as $wp) {
-            $slug = Str::limit((string) $wp['slug'], 190, '');
-            $judul = html_entity_decode(strip_tags($wp['title']['rendered'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-            if (Post::query()->where('slug', $slug)->exists()) {
-                $this->line("  lewati  {$judul}");
-
-                continue;
+                return self::FAILURE;
             }
 
-            $post = Post::create([
-                'user_id' => $penulis->id,
-                'title' => Str::limit($judul, 250, ''),
-                'slug' => $slug,
-                'content' => $sanitizer->sanitize($wp['content']['rendered'] ?? ''),
-                'image' => $this->unduhSampul($wp),
-                'created_at' => Carbon::parse($wp['date']),
-            ]);
+            $statistik = $impor->statistik($hasilHalaman['berita'], $opsi);
 
-            $post->forceFill(['updated_at' => Carbon::parse($wp['modified'] ?? $wp['date'])])->saveQuietly();
+            foreach ($hasilHalaman['berita'] as $wp) {
+                $hasil = $impor->simpan($wp, $penulis, $opsi, $statistik[(int) ($wp['id'] ?? 0)] ?? null);
+                $hitung[$hasil['status']]++;
+                array_push($kategoriBaru, ...$hasil['kategori_baru']);
+                $keterangan = $hasil['alasan'] ?? ($hasil['statistik']
+                    ? number_format($hasil['statistik']['views'], 0, ',', '.').' dibaca, '.number_format($hasil['statistik']['shares'], 0, ',', '.').' dibagikan'
+                    : null);
+                $this->line(sprintf('  %-10s %s%s', $hasil['status'], $hasil['judul'], $keterangan ? " ({$keterangan})" : ''));
+            }
 
-            $idKategori = collect(data_get($wp, '_embedded.wp:term', []))
-                ->flatten(1)
-                ->where('taxonomy', 'category')
-                ->map(fn (array $term) => self::PETA_KATEGORI[$term['slug']] ?? null)
-                ->filter()
-                ->map(fn (string $slugLokal) => $kategoriLokal[$slugLokal] ?? null)
-                ->filter()
-                ->unique()
-                ->values();
+            $habis = $hasilHalaman['total_halaman'] > 0
+                ? $halaman >= $hasilHalaman['total_halaman']
+                : count($hasilHalaman['berita']) < ImporWordpress::PER_HALAMAN;
 
-            $post->categories()->sync($idKategori);
-
-            $dibuat++;
-            $this->line("  impor   {$judul}");
+            if ($hasilHalaman['berita'] === [] || $habis) {
+                break;
+            }
         }
 
-        $this->info("Selesai: {$dibuat} berita baru dari ".$berita->count().' berita yang diambil.');
+        if ($kategoriBaru) {
+            $this->line('Kategori baru ditambahkan: '.implode(', ', array_unique($kategoriBaru)));
+        }
+
+        $this->info("Selesai: {$hitung['baru']} baru, {$hitung['diperbarui']} diperbarui, {$hitung['dilewati']} dilewati.");
 
         return self::SUCCESS;
     }
 
-    /** Berita terbaru ditambah beberapa berita per kategori, tanpa duplikat, terbaru di depan. */
-    private function kumpulkan(): Collection
+    private function cek(ImporWordpress $impor, Carbon $dari, Carbon $sampai): int
     {
-        $berita = $this->ambil(['per_page' => (int) $this->option('terbaru')]);
-
-        $slugKategori = array_filter(array_map('trim', explode(',', (string) $this->option('kategori'))));
-        $idKategori = collect(Http::timeout(20)->acceptJson()->get(self::API.'/categories', [
-            'slug' => implode(',', $slugKategori),
-            '_fields' => 'id,slug',
-        ])->throw()->json())->pluck('id', 'slug');
-
-        foreach ($slugKategori as $slug) {
-            if (! isset($idKategori[$slug])) {
-                $this->warn("  kategori WordPress \"{$slug}\" tidak ditemukan");
-
-                continue;
-            }
-
-            $berita = $berita->concat($this->ambil([
-                'per_page' => (int) $this->option('per-kategori'),
-                'categories' => $idKategori[$slug],
-                'exclude' => $berita->pluck('id')->implode(','),
-            ]));
-        }
-
-        return $berita->unique('id')->sortByDesc('date')->values();
-    }
-
-    private function ambil(array $query): Collection
-    {
-        return collect(Http::timeout(30)->acceptJson()->get(self::API.'/posts', $query + [
-            '_embed' => 'wp:featuredmedia,wp:term',
-        ])->throw()->json());
-    }
-
-    /** Unduh sampul ukuran "large" (±1024px) bila ada, ke images/wp-{id}.{ext} di disk public. */
-    private function unduhSampul(array $wp): ?string
-    {
-        $media = data_get($wp, '_embedded.wp:featuredmedia.0');
-        $url = data_get($media, 'media_details.sizes.large.source_url') ?? data_get($media, 'source_url');
-
-        if (! $url) {
-            return null;
-        }
-
         try {
-            $respons = Http::timeout(30)->get($url)->throw();
-        } catch (Throwable $e) {
-            $this->warn("  sampul gagal diunduh: {$url}");
+            $cek = $impor->periksa($dari, $sampai);
+        } catch (RuntimeException $e) {
+            $this->error($e->getMessage());
 
-            return null;
+            return self::FAILURE;
         }
 
-        $ekstensi = strtolower(pathinfo(parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION)) ?: 'jpg';
-        $path = "images/wp-{$wp['id']}.{$ekstensi}";
+        $this->info("{$cek['total']} berita terbit di {$impor->domain()} pada {$dari->toDateString()} sampai {$sampai->toDateString()}");
+        $this->table(['Golongan', 'Jumlah'], [
+            ['Baru (akan ditambahkan)', $cek['baru']],
+            ['Sudah ada di portal', $cek['sudah_ada']],
+            ['Diduga pos sampah', $cek['sampah']],
+            ['Alamat bentrok', $cek['bentrok']],
+        ]);
+        $this->line('Kategori baru: '.($cek['kategori_baru'] ? implode(', ', $cek['kategori_baru']) : '-'));
 
-        Storage::disk('public')->put($path, $respons->body());
-
-        return $path;
+        return self::SUCCESS;
     }
 }

@@ -112,6 +112,24 @@
 
     {{-- Kolom samping: penerbitan, sampul, kategori --}}
     <aside class="adm-samping adm-samping--statis" aria-label="Pengaturan berita">
+      @if ($post?->isImported())
+        <section class="adm-kartu" aria-labelledby="judul-asal">
+          <div class="adm-kartu__kepala">
+            <h2 class="adm-kartu__judul" id="judul-asal">Asal berita</h2>
+            <span class="adm-lencana adm-lencana--info">{{ $post->sourceLabel() }}</span>
+          </div>
+          <div class="adm-kartu__isi adm-form">
+            <p class="adm-bantuan">Diambil dari situs lama lewat API WordPress. Sampul dan gambar di isi berita tetap
+              dimuat dari {{ $post->source_url ? parse_url($post->source_url, PHP_URL_HOST) : 'situs lama' }}; gambar yang
+              Anda unggah di sini disimpan di portal ini.</p>
+            @if ($post->source_url)
+              <a href="{{ $post->source_url }}" target="_blank" rel="noopener noreferrer" class="adm-kartu__tautan">Lihat
+                berita asli <x-ikon name="external-link" /></a>
+            @endif
+          </div>
+        </section>
+      @endif
+
       <section class="adm-kartu">
         <div class="adm-kartu__kepala">
           <h2 class="adm-kartu__judul">Penerbitan</h2>

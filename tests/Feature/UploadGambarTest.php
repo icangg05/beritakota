@@ -117,12 +117,12 @@ class UploadGambarTest extends TestCase
         Storage::disk('public')->assertMissing('thumb/480/images/sampul.webp');
     }
 
-    public function test_missing_cover_falls_back_to_city_emblem(): void
+    public function test_missing_cover_falls_back_to_default_image(): void
     {
         Storage::fake('public');
         $post = Post::factory()->create(['image' => 'images/tidak-ada.jpg']);
 
-        $this->assertStringEndsWith('/image/kota-kendari.png', $post->thumbUrl(320));
+        $this->assertStringEndsWith('/image/bawaan.webp', $post->thumbUrl(320));
     }
 
     public function test_only_admin_can_open_and_save_settings(): void

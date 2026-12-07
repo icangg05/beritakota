@@ -1,5 +1,38 @@
 <?php
 
+use App\Support\Berkas;
+use App\Support\Gambar;
+
+if (! function_exists('berkas_ada')) {
+    /**
+     * Berkas (gambar maupun dokumen) benar-benar ada di server ini. Menerima path disk public ("images/a.webp"),
+     * path URL ("/storage/images/a.webp", "/image/logo.png"), atau URL penuh situs ini. URL situs lain: false.
+     */
+    function berkas_ada(?string $path): bool
+    {
+        return Berkas::ada($path);
+    }
+}
+
+if (! function_exists('gambar_url')) {
+    /**
+     * URL gambar siap tampil: gambar bawaan WebP bila kosong atau berkasnya tidak ada; dengan $lebar, berkas di disk
+     * public memakai versi kecil WebP. URL situs lain dipakai apa adanya.
+     */
+    function gambar_url(?string $path, ?int $lebar = null): string
+    {
+        return Gambar::url($path, $lebar);
+    }
+}
+
+if (! function_exists('gambar_bawaan')) {
+    /** URL gambar bawaan (public/image/bawaan.webp). */
+    function gambar_bawaan(): string
+    {
+        return Gambar::bawaan();
+    }
+}
+
 if (! function_exists('format_views')) {
     function format_views($number)
     {

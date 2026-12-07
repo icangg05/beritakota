@@ -22,12 +22,21 @@ class Index extends Component
     #[Url(except: '')]
     public string $category = '';
 
+    /** Saringan asal berita: '' (semua), Post::SOURCE_MANUAL, atau Post::SOURCE_WORDPRESS. */
+    #[Url(except: '')]
+    public string $sumber = '';
+
     public function updatedSearch(): void
     {
         $this->resetPage();
     }
 
     public function updatedCategory(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSumber(): void
     {
         $this->resetPage();
     }
@@ -53,6 +62,7 @@ class Index extends Component
             ->when(! $user->isAdmin(), fn ($q) => $q->where('user_id', $user->id))
             ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->when($this->category !== '', fn ($q) => $q->inCategory($this->category))
+            ->when(array_key_exists($this->sumber, Post::SOURCES), fn ($q) => $q->fromSource($this->sumber))
             ->latestFirst()
             ->paginate(15);
 

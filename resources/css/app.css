@@ -289,6 +289,111 @@
   }
 }
 
+/*
+  Salin tautan di halaman berita (post.blade.php, Alpine salinTautan): saat tersalin tombol berubah hijau, ikon
+  tautan berganti centang yang muncul membesar, tombol memantul sekali, dan label kecil "Tautan disalin" naik di
+  atasnya selama 2 detik. Gagal menyalin: merah dengan ikon silang. Gerak minimal: hanya warna dan ikon berganti.
+*/
+/* Warna tanda berganti cepat; transisi 500ms milik hover tombol bagikan terlalu lambat untuk tanda 2 detik. */
+.tombol-salin[data-status] {
+  transition-duration: 150ms;
+}
+
+.tombol-salin[data-status='disalin'] {
+  background-color: oklch(0.56 0.13 155);
+}
+
+.tombol-salin[data-status='gagal'] {
+  background-color: oklch(0.55 0.19 27);
+}
+
+.tombol-salin__label {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + 8px);
+  z-index: 10;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: var(--color-teks);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+}
+
+/* Ekor label tepat di atas tengah tombol (32px). */
+.tombol-salin__label::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  inset-inline-end: 11px;
+  border: 5px solid transparent;
+  border-top-color: var(--color-teks);
+}
+
+.dark .tombol-salin__label {
+  background: var(--color-gray-100);
+  color: var(--color-teks);
+}
+
+.dark .tombol-salin__label::after {
+  border-top-color: var(--color-gray-100);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tombol-salin[data-status] {
+    animation: salin-pantul 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .tombol-salin[data-status] .tombol-salin__ikon {
+    animation: salin-ikon 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .tombol-salin__label {
+    animation: salin-label 220ms ease-out;
+  }
+}
+
+@keyframes salin-pantul {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.86);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes salin-ikon {
+  from {
+    transform: scale(0.3) rotate(-30deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+@keyframes salin-label {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 /* Carousel (Swiper): titik paginasi ikut palet. */
 .swiper-pagination-bullet {
   background: var(--color-teks-2);
@@ -320,8 +425,44 @@
   --tw-prose-hr: var(--color-garis);
 }
 
+/*
+  Mode gelap ditulis langsung di sini, bukan lewat kelas dark:prose-invert: aturan .prose di atas berada di luar
+  @layer sehingga selalu menang atas utilitas berlapis, dan teks isi berita tetap abu gelap di latar gelap.
+*/
 .dark .prose {
-  --tw-prose-invert-links: var(--color-aksi-terang);
+  --tw-prose-body: var(--color-gray-300);
+  --tw-prose-headings: var(--color-gray-100);
+  --tw-prose-lead: var(--color-gray-300);
+  --tw-prose-links: var(--color-aksi-terang);
+  --tw-prose-bold: var(--color-gray-100);
+  --tw-prose-counters: var(--color-gray-400);
+  --tw-prose-bullets: var(--color-gray-500);
+  --tw-prose-hr: var(--color-dark-garis);
+  --tw-prose-quotes: var(--color-gray-200);
+  --tw-prose-quote-borders: var(--color-gray-600);
+  --tw-prose-captions: var(--color-gray-400);
+  --tw-prose-kbd: var(--color-gray-100);
+  --tw-prose-code: var(--color-gray-100);
+  --tw-prose-pre-code: var(--color-gray-200);
+  --tw-prose-pre-bg: var(--color-dark-latar);
+  --tw-prose-th-borders: var(--color-dark-garis);
+  --tw-prose-td-borders: var(--color-dark-garis);
+}
+
+/*
+  Isi impor WordPress sering membawa warna teks tertulis (style="color: #000000") dari editor lama: di mode gelap
+  warnanya diikutkan ke warna prose agar tetap terbaca. Latar tertulis dibuang karena alasan yang sama.
+*/
+.dark .prose :where([style*='color']):not(a) {
+  color: inherit !important;
+}
+
+.dark .prose :where(a[style*='color']) {
+  color: var(--tw-prose-links) !important;
+}
+
+.dark .prose :where([style*='background']) {
+  background: transparent !important;
 }
 
 .prose div[data-youtube-video] iframe {
