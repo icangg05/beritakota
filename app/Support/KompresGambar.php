@@ -10,7 +10,8 @@ use Illuminate\Http\UploadedFile;
  * Kompres gambar unggahan ke WebP (diadaptasi dari kdi-kendarikota/app/Support/KompresGambar.php).
  * Pengaturan dari admin (App\Support\PengaturanUnggah::kompres(), bawaan config('app.upload.kompres_gambar')).
  * Dipakai sampul berita dan gambar di editor
- * (App\Livewire\Admin\Posts\Form), serta versi kecil untuk tampilan (App\Support\Gambar::kecil).
+ * (App\Livewire\Admin\Posts\Form), gambar berita yang diambil dari situs lama (App\Support\MediaWordpress),
+ * serta versi kecil untuk tampilan (App\Support\Gambar::kecil).
  *
  * Hanya JPEG/PNG/WebP yang dikonversi. Bila GD di server tidak bisa menulis WebP, atau hasil WebP malah
  * lebih besar dari aslinya, pemanggil menyimpan berkas asli (tidak pernah gagal karena kompres).
@@ -25,23 +26,34 @@ final class KompresGambar
      */
     public static function simpanWebp(UploadedFile $file, Filesystem $disk, string $direktori, string $nama): ?string
     {
-        $atur = PengaturanUnggah::kompres();
+        $webp = self::kompres($file->get(), $file->getMimeType());
 
-        if (! $atur['aktif'] || ! self::didukung() || ! in_array($file->getMimeType(), self::MIME, true)) {
-            return null;
-        }
-
-        $asli = $file->get();
-        $webp = self::keWebp($asli, (int) $atur['lebar_maks'], (int) $atur['kualitas']);
-
-        // Gambar yang sudah hemat bisa malah membengkak setelah di-encode ulang.
-        if ($webp === null || strlen($webp) >= strlen($asli)) {
+        if ($webp === null) {
             return null;
         }
 
         $path = trim($direktori.'/'.$nama, '/');
 
         return $disk->put($path, $webp) ? $path : null;
+    }
+
+    /**
+     * Data gambar mentah menjadi WebP terkompres menurut pengaturan admin (dipakai simpanWebp() dan gambar berita
+     * hasil impor, App\Support\MediaWordpress). Null bila bukan JPEG/PNG/WebP, kompres dimatikan, GD tanpa WebP,
+     * atau hasilnya tidak lebih kecil; pemanggil lalu menyimpan data aslinya.
+     */
+    public static function kompres(string $data, ?string $mime): ?string
+    {
+        $atur = PengaturanUnggah::kompres();
+
+        if (! $atur['aktif'] || ! self::didukung() || ! in_array($mime, self::MIME, true)) {
+            return null;
+        }
+
+        $webp = self::keWebp($data, (int) $atur['lebar_maks'], (int) $atur['kualitas']);
+
+        // Gambar yang sudah hemat bisa malah membengkak setelah di-encode ulang.
+        return $webp === null || strlen($webp) >= strlen($data) ? null : $webp;
     }
 
     /** GD di server mampu menulis WebP? (Docker: ekstensi gd di Dockerfile.) */

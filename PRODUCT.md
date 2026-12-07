@@ -29,7 +29,7 @@ Portal ini berhasil jika warga yang menerima tautan berita bisa membukanya cepat
 
 - **Masuk dari tautan yang dibagikan.** Pratinjau tautan (Open Graph dan Twitter card) di `resources/views/components/layouts/app.blade.php` menentukan judul, gambar, dan ringkasan yang terlihat di WhatsApp/Facebook/X sebelum orang mengetuk tautannya. Pratinjau itu bagian dari pengalaman membaca.
 - **HP dan jaringan lemah.** Sebagian besar pembaca memakai HP, termasuk HP murah dan koneksi lambat.
-- **Halaman publik:** beranda (`/`), detail berita (`/{slug}`), kategori (`/category/{slug}`), pencarian dengan saran instan (`/search`, `/search/suggest`), serta `sitemap.xml` dan `robots.txt`.
+- **Halaman publik:** beranda (`/`), detail berita (`/{slug}`), kategori (`/category/{slug}`), pencarian dengan saran instan (`/search`, `/search/suggest`), RSS (`/feed`, `/category/{slug}/feed`), serta `sitemap.xml` dan `robots.txt`.
 - **Kategori saat ini** (`database/seeders/CategorySeeder.php`): Berita, Pemerintahan, Penghargaan, Smart City, Event, Foto, Video.
 - **Statistik per berita:** jumlah dibaca dan dibagikan (`/posts/{post}/view`, `/posts/{post}/share`), ditampilkan di dasbor admin.
 - **Alur redaksi:** login admin dengan reCAPTCHA v2, lalu menulis lewat editor teks kaya (TipTap: gambar, perataan teks, embed YouTube). Isi berita dibersihkan oleh `app/Support/ContentSanitizer.php` sebelum tampil.
@@ -44,7 +44,7 @@ Portal ini berhasil jika warga yang menerima tautan berita bisa membukanya cepat
 
 **Kemampuan yang sudah ada:**
 
-- SEO: meta description, canonical, JSON-LD (WebSite dengan SearchAction, dan data artikel), sitemap, robots. Panel admin dan halaman pencarian tidak diindeks.
+- SEO: meta description, canonical, Open Graph, JSON-LD (WebSite dengan SearchAction dan Organization di beranda, NewsArticle di berita, CollectionPage di kategori, BreadcrumbList), indeks sitemap dengan sitemap Google News, RSS, robots, dan pengalihan 301 untuk alamat situs lama. Panel admin, pencarian, dan kategori kosong tidak diindeks. Pengaturannya di `config/seo.php`.
 - Mode terang dan gelap, dengan pilihan tersimpan di browser.
 - Panel admin (Livewire): dasbor statistik, kelola berita, kategori (admin), pengguna (admin), dan profil.
 - Tes fitur dan unit di `tests/`.
@@ -61,7 +61,8 @@ Portal ini berhasil jika warga yang menerima tautan berita bisa membukanya cepat
 Aset identitas yang sudah ada dan dipakai:
 
 - `public/image/logo.png`: lambang Kota Kendari dengan tulisan "kendarikota.go.id" dan "Website Resmi Pemerintah Daerah Kota Kendari". Dipakai di header dan footer.
-- `public/image/kota-kendari.png`: lambang Kota Kendari. Dipakai sebagai favicon, gambar bawaan pratinjau tautan, dan gambar cadangan untuk berita tanpa foto.
+- `public/image/kota-kendari.png`: lambang Kota Kendari, sumber favicon (`public/favicon.ico`, `public/image/favicon-32.png`, `favicon-96.png`, `favicon-192.png`, `apple-touch-icon.png`).
+- `public/image/bawaan.webp`: gambar cadangan untuk berita tanpa foto, ilustrasi pagi di Teluk Kendari (Tugu MTQ, Jembatan Teluk Kendari, matahari terbit) yang dibuat `php artisan app:gambar-bawaan`. Versi JPEG 1200×630-nya, `public/image/bawaan.jpg`, adalah gambar bawaan pratinjau tautan.
 - Nama situs dari `APP_NAME` (di `.env.example`: "Kendari Kota").
 - Teks hak cipta di footer: "© 2021–{tahun} Dinas Komunikasi dan Informatika Kota Kendari".
 

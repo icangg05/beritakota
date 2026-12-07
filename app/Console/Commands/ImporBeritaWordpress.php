@@ -12,8 +12,8 @@ use Throwable;
 /**
  * Versi baris perintah dari Berita > Ambil dari sistem lama: mengambil berita situs WordPress lama menurut rentang
  * tanggal terbit (maksimal 1 bulan) lewat App\Support\ImporWordpress. Alamat situs lama mengikuti Pengaturan
- * (bisa ditimpa --domain). Kategori lama yang belum ada otomatis ditambahkan. Gambar tidak diunduh; sampul dan
- * gambar isi tetap menaut ke situs lama.
+ * (bisa ditimpa --domain). Kategori lama yang belum ada otomatis ditambahkan. Sampul, gambar di isi, dan dokumen
+ * yang ditautkan ikut diunduh ke portal ini; yang gagal diunduh bisa dicoba lagi dengan berita:unduh-media.
  *
  * Contoh: php artisan berita:impor-wordpress --dari=2026-11-01 --sampai=2026-11-30
  *         php artisan berita:impor-wordpress --dari=2026-11-01 --sampai=2026-11-30 --cek   (hitung saja)
@@ -74,6 +74,7 @@ class ImporBeritaWordpress extends Command
         ];
         $kategoriBaru = [];
         $hitung = [ImporWordpress::BARU => 0, ImporWordpress::DIPERBARUI => 0, ImporWordpress::DILEWATI => 0];
+        $media = ['lokal' => 0, 'hilang' => 0, 'gagal' => 0];
 
         $this->info("Mengambil berita {$dari->toDateString()} sampai {$sampai->toDateString()} dari {$impor->domain()}");
 
@@ -92,10 +93,19 @@ class ImporBeritaWordpress extends Command
                 $hasil = $impor->simpan($wp, $penulis, $opsi, $statistik[(int) ($wp['id'] ?? 0)] ?? null);
                 $hitung[$hasil['status']]++;
                 array_push($kategoriBaru, ...$hasil['kategori_baru']);
-                $keterangan = $hasil['alasan'] ?? ($hasil['statistik']
-                    ? number_format($hasil['statistik']['views'], 0, ',', '.').' dibaca, '.number_format($hasil['statistik']['shares'], 0, ',', '.').' dibagikan'
-                    : null);
+                $keterangan = $hasil['alasan'] ?? implode('; ', array_filter([
+                    $hasil['statistik']
+                        ? number_format($hasil['statistik']['views'], 0, ',', '.').' dibaca, '.number_format($hasil['statistik']['shares'], 0, ',', '.').' dibagikan'
+                        : null,
+                    $hasil['media'] && array_sum($hasil['media']) > 0
+                        ? "gambar dan berkas: {$hasil['media']['lokal']} disalin, {$hasil['media']['hilang']} hilang, {$hasil['media']['gagal']} gagal"
+                        : null,
+                ]));
                 $this->line(sprintf('  %-10s %s%s', $hasil['status'], $hasil['judul'], $keterangan ? " ({$keterangan})" : ''));
+
+                foreach ($hasil['media'] ?? [] as $keadaan => $jumlah) {
+                    $media[$keadaan] += $jumlah;
+                }
             }
 
             $habis = $hasilHalaman['total_halaman'] > 0
@@ -112,6 +122,14 @@ class ImporBeritaWordpress extends Command
         }
 
         $this->info("Selesai: {$hitung['baru']} baru, {$hitung['diperbarui']} diperbarui, {$hitung['dilewati']} dilewati.");
+
+        if (array_sum($media) > 0) {
+            $this->line("Gambar dan berkas: {$media['lokal']} disalin ke portal, {$media['hilang']} sudah tidak ada di situs lama, {$media['gagal']} gagal diunduh.");
+        }
+
+        if ($media['gagal'] > 0) {
+            $this->warn('Yang gagal diunduh masih menaut ke situs lama. Coba lagi dengan php artisan berita:unduh-media.');
+        }
 
         return self::SUCCESS;
     }

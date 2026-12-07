@@ -112,6 +112,18 @@
   --r-panel: 6px;
   --tinggi-bilah: 3.5rem;
   --lebar-isi: 82rem;
+
+  /* Kepadatan form: satu tinggi untuk isian, pilihan, tombol, dan baris centang supaya sejajar saat berdampingan. */
+  --tinggi-kendali: 2.25rem;
+  --tinggi-kendali-kecil: 1.875rem;
+}
+
+/* Layar sentuh: kendali sedikit lebih tinggi supaya mudah ditekan jari. */
+@media (pointer: coarse) {
+  :root {
+    --tinggi-kendali: 2.5rem;
+    --tinggi-kendali-kecil: 2.125rem;
+  }
 }
 
 :root[data-tema='gelap'] {
@@ -586,11 +598,11 @@ body.adm {
 .adm-isi {
   display: grid;
   align-content: start;
-  gap: 1.5rem;
+  gap: 1.25rem;
   width: 100%;
   max-width: var(--lebar-isi);
   margin-inline: auto;
-  padding: 1.75rem 2rem 3rem;
+  padding: 1.5rem 2rem 2.5rem;
 }
 
 .adm-isi > * {
@@ -601,7 +613,7 @@ body.adm {
 .adm-tumpuk {
   display: grid;
   align-content: start;
-  gap: 1.5rem;
+  gap: 1.25rem;
   min-width: 0;
 }
 
@@ -616,8 +628,8 @@ body.adm {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem 1.5rem;
-  padding-bottom: 1.25rem;
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--garis);
 }
 
@@ -696,8 +708,8 @@ body.adm {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.375rem;
-  padding: 0 1rem;
+  min-height: var(--tinggi-kendali);
+  padding: 0 0.875rem;
   border: 1px solid transparent;
   border-radius: var(--r-kendali);
   background: var(--aksi);
@@ -769,8 +781,8 @@ a.adm-tombol--hantu {
 }
 
 .adm-tombol--kecil {
-  min-height: 2rem;
-  padding: 0 0.75rem;
+  min-height: var(--tinggi-kendali-kecil);
+  padding: 0 0.625rem;
   font-size: 0.8125rem;
   gap: 0.375rem;
 }
@@ -787,8 +799,8 @@ a.adm-tombol--hantu {
 .adm-tombol-ikon {
   display: inline-grid;
   place-items: center;
-  width: 2.375rem;
-  height: 2.375rem;
+  width: var(--tinggi-kendali);
+  height: var(--tinggi-kendali);
   flex-shrink: 0;
   padding: 0;
   border: 1px solid transparent;
@@ -864,7 +876,7 @@ a.adm-tombol--hantu {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
-  padding: 0.875rem 1.25rem;
+  padding: 0.625rem 1.25rem;
   border-bottom: 1px solid var(--garis);
 }
 
@@ -883,7 +895,7 @@ a.adm-tombol--hantu {
 }
 
 .adm-kartu__isi {
-  padding: 1.25rem;
+  padding: 1rem 1.25rem;
 }
 
 .adm-kartu__kaki {
@@ -892,7 +904,7 @@ a.adm-tombol--hantu {
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.5rem 1.25rem;
   border-top: 1px solid var(--garis);
   border-radius: 0 0 var(--r-panel) var(--r-panel);
   background: var(--permukaan-2);
@@ -926,7 +938,7 @@ a.adm-tombol--hantu {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  padding: 0.625rem 0.75rem 0.625rem 1.25rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
   border: 1px solid var(--garis);
   border-bottom: 0;
   border-radius: var(--r-panel) var(--r-panel) 0 0;
@@ -977,7 +989,7 @@ a.adm-tombol--hantu {
   outline-offset: -1px;
 }
 
-/* Form satu kolom (pengguna, profil, pengaturan): lebar nyaman, tidak membentang penuh. */
+/* Form satu kolom (pengguna, ambil dari sistem lama): lebar nyaman, tidak membentang penuh. */
 .adm-kartu--sempit {
   width: 100%;
   max-width: 46rem;
@@ -985,7 +997,7 @@ a.adm-tombol--hantu {
 
 .adm-kisi {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .adm-kisi--utama {
@@ -993,9 +1005,25 @@ a.adm-tombol--hantu {
   align-items: start;
 }
 
+/* Dua kartu form berdampingan (profil, pengaturan); satu kolom mulai 75rem ke bawah. */
 .adm-kisi--dua {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
+}
+
+/* Kedua kartu sama tinggi dan kakinya sejajar; isian tetap rapat di atas. */
+.adm-kisi--setinggi {
+  align-items: stretch;
+}
+
+.adm-kisi--setinggi > .adm-kartu {
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-kisi--setinggi > .adm-kartu > .adm-kartu__isi {
+  flex: 1;
+  align-content: start;
 }
 
 /* Dasbor: kolom kerja lebar kiri, kolom angka dan sebaran kategori kanan. */
@@ -1045,10 +1073,10 @@ a.adm-tombol--hantu {
    kolom samping direntang setinggi isi berita yang panjang (.adm-kisi--rentang). */
 .adm-samping {
   position: sticky;
-  top: calc(var(--tinggi-bilah) + 1.5rem);
+  top: calc(var(--tinggi-bilah) + 1.25rem);
   display: grid;
   align-content: start;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .adm-samping.adm-samping--statis {
@@ -1062,7 +1090,7 @@ a.adm-tombol--hantu {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem;
+  padding: 0.625rem 0.75rem;
   border-bottom: 1px solid var(--garis);
 }
 
@@ -1084,8 +1112,6 @@ a.adm-tombol--hantu {
 }
 
 .adm-cari input {
-  min-height: 2.25rem;
-  padding-block: 0.375rem;
   padding-inline-start: 2.25rem;
 }
 
@@ -1100,8 +1126,6 @@ a.adm-tombol--hantu {
 .adm-alat select {
   width: auto;
   min-width: 11rem;
-  min-height: 2.25rem;
-  padding-block: 0.375rem;
 }
 
 .adm-alat__jumlah {
@@ -1548,12 +1572,12 @@ a.adm-tombol--hantu {
 
 .adm-form {
   display: grid;
-  gap: 1.125rem;
+  gap: 0.875rem;
 }
 
 .adm-form--dua {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 1.25rem;
+  column-gap: 1rem;
 }
 
 .adm-form--dua > .penuh {
@@ -1563,7 +1587,7 @@ a.adm-tombol--hantu {
 .adm-isian {
   display: grid;
   align-content: start;
-  gap: 0.4375rem;
+  gap: 0.3125rem;
   min-width: 0;
 }
 
@@ -1587,8 +1611,8 @@ a.adm-tombol--hantu {
 .adm-masukan,
 .adm-pilihan {
   width: 100%;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
+  min-height: var(--tinggi-kendali);
+  padding: 0.375rem 0.625rem;
   border: 1px solid var(--garis-isian);
   border-radius: var(--r-kendali);
   background: var(--permukaan);
@@ -1631,8 +1655,8 @@ a.adm-tombol--hantu {
 }
 
 .adm-masukan--judul {
-  min-height: 3rem;
-  font-size: 1.0625rem;
+  min-height: 2.625rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -1642,10 +1666,10 @@ a.adm-tombol--hantu {
 
 .adm-pilihan {
   appearance: none;
-  padding-inline-end: 2.25rem;
+  padding-inline-end: 2rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23697180' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.75rem center;
+  background-position: right 0.625rem center;
 }
 
 /* Isian slug: awalan alamat situs di dalam kotak yang sama. */
@@ -1673,7 +1697,7 @@ a.adm-tombol--hantu {
 .adm-awalan span {
   display: flex;
   align-items: center;
-  padding-inline: 0.75rem 0.5rem;
+  padding-inline: 0.625rem 0.5rem;
   border-inline-end: 1px solid var(--garis);
   background: var(--permukaan-2);
   color: var(--samar);
@@ -1684,8 +1708,8 @@ a.adm-tombol--hantu {
 .adm-awalan input {
   flex: 1;
   min-width: 0;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
+  min-height: calc(var(--tinggi-kendali) - 2px);
+  padding: 0.375rem 0.625rem;
   border: 0;
   background: transparent;
   color: var(--tinta);
@@ -1736,8 +1760,8 @@ a.adm-tombol--hantu {
 .adm-centang-baris {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
-  min-height: 2.5rem;
+  gap: 0.5rem;
+  min-height: var(--tinggi-kendali);
   font-weight: 550;
   cursor: pointer;
 }
@@ -1746,15 +1770,15 @@ a.adm-tombol--hantu {
 .adm-opsi {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
 .adm-opsi label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.375rem;
-  padding: 0.375rem 0.625rem;
+  min-height: calc(var(--tinggi-kendali) - 0.125rem);
+  padding: 0.25rem 0.5rem;
   border: 1px solid var(--garis-tombol);
   border-radius: var(--r-kendali);
   background: var(--permukaan);
@@ -1788,8 +1812,8 @@ a.adm-tombol--hantu {
 /* Unggah gambar sampul */
 .adm-unggah {
   display: grid;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: 0.625rem;
+  padding: 0.625rem;
   border: 1px dashed var(--garis-putus);
   border-radius: var(--r-panel);
   background: var(--abu-1);
@@ -1890,7 +1914,7 @@ a.adm-tombol--hantu {
   flex-wrap: wrap;
   align-items: center;
   gap: 0;
-  padding: 0.3125rem;
+  padding: 0.25rem;
   border-bottom: 1px solid var(--garis);
   background: var(--permukaan-2);
 }
@@ -1898,8 +1922,8 @@ a.adm-tombol--hantu {
 .adm-editor__alat button {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 1.875rem;
+  height: 1.875rem;
   padding: 0;
   border: 0;
   border-radius: 3px;
@@ -1940,7 +1964,7 @@ a.adm-tombol--hantu {
 }
 
 .adm-editor__muat {
-  padding: 1rem;
+  padding: 0.75rem 1rem;
   color: var(--samar);
 }
 
@@ -1948,7 +1972,7 @@ a.adm-tombol--hantu {
   min-height: 22rem;
   max-height: 40rem;
   overflow-y: auto;
-  padding: 1rem 1.25rem;
+  padding: 0.75rem 1rem;
   font-size: 0.9375rem;
   line-height: 1.7;
   outline: none;
@@ -2401,14 +2425,21 @@ li:first-child .adm-peringkat {
 /* ---------- Login: Panel Redaksi ---------- */
 
 /*
- * Pintu panel: bilah biru yang sama dengan bilah atas panel (lambang + nama panel, tautan kembali ke portal),
- * langit pucat dengan siluet kota Kendari di dasar (Tugu MTQ kiri, Jembatan Teluk Kendari kanan, pita bukit-laut
- * selebar layar; aset latar situs di public/image/latar/), dan kartu masuk di tengah.
+ * Pintu panel tanpa bilah atas: langit pucat dengan siluet kota Kendari di dasar (Tugu MTQ kiri, Jembatan Teluk
+ * Kendari kanan, pita bukit-laut selebar layar; aset latar situs di public/image/latar/), kartu masuk di tengah,
+ * lalu tautan kembali ke portal dan hak cipta di bawahnya.
+ *
+ * Pas satu layar tanpa gulir: jarak, ruang kartu, dan tinggi kendali mengikuti tinggi layar (dvh), lega di monitor
+ * dan rapat di laptop pendek atau HP. min-height (bukan height) menjaga form tetap terjangkau bila isinya memang
+ * lebih tinggi dari layar, misalnya HP mendatar atau saat spanduk galat tampil.
  */
 .adm-redaksi {
   --redaksi-langit-atas: #eef3f8;
   --redaksi-langit-bawah: #d2deea;
   --redaksi-siluet: rgb(26 85 144 / 0.45);
+  --redaksi-jarak: clamp(0.625rem, 2dvh, 1.125rem);
+  --redaksi-ruang: clamp(1rem, 3.6dvh, 2rem);
+  --redaksi-kendali: clamp(2.25rem, 6dvh, 2.75rem);
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -2420,62 +2451,13 @@ li:first-child .adm-peringkat {
   --redaksi-siluet: oklch(0.45 0.06 255 / 0.5);
 }
 
-.adm-redaksi__bilah {
-  position: relative;
-  z-index: 1;
-  background: var(--bilah);
-  color: var(--bilah-teks);
-  box-shadow: var(--bayang-bilah);
-}
-
-.adm-redaksi__bilah :focus-visible {
-  outline-color: #fff;
-}
-
-.adm-redaksi__bilah-dalam {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: var(--lebar-isi);
-  min-height: var(--tinggi-bilah);
-  margin-inline: auto;
-  padding-inline: 1rem;
-}
-
-.adm-redaksi__logo {
-  width: 8.75rem;
-  height: auto;
-}
-
-.adm-redaksi__kembali {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 2.375rem;
-  padding-inline: 0.75rem;
-  border-radius: var(--r-kendali);
-  color: var(--bilah-teks) !important;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 150ms ease-out;
-}
-
-.adm-redaksi__kembali:hover {
-  background: var(--bilah-tekan);
-}
-
-.adm-redaksi__kembali .lucide {
-  width: 1rem;
-  height: 1rem;
-}
-
 .adm-redaksi__panel {
   /* Tinggi siluet; posisi topeng dihitung darinya agar tugu (x 470 dari 640, viewBox setinggi 900) dan pilon
      kedua jembatan (250 dari tepi kanan) jatuh di tepi kiri dan kanan layar, tidak tertutup kartu. Pita
-     bukit-laut (kendari-laut.svg) direntang selebar layar sehingga tidak ada celah di tengah. */
-  --siluet-tinggi: 12rem;
+     bukit-laut (kendari-laut.svg) direntang selebar layar sehingga tidak ada celah di tengah.
+     Di HP kartu selebar layar dan rata atas, jadi siluet hanya mengisi sisa layar di bawah hak cipta (isi login
+     setinggi kira-kira 41rem) dan tidak menimpa teks; mulai 40rem kartu di tengah dengan siluet di belakangnya. */
+  --siluet-tinggi: clamp(0rem, 100dvh - 41rem, 12rem);
   --siluet-tepi: 2.5rem;
   position: relative;
   isolation: isolate;
@@ -2483,8 +2465,8 @@ li:first-child .adm-peringkat {
   flex: 1;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
-  padding: 1.5rem 1rem calc(var(--siluet-tinggi) * 0.55);
+  gap: var(--redaksi-jarak);
+  padding: clamp(0.75rem, 2.5dvh, 2.5rem) 0.75rem;
   background: linear-gradient(180deg, var(--redaksi-langit-atas), var(--redaksi-langit-bawah));
 }
 
@@ -2516,10 +2498,10 @@ li:first-child .adm-peringkat {
 
 .adm-redaksi__kartu {
   display: grid;
-  gap: 1.125rem;
+  gap: var(--redaksi-jarak);
   width: 100%;
-  max-width: 25rem;
-  padding: 1.5rem 1.25rem;
+  max-width: 27rem;
+  padding: var(--redaksi-ruang) 1rem;
   border: 1px solid var(--garis);
   border-radius: var(--r-panel);
   background: var(--permukaan);
@@ -2529,8 +2511,8 @@ li:first-child .adm-peringkat {
 .adm-redaksi__kepala {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  padding-bottom: 1.125rem;
+  gap: 0.75rem;
+  padding-bottom: var(--redaksi-jarak);
   border-bottom: 1px solid var(--garis);
 }
 
@@ -2548,38 +2530,66 @@ li:first-child .adm-peringkat {
 }
 
 .adm-redaksi__kepala p {
-  margin-top: 0.1875rem;
+  margin-top: 0.125rem;
   color: var(--redup);
   font-size: 0.8125rem;
 }
 
 .adm-redaksi__kartu .adm-masukan {
-  min-height: 2.75rem;
+  min-height: var(--redaksi-kendali);
   font-size: 1rem;
 }
 
 .adm-redaksi__kartu .adm-tombol {
-  min-height: 2.75rem;
+  min-height: var(--redaksi-kendali);
   font-size: 0.9375rem;
   font-weight: 700;
 }
 
+.adm-redaksi__kartu .adm-centang-baris {
+  justify-self: start;
+  min-height: 1.5rem;
+}
+
 .adm-redaksi__bantuan {
-  padding-top: 1rem;
+  padding-top: var(--redaksi-jarak);
   border-top: 1px solid var(--garis);
   color: var(--redup);
   font-size: 0.8125rem;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
+/* Di bawah kartu: tautan kembali ke portal, lalu hak cipta. */
 .adm-redaksi__kaki {
-  max-width: 25rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  max-width: 27rem;
   color: var(--redup);
   font-size: 0.75rem;
   text-align: center;
 }
 
-.adm-redaksi__kaki a {
+.adm-redaksi__kembali {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adm-redaksi__kembali:hover {
+  text-decoration: underline;
+}
+
+.adm-redaksi__kembali .lucide {
+  width: 1rem;
+  height: 1rem;
+}
+
+.adm-redaksi__hak a {
   color: inherit;
 }
 
@@ -2600,15 +2610,15 @@ li:first-child .adm-peringkat {
 }
 
 .adm-sandi .adm-masukan {
-  padding-inline-end: 3rem;
+  padding-inline-end: 2.5rem;
 }
 
 .adm-sandi button {
   position: absolute;
   top: 50%;
-  right: 0.25rem;
-  width: 2.125rem;
-  height: 2.125rem;
+  right: 0.1875rem;
+  width: calc(var(--tinggi-kendali) - 0.375rem);
+  height: calc(var(--tinggi-kendali) - 0.375rem);
   transform: translateY(-50%);
 }
 
@@ -2616,13 +2626,13 @@ li:first-child .adm-peringkat {
 .adm-pemberitahuan {
   display: flex;
   align-items: flex-start;
-  gap: 0.625rem;
-  padding: 0.75rem 0.875rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid color-mix(in oklab, var(--bahaya) 30%, transparent);
   border-radius: var(--r-kendali);
   background: var(--bahaya-basuh);
   color: var(--tinta);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -2633,23 +2643,15 @@ li:first-child .adm-peringkat {
 }
 
 @media (min-width: 40rem) {
-  .adm-redaksi__bilah-dalam {
+  .adm-redaksi__panel {
+    --siluet-tinggi: min(20rem, 42dvh);
+    --siluet-tepi: 3.5rem;
+    justify-content: center;
     padding-inline: 2rem;
   }
 
-  .adm-redaksi__logo {
-    width: 10rem;
-  }
-
-  .adm-redaksi__panel {
-    --siluet-tinggi: 20rem;
-    --siluet-tepi: 3.5rem;
-    justify-content: center;
-    padding: 2.5rem 2rem calc(var(--siluet-tinggi) * 0.35);
-  }
-
   .adm-redaksi__kartu {
-    padding: 2rem 2.25rem;
+    padding-inline: 1.75rem;
   }
 }
 
@@ -2657,7 +2659,20 @@ li:first-child .adm-peringkat {
   .adm-redaksi__panel {
     --siluet-tinggi: min(48vh, 27.5rem);
     --siluet-tepi: clamp(3rem, 5vw, 6rem);
-    padding-bottom: 3rem;
+  }
+}
+
+/* Layar sangat pendek (HP kecil, laptop dengan jendela rendah): hak cipta lalu keterangan kepala disembunyikan
+   lebih dulu agar form, bantuan, dan tautan kembali tetap muat satu layar. */
+@media (max-height: 34rem), (max-width: 39.9375rem) and (max-height: 39.5rem) {
+  .adm-redaksi__hak {
+    display: none;
+  }
+}
+
+@media (max-height: 32.5rem), (max-width: 39.9375rem) and (max-height: 37rem) {
+  .adm-redaksi__kepala p {
+    display: none;
   }
 }
 
@@ -2819,8 +2834,8 @@ li:first-child .adm-peringkat {
 .adm-info {
   display: flex;
   align-items: flex-start;
-  gap: 0.625rem;
-  padding: 0.75rem 0.875rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid color-mix(in oklab, var(--aksi) 30%, transparent);
   border-radius: var(--r-kendali);
   background: var(--basuh);
@@ -2879,6 +2894,7 @@ li:first-child .adm-peringkat {
 
 @media (max-width: 75rem) {
   .adm-kisi--utama,
+  .adm-kisi--dua,
   .adm-kisi--dasbor {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2980,13 +2996,12 @@ li:first-child .adm-peringkat {
   }
 
   .adm-isi {
-    padding: 1.5rem 1.25rem 2.5rem;
+    padding: 1.25rem 1.25rem 2rem;
   }
 }
 
 @media (max-width: 48rem) {
-  .adm-form--dua,
-  .adm-kisi--dua {
+  .adm-form--dua {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -3053,12 +3068,12 @@ li:first-child .adm-peringkat {
   }
 
   .adm-isi {
-    gap: 1.25rem;
-    padding: 1.25rem 1rem 2rem;
+    gap: 1rem;
+    padding: 1rem 1rem 2rem;
   }
 
   .adm-kepala {
-    padding-bottom: 1rem;
+    padding-bottom: 0.875rem;
   }
 
   .adm-kepala h1 {

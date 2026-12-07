@@ -26,6 +26,23 @@ final class SumberWordpress
         return self::normalisasi((string) ($tersimpan ?: config('services.wordpress.domain')));
     }
 
+    /**
+     * Alamat situs berita itu sebelum pindah ke alamat sekarang (config services.wordpress.alias, WORDPRESS_ALIAS
+     * di .env). Berita lama masih menulis alamat gambar dan berkasnya dengan alamat ini, sedangkan berkasnya kini
+     * hanya ada di domain(); App\Support\MediaWordpress mengenalinya sebagai milik situs lama.
+     *
+     * @return list<string>
+     */
+    public static function alias(): array
+    {
+        $nilai = config('services.wordpress.alias');
+
+        return array_values(array_unique(array_filter(array_map(
+            fn ($url) => self::normalisasi((string) $url),
+            is_array($nilai) ? $nilai : explode(',', (string) $nilai),
+        ))));
+    }
+
     /** Akar REST API WordPress, mis. https://berita.kendarikota.go.id/wp-json/wp/v2 */
     public static function api(?string $domain = null): string
     {

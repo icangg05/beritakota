@@ -4,6 +4,7 @@ import { Autoplay, Navigation, Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import pasangGambarBawaan from './gambar-bawaan';
+import './ikon';
 
 pasangGambarBawaan();
 

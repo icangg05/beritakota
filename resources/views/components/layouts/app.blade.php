@@ -1,20 +1,44 @@
+{{--
+  Layout situs publik. Meta SEO diatur lewat atribut:
+  - title: judul halaman; kosong (beranda) memakai "Nama Situs - tagline" (config/seo.php).
+  - description, canonical, type ("website" atau "article").
+  - robots: kosong berarti boleh diindeks; isi "noindex, follow" untuk halaman yang tidak perlu diindeks.
+  - image + imageAlt: gambar pratinjau tautan; kosong memakai gambar bawaan (App\Support\Gambar::BAGIKAN).
+  - publishedTime, modifiedTime, section, author: khusus halaman berita.
+  - prev, next: alamat halaman sebelum/sesudah pada daftar berhalaman.
+  - feed: RSS tambahan halaman ini, ['title' => ..., 'url' => ...] (RSS seluruh portal selalu dicantumkan).
+--}}
 @props([
     'title' => null,
     'description' => null,
     'image' => null,
+    'imageAlt' => null,
     'canonical' => null,
     'type' => 'website',
-    'robots' => 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    'robots' => null,
     'publishedTime' => null,
     'modifiedTime' => null,
+    'section' => null,
+    'author' => null,
+    'prev' => null,
+    'next' => null,
+    'feed' => null,
 ])
 
 @php
   $siteName = config('app.name');
-  $fullTitle = $title ? $title . ' - ' . $siteName : $siteName;
-  $metaDescription = str($description ?: config('app.description'))->squish()->limit(160)->toString();
+  $tagline = trim((string) config('seo.tagline'));
+  $fullTitle = match (true) {
+      filled($title) => $title . ' - ' . $siteName,
+      $tagline !== '' => $siteName . ' - ' . $tagline,
+      default => $siteName,
+  };
+  $shareTitle = $title ?: $fullTitle;
+  $robots = $robots ?: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+  $metaDescription = str($description ?: config('app.description'))->squish()->limit(160, '...', preserveWords: true)->toString();
   $canonicalUrl = $canonical ?: url()->current();
-  $imageUrl = $image ?: asset('image/kota-kendari.png');
+  $imageUrl = $image ?: \App\Support\Gambar::bagikan();
+  $imageAlt = $imageAlt ?: ($image ? $shareTitle : 'Ilustrasi Teluk Kendari: Tugu MTQ dan Jembatan Teluk Kendari saat matahari terbit');
 @endphp
 
 <!DOCTYPE html>
@@ -28,30 +52,63 @@
   <meta name="description" content="{{ $metaDescription }}">
   <meta name="robots" content="{{ $robots }}">
   <link rel="canonical" href="{{ $canonicalUrl }}">
+  @if ($prev)
+    <link rel="prev" href="{{ $prev }}">
+  @endif
+  @if ($next)
+    <link rel="next" href="{{ $next }}">
+  @endif
+  @if ($author)
+    <meta name="author" content="{{ $author }}">
+  @endif
+
+  {{-- Verifikasi kepemilikan situs di Google Search Console dan Bing Webmaster Tools (config/seo.php). --}}
+  @if ($kode = config('seo.verifikasi.google'))
+    <meta name="google-site-verification" content="{{ $kode }}">
+  @endif
+  @if ($kode = config('seo.verifikasi.bing'))
+    <meta name="msvalidate.01" content="{{ $kode }}">
+  @endif
 
   {{-- Open Graph & Twitter: preview saat link dibagikan ke WhatsApp/Facebook/X --}}
   <meta property="og:site_name" content="{{ $siteName }}">
   <meta property="og:locale" content="id_ID">
   <meta property="og:type" content="{{ $type }}">
-  <meta property="og:title" content="{{ $title ?: $siteName }}">
+  <meta property="og:title" content="{{ $shareTitle }}">
   <meta property="og:description" content="{{ $metaDescription }}">
   <meta property="og:url" content="{{ $canonicalUrl }}">
   <meta property="og:image" content="{{ $imageUrl }}">
+  @unless ($image)
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="{{ \App\Support\Gambar::BAGIKAN_LEBAR }}">
+    <meta property="og:image:height" content="{{ \App\Support\Gambar::BAGIKAN_TINGGI }}">
+  @endunless
+  <meta property="og:image:alt" content="{{ $imageAlt }}">
   @if ($publishedTime)
     <meta property="article:published_time" content="{{ $publishedTime }}">
   @endif
   @if ($modifiedTime)
     <meta property="article:modified_time" content="{{ $modifiedTime }}">
   @endif
+  @if ($section)
+    <meta property="article:section" content="{{ $section }}">
+  @endif
+  @if ($type === 'article' && ($facebook = config('seo.sosial.facebook')))
+    <meta property="article:publisher" content="{{ $facebook }}">
+  @endif
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ $title ?: $siteName }}">
+  <meta name="twitter:title" content="{{ $shareTitle }}">
   <meta name="twitter:description" content="{{ $metaDescription }}">
   <meta name="twitter:image" content="{{ $imageUrl }}">
+  <meta name="twitter:image:alt" content="{{ $imageAlt }}">
 
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('image/favicon-32.png') }}">
-  <link rel="apple-touch-icon" href="{{ asset('image/apple-touch-icon.png') }}">
+  <x-ikon-situs />
   <meta name="theme-color" content="#f4f5f7" id="theme-color">
-  <link rel="alternate" type="application/xml" title="Sitemap" href="{{ route('sitemap') }}">
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('sitemap') }}">
+  <link rel="alternate" type="application/rss+xml" title="{{ $siteName }}" href="{{ route('feed') }}">
+  @if ($feed)
+    <link rel="alternate" type="application/rss+xml" title="{{ $feed['title'] }}" href="{{ $feed['url'] }}">
+  @endif
 
   {{-- Tema dipasang sebelum halaman tampil (hindari kedipan). Bawaan selalu terang, tidak mengikuti
        pengaturan perangkat; mode gelap hanya aktif bila pengunjung memilihnya lewat tombol tema. --}}
@@ -171,8 +228,6 @@
   {{-- Wadah widget Google Translate (tersembunyi); pemilihnya ada di bilah atas (components/pilih-bahasa). --}}
   <div id="google_translate_element" hidden></div>
 
-  {{-- Font awesome --}}
-  <script src="{{ asset('js/all.min.js') }}" defer></script>
 </body>
 
 </html>

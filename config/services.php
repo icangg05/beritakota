@@ -34,6 +34,11 @@ return [
     */
     'wordpress' => [
         'domain' => env('WORDPRESS_DOMAIN', 'https://berita.kendarikota.go.id'),
+
+        // Alamat situs berita itu sebelum pindah ke alamat di atas, dipisah koma. Berita lama masih menulis alamat
+        // gambarnya dengan alamat ini (2019: kendarikota.go.id; 2020 sampai 2022: www.kendarikota.go.id/berita),
+        // padahal berkasnya kini hanya ada di alamat di atas (App\Support\MediaWordpress).
+        'alias' => env('WORDPRESS_ALIAS', 'https://www.kendarikota.go.id/berita,https://kendarikota.go.id'),
     ],
 
     'ses' => [

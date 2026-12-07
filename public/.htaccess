@@ -23,3 +23,36 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# ---------------------------------------------------------------------------------------------------------------
+# Kecepatan muat (ikut dinilai mesin pencari): cache peramban dan kompresi berkas statis.
+# Halaman HTML, sitemap, dan RSS dibuat Laravel dan tidak tersentuh aturan di bawah.
+# ---------------------------------------------------------------------------------------------------------------
+<IfModule mod_setenvif.c>
+    # Hasil build Vite: nama berkasnya berganti setiap isinya berubah (app-XXXXXXXX.js).
+    SetEnvIf Request_URI "/build/assets/" ASET_TETAP
+</IfModule>
+
+<IfModule mod_headers.c>
+    # JS dan CSS hasil build: setahun, tidak perlu ditanyakan ulang ke server.
+    <FilesMatch "\.(?:js|css)$">
+        Header set Cache-Control "public, max-age=31536000, immutable" env=ASET_TETAP
+    </FilesMatch>
+
+    # Font: setahun. Gambar dan ikon: seminggu, sehingga berkas bernama tetap yang diganti (logo, gambar bawaan)
+    # sampai ke pengunjung lama paling lambat seminggu kemudian.
+    <FilesMatch "\.(?:woff2?|ttf|otf)$">
+        Header set Cache-Control "public, max-age=31536000"
+    </FilesMatch>
+    <FilesMatch "\.(?:webp|avif|jpe?g|png|gif|svg|ico)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    <IfModule mod_filter.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript
+        AddOutputFilterByType DEFLATE application/json application/ld+json application/xml application/rss+xml
+        AddOutputFilterByType DEFLATE image/svg+xml font/ttf font/otf
+    </IfModule>
+</IfModule>

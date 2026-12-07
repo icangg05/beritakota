@@ -10,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -23,16 +24,24 @@ use Throwable;
  * (App\Livewire\Admin\Posts\Impor) dan perintah berita:impor-wordpress.
  *
  * Berita yang diambil ditandai source = 'wordpress' dengan source_id = ID pos WordPress, sehingga berita yang sama
- * tidak tersimpan dua kali. Kategori lama yang belum ada di portal otomatis ditambahkan. Gambar tidak diunduh:
- * sampul disimpan sebagai URL lengkap di situs lama dan gambar di isi berita tetap menaut ke situs lama. Isi tetap
- * dibersihkan ContentSanitizer seperti tulisan dari editor.
+ * tidak tersimpan dua kali. Kategori lama yang belum ada di portal otomatis ditambahkan. Isi dibersihkan
+ * ContentSanitizer seperti tulisan dari editor.
+ *
+ * Sampul, gambar di isi, dan dokumen yang ditautkan ikut diunduh ke portal ini dan gambarnya dikompres ke WebP
+ * (App\Support\MediaWordpress), sehingga berita tidak bergantung pada situs lama. Yang sudah tidak ada di situs lama
+ * dibuang; yang gagal diunduh tetap menaut ke situs lama dan beritanya ditandai (pending_media) untuk dicoba lagi.
  *
  * Jumlah dibagikan dan dibaca tidak ada di REST API, jadi dibaca dari halaman berita di situs lama (statistik()).
  */
 final class ImporWordpress
 {
-    /** Berita per permintaan ke situs lama; satu halaman = satu langkah proses di panel. */
-    public const PER_HALAMAN = 20;
+    /**
+     * Berita per permintaan ke situs lama; satu halaman = satu langkah proses di panel. Sengaja kecil: tiap berita
+     * membawa beberapa gambar yang diunduh dan dikompres (±3 detik per berita), dan gambar yang sudah hilang dijawab
+     * lambat oleh situs lama (±7 detik per berita), jadi satu langkah harus tetap selesai jauh di bawah batas waktu
+     * permintaan.
+     */
+    public const PER_HALAMAN = 3;
 
     /** Rentang tanggal terpanjang (1 bulan), agar satu kali ambil tetap ringan bagi kedua server. */
     public const MAKS_HARI = 31;
@@ -68,12 +77,13 @@ final class ImporWordpress
     /** @var array<string, int>|null slug kategori lokal => id */
     private ?array $kategori = null;
 
-    public function __construct(private ContentSanitizer $sanitizer) {}
+    public function __construct(private ContentSanitizer $sanitizer, private MediaWordpress $media) {}
 
     /** Pakai alamat situs lama tertentu (bawaan: yang diatur di Pengaturan). */
     public function pakaiDomain(string $domain): self
     {
         $this->domain = SumberWordpress::normalisasi($domain);
+        $this->media->pakaiDomain($this->domain);
 
         return $this;
     }
@@ -326,6 +336,10 @@ final class ImporWordpress
      * lewati_sampah (lewati pos tanpa kategori dan tanpa sampul, pola pos sampah yang disusupkan ke situs lama).
      * Kategori lama yang belum ada di portal ditambahkan; namanya dikembalikan di kategori_baru.
      *
+     * Sampul, gambar di isi, dan dokumen yang ditautkan diunduh ke portal ini (MediaWordpress::lokalkan); `media`
+     * berisi jumlah yang tersimpan di portal (lokal), yang sudah tidak ada di situs lama (hilang), dan yang gagal
+     * diunduh sehingga masih menaut ke situs lama (gagal). Gambar yang sudah pernah diunduh tidak diunduh lagi.
+     *
      * $statistik (dari statistik()) mengisi jumlah dibaca dan dibagikan berita baru, sehingga tidak mulai dari nol.
      * Saat diperbarui, yang dipakai angka terbesar antara portal dan situs lama: hitungan di portal sejak diambil
      * tidak hilang. Tanpa $statistik, angkanya tidak diubah (berita baru: 0).
@@ -333,7 +347,7 @@ final class ImporWordpress
      * @param  array<string, mixed>  $wp
      * @param  array{perbarui?: bool, lewati_sampah?: bool}  $opsi
      * @param  array{views: int, shares: int}|null  $statistik
-     * @return array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string, statistik: array{views: int, shares: int}|null, kategori_baru: list<string>}
+     * @return array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string, statistik: array{views: int, shares: int}|null, media: array{lokal: int, hilang: int, gagal: int}|null, kategori_baru: list<string>}
      */
     public function simpan(array $wp, User $penulis, array $opsi = [], ?array $statistik = null): array
     {
@@ -341,13 +355,14 @@ final class ImporWordpress
         $judul = $this->teks((string) data_get($wp, 'title.rendered', ''));
         $tautan = $this->url($wp['link'] ?? null);
 
-        $hasil = fn (string $status, ?string $alasan = null, ?Post $post = null, array $kategoriBaru = []) => [
+        $hasil = fn (string $status, ?string $alasan = null, ?Post $post = null, array $kategoriBaru = [], ?array $media = null) => [
             'status' => $status,
             'judul' => $judul !== '' ? $judul : '(tanpa judul, ID '.$id.')',
             'alasan' => $alasan,
             'post_id' => $post?->id,
             'tautan' => $tautan,
             'statistik' => $status === self::DILEWATI ? null : $statistik,
+            'media' => $media,
             'kategori_baru' => $kategoriBaru,
         ];
 
@@ -383,13 +398,21 @@ final class ImporWordpress
             return $hasil(self::DILEWATI, "Alamat /{$post->slug} sudah dipakai berita lain di portal ini.");
         }
 
+        // Diunduh paling akhir, setelah semua alasan melewati berita ini diperiksa.
+        $media = $this->media->pakaiDomain($this->domain())->lokalkan($this->sampul($wp), $isi, $id);
+
+        if (strlen($media['isi']) > self::MAKS_ISI) {
+            return $hasil(self::DILEWATI, 'Isi berita terlalu panjang untuk disimpan.');
+        }
+
         $kategoriBaru = [];
         $idKategori = $this->idKategori($this->kategoriWp($wp), $kategoriBaru);
 
         $post->fill([
             'title' => Str::limit($judul, 250, ''),
-            'content' => $isi,
-            'image' => $this->sampul($wp),
+            'content' => $media['isi'],
+            'image' => $media['sampul'],
+            'pending_media' => $media['gagal'],
             'source_url' => $tautan,
             'created_at' => $this->tanggal($wp, 'date'),
         ])->forceFill(['updated_at' => $this->tanggal($wp, 'modified')]);
@@ -410,7 +433,7 @@ final class ImporWordpress
             return $hasil(self::DILEWATI, 'Sudah tersimpan oleh proses pengambilan lain.');
         }
 
-        return $hasil($baru ? self::BARU : self::DIPERBARUI, null, $post, $kategoriBaru);
+        return $hasil($baru ? self::BARU : self::DIPERBARUI, null, $post, $kategoriBaru, Arr::only($media, ['lokal', 'hilang', 'gagal']));
     }
 
     /** Parameter rentang tanggal terbit; after dan before WordPress tidak inklusif. */
@@ -564,18 +587,25 @@ final class ImporWordpress
             ->all();
     }
 
-    /** URL sampul ukuran "large" (lebar ±1024px) di situs lama, atau ukuran asli bila tidak ada. */
-    private function sampul(array $wp): ?string
+    /**
+     * Alamat sampul di situs lama, terbaik dulu: ukuran asli, lalu "large" (lebar ±1024px) sebagai cadangan bila
+     * ukuran aslinya terlalu besar untuk diunduh. Kosong bila berita tanpa sampul.
+     *
+     * @return list<string>
+     */
+    private function sampul(array $wp): array
     {
         $media = data_get($wp, '_embedded.wp:featuredmedia.0');
 
         // Media yang tidak bisa dibaca publik muncul sebagai objek galat ({code, message}).
         if (! is_array($media) || isset($media['code'])) {
-            return null;
+            return [];
         }
 
-        return $this->url(data_get($media, 'media_details.sizes.large.source_url'))
-            ?? $this->url($media['source_url'] ?? null);
+        return array_values(array_unique(array_filter([
+            $this->url($media['source_url'] ?? null),
+            $this->url(data_get($media, 'media_details.sizes.large.source_url')),
+        ])));
     }
 
     private function isi(string $html): ?string

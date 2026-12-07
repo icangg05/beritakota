@@ -1,15 +1,6 @@
-{{-- Pintu Panel Redaksi: bilah biru yang sama dengan bilah atas panel, langit dengan siluet kota Kendari, kartu
-     masuk di tengah. Gaya di resources/css/admin.css (bagian Login). --}}
+{{-- Pintu Panel Redaksi: langit dengan siluet kota Kendari, kartu masuk di tengah, lalu tautan kembali ke portal dan
+     hak cipta di bawahnya. Tanpa bilah atas dan pas satu layar. Gaya di resources/css/admin.css (bagian Login). --}}
 <div class="adm-redaksi">
-  <header class="adm-redaksi__bilah">
-    <div class="adm-redaksi__bilah-dalam">
-      <a href="{{ route('home') }}" aria-label="kendarikota.go.id, ke beranda Portal Berita">
-        <img src="{{ asset('image/logo.svg') }}" alt="kendarikota.go.id" width="476" height="86" class="adm-redaksi__logo">
-      </a>
-      <a href="{{ route('home') }}" class="adm-redaksi__kembali"><x-ikon name="arrow-left" /> Kembali ke portal</a>
-    </div>
-  </header>
-
   <main class="adm-redaksi__panel">
     <form class="adm-redaksi__kartu" wire:submit="login" novalidate>
       <div class="adm-redaksi__kepala">
@@ -78,7 +69,10 @@
         mengatur ulang akun Anda.</p>
     </form>
 
-    <p class="adm-redaksi__kaki">&#169; 2021–{{ now()->year }} <a href="https://diskominfo.kendarikota.go.id" target="_blank"
-        rel="noopener">Dinas Komunikasi dan Informatika Kota Kendari</a></p>
+    <div class="adm-redaksi__kaki">
+      <a href="{{ route('home') }}" class="adm-redaksi__kembali"><x-ikon name="arrow-left" /> Kembali ke portal</a>
+      <p class="adm-redaksi__hak">&#169; 2021–{{ now()->year }} <a href="https://diskominfo.kendarikota.go.id"
+          target="_blank" rel="noopener">Dinas Komunikasi dan Informatika Kota Kendari</a></p>
+    </div>
   </main>
 </div>

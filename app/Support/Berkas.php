@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
  * - path URL berawalan "/": "/storage/images/sampul.webp" (disk public) atau "/image/logo.png" (folder public/)
  * - URL penuh situs ini (host APP_URL atau host permintaan): "https://portal.go.id/storage/images/sampul.webp"
  *
- * URL ke situs lain (mis. gambar berita hasil impor yang tetap di situs lama) bukan berkas di server ini:
+ * URL ke situs lain (mis. gambar berita hasil impor yang belum berhasil disalin dari situs lama) bukan berkas di server ini:
  * jarakJauh() true, path() null, ada() false. Keberadaannya tidak bisa dicek tanpa permintaan HTTP.
  */
 final class Berkas

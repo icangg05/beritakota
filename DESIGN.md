@@ -188,8 +188,9 @@ spacing:
   lebar-kotak: "1240px"
   tinggi-bilah: "3.5rem"
   lebar-isi: "82rem"
-  celah-halaman: "1.5rem"
-  isi-panel: "1.25rem"
+  celah-halaman: "1.25rem"
+  isi-panel: "1rem 1.25rem"
+  tinggi-kendali: "2.25rem"
   lebar-samping: "21rem"
   lebar-angka: "22rem"
   lebar-form: "46rem"
@@ -335,7 +336,7 @@ components:
     backgroundColor: "{colors.abu-0}"
     textColor: "{colors.abu-10}"
     rounded: "{rounded.panel}"
-    padding: "1.25rem"
+    padding: "1rem 1.25rem"
   kepala-tabel:
     backgroundColor: "{colors.abu-2}"
     textColor: "{colors.abu-8}"
@@ -373,7 +374,7 @@ components:
   kartu-login:
     backgroundColor: "{colors.abu-0}"
     rounded: "{rounded.panel}"
-    width: "25rem"
+    width: "27rem"
 ---
 
 # Design System: Portal Berita Kota Kendari
@@ -396,14 +397,14 @@ Yang ditolak (dikonfirmasi lewat kontrak arah dan pengguna): di admin, dasbor te
 - Mode terang bawaan di kedua permukaan; mode gelap hanya lewat pengalih, tidak mengikuti preferensi OS.
 - Exo 2 untuk semua teks, di-host sendiri di `public/fonts/exo-2`; penekanan lewat bobot dan ukuran.
 - Publik bersudut kecil 2–7px (pil hanya untuk tombol bagikan, avatar, judul sidebar); admin 4px kendali, 6px panel, tanpa pil.
-- Ikon Lucide di panel; Font Awesome (dirender SVG oleh `all.min.js`) di publik; tanpa emoji.
+- Ikon Lucide di panel; Font Awesome (dirender SVG oleh `resources/js/ikon.js`, hanya ikon yang didaftarkan di sana) di publik; tanpa emoji.
 
 ## Colors
 
 Publik: kertas putih, tinta hampir hitam, navy kota sebagai bingkai dan pita, biru aksi untuk yang bisa ditekan. Admin: kertas peta abu-biru, tinta biru-hitam, navy kota di bilah atas, biru aksi untuk aksi, delapan zona RTRW untuk kategori.
 
 ### Primary
-- **Navy Web Kota** (`kota`): biru web kendarikota.go.id (pin pengguna, 6 Des 2026: "samakan warna biru seperti biru web kota"). Hanya bidang luas: bilah atas Panel Redaksi dan bilah login (di `admin.css` bernama `--bilah`), laci menu admin di HP, kepala lengket publik beserta kotak cari yang menutupinya, kaki publik, bilah judul blok, ticker Berita Terkini, pil judul sidebar, kepala dan kaki `layouts/darurat`. Sama di kedua tema publik.
+- **Navy Web Kota** (`kota`): biru web kendarikota.go.id (pin pengguna, 6 Des 2026: "samakan warna biru seperti biru web kota"). Hanya bidang luas: bilah atas Panel Redaksi (di `admin.css` bernama `--bilah`), laci menu admin di HP, kepala lengket publik beserta kotak cari yang menutupinya, kaki publik, bilah judul blok, ticker Berita Terkini, pil judul sidebar, kepala dan kaki `layouts/darurat`. Sama di kedua tema publik.
 - **Navy Tekan** (`kota-tekan`): tab aktif dan hover di bilah admin, kategori aktif di kepala publik (selalu dengan garis bawah putih 3px di dalam).
 - **Biru Aksi** (`aksi`): publik: lencana kategori, tombol Cari, tombol geser carousel, halaman aktif paginasi, avatar inisial penulis, tombol salin tautan, pilihan bahasa aktif, titik Swiper aktif, hover setiap judul berita, cincin fokus dan caret, bilah progres terjemahan. Admin: tombol utama, tautan (`--tautan`), cincin fokus (`--fokus`), caret, `accent-color`, halaman aktif paginasi. Hover dan tekan turun ke **Biru Aksi Tekan** (`aksi-hover`).
 - **Biru Aksi Terang** (`aksi-terang`): pengganti `aksi` untuk teks dan fokus di mode gelap publik; nilai yang sama dipakai `--tautan` admin gelap.
@@ -464,7 +465,7 @@ Publik lewat kelas `.dark` dan token `dark-*` (`dark-primary` kotak isi, `dark-s
 - **Judul kartu** (700, 0.9375rem, 1.3): kepala panel; subjudul 0.8125rem regular redup.
 - **Merek panel** (700, 0.9375rem): "Panel Redaksi" di bilah, dengan "kendarikota.go.id" 0.75rem 500 putih 80% di bawahnya.
 - **Tab** (600, 0.875rem): menu tab bilah atas; laci HP 0.9375rem, aktif 700.
-- **Isi** (400, 0.875rem, 1.45): dasar panel. Sel tabel 0.8125rem tabular. Judul berita di form 1.0625rem 600.
+- **Isi** (400, 0.875rem, 1.45): dasar panel. Sel tabel 0.8125rem tabular. Judul berita di form 1rem 600.
 - **Label** (650, 0.8125rem): label isian. **Kepala tabel** (650, 0.75rem), kalimat biasa.
 - **Bantuan** (400, 0.78125rem, 1.45): teks bantuan di bawah isian.
 - **Ruas pita** (700, 0.75rem, tabular): persen di ruas pita sebaran; disembunyikan bila ruas lebih sempit dari 2.75rem.
@@ -488,13 +489,13 @@ Di bawah lg, kepala hanya logo, tema, cari; navigasi pindah ke bilah bawah tetap
 
 **Arah kanan-ke-kiri.** Memilih AR memasang `dir="rtl"` pada `<html>` (segera dari kuki di `<head>`, dan lewat `Alpine.store('terjemah')` saat dipilih). Tata letak flex dan kisi ikut membalik dengan sendirinya: logo ke kanan, menu ke kiri, sidebar ke kiri, kartu baris menaruh gambar di kanan. Ticker memakai properti logis (`me-*`, `border-s-*`) sehingga segitiga kuning tetap di depan judul, dan berjalan ke kanan lewat keyframe `ticker-rtl` (`translateX(0)` ke `translateX(50%)`) agar awal kalimat masuk lebih dulu. Komponen baru wajib memakai properti logis (`ms/me/ps/pe/start/end`), bukan `ml/mr/pl/pr`, untuk apa pun yang berarah.
 
-**Admin.** Satu kolom: bilah atas navy lengket selebar layar, isinya dibatasi `lebar-isi` 82rem dengan padding 2rem; lalu isi 82rem dengan padding 1.75rem 2rem 3rem dan jarak antarblok 1.5rem. Setiap halaman dibuka kepala halaman bergaris bawah (lihat Components). Panel: kepala 0.875rem × 1.25rem, isi 1.25rem, kaki 0.75rem × 1.25rem.
+**Admin.** Satu kolom: bilah atas navy lengket selebar layar, isinya dibatasi `lebar-isi` 82rem dengan padding 2rem; lalu isi 82rem dengan padding 1.5rem 2rem 2.5rem dan jarak antarblok 1.25rem. Setiap halaman dibuka kepala halaman bergaris bawah (lihat Components). Panel: kepala 0.625rem × 1.25rem, isi 1rem × 1.25rem, kaki 0.5rem × 1.25rem. Form dibuat rapat (permintaan pengguna, 8 Des 2026): jarak antarisian 0.875rem (kolom 1rem), label ke kendali 0.3125rem, dan satu tinggi kendali `--tinggi-kendali` 2.25rem untuk isian, pilihan, tombol, tombol ikon, dan baris centang supaya sejajar saat berdampingan; di layar sentuh (`pointer: coarse`) 2.5rem.
 
-Dasbor: panel Sebaran kategori selebar isi sebagai gerak khas, lalu kisi `1fr` + 22rem: kiri Berita terbaru dan Paling banyak dibaca, kanan Angka portal. Form tulis/sunting berita: kisi `1fr` + 21rem; mulai 75rem panel isi direntang setinggi kolom samping dan editor mengisi sisanya; kolom samping menempel di `tinggi-bilah` + 1.5rem; bilah simpan menempel di dasar layar selebar form. Form satu kolom (pengguna, profil, pengaturan) dibatasi 46rem.
+Dasbor: panel Sebaran kategori selebar isi sebagai gerak khas, lalu kisi `1fr` + 22rem: kiri Berita terbaru dan Paling banyak dibaca, kanan Angka portal. Form tulis/sunting berita: kisi `1fr` + 21rem; mulai 75rem panel isi direntang setinggi kolom samping dan editor mengisi sisanya; kolom samping menempel di `tinggi-bilah` + 1.25rem; bilah simpan menempel di dasar layar selebar form. Form satu kolom (pengguna, ambil dari sistem lama) dibatasi 46rem. Profil dan Pengaturan memakai kisi dua kolom sama lebar (`adm-kisi--dua`): Informasi akun kiri dan Ganti kata sandi kanan (sama tinggi, kaki sejajar); Unggahan gambar dan berkas kiri, Sistem lama (WordPress) kanan.
 
-Responsif admin: di bawah 75rem kisi utama dan dasbor runtuh jadi satu kolom (kolom kanan dasbor menjadi kisi auto-fit 20rem); di bawah 64rem tab dan menu akun pindah ke laci navy yang turun dari bilah (tab berikon Lucide, aktif putih 14%) dan isi berpadding 1.5rem 1.25rem; di bawah 48rem form dua kolom runtuh; di bawah 40rem tabel menjadi tumpukan baris berlabel kolom, legenda zona satu kolom, bilah simpan selebar layar tanpa status, tombol "Tulis berita" hanya ikon, modal naik dari bawah.
+Responsif admin: di bawah 75rem kisi utama, kisi dua kolom, dan dasbor runtuh jadi satu kolom (kolom kanan dasbor menjadi kisi auto-fit 20rem); di bawah 64rem tab dan menu akun pindah ke laci navy yang turun dari bilah (tab berikon Lucide, aktif putih 14%) dan isi berpadding 1.25rem; di bawah 48rem form dua kolom runtuh; di bawah 40rem tabel menjadi tumpukan baris berlabel kolom, legenda zona satu kolom, bilah simpan selebar layar tanpa status, tombol "Tulis berita" hanya ikon, modal naik dari bawah.
 
-**Login Panel Redaksi.** Bilah navy yang sama setinggi 3.5rem (logo kendarikota.go.id putih kiri, "Kembali ke portal" kanan), lalu langit bergradien `langit-atas` ke `langit-bawah` dengan siluet kota di dasar: Tugu MTQ di tepi kiri, pilon kedua Jembatan Teluk Kendari di tepi kanan, pita bukit-laut selebar layar. Posisi topeng dihitung dari `--siluet-tinggi` (12rem HP, 20rem mulai 40rem, `min(48vh, 27.5rem)` mulai 64rem) dan `--siluet-tepi` agar tugu dan pilon tidak tertutup kartu. Kartu 25rem di tengah, hak cipta di bawahnya.
+**Login Panel Redaksi.** Tanpa bilah atas dan pas satu layar (permintaan pengguna, 8 Des 2026): langit bergradien `langit-atas` ke `langit-bawah` setinggi `100dvh` dengan siluet kota di dasar: Tugu MTQ di tepi kiri, pilon kedua Jembatan Teluk Kendari di tepi kanan, pita bukit-laut selebar layar. Kartu 27rem di tengah, lalu tautan "Kembali ke portal" dan hak cipta di bawahnya. Jarak antarbaris, ruang kartu, dan tinggi kendali mengikuti tinggi layar (`--redaksi-jarak`, `--redaksi-ruang`, `--redaksi-kendali`, semuanya `clamp()` berbasis `dvh`) sehingga muat tanpa gulir dari monitor sampai laptop pendek; di layar sangat pendek hak cipta lalu keterangan kepala disembunyikan lebih dulu. Posisi topeng dihitung dari `--siluet-tinggi` (20rem atau 42dvh mulai 40rem, `min(48vh, 27.5rem)` mulai 64rem) dan `--siluet-tepi` agar tugu dan pilon tidak tertutup kartu. Di HP kartu rata atas dan siluet hanya mengisi sisa layar di bawah hak cipta (`clamp(0rem, 100dvh - 41rem, 12rem)`) supaya tidak menimpa teks.
 
 ## Elevation & Depth
 
@@ -532,10 +533,10 @@ Responsif admin: di bawah 75rem kisi utama dan dasbor runtuh jadi satu kolom (ko
 - **Publik, utama:** latar `aksi`, teks putih 700 0.875rem, radius 5px, padding horizontal 20px, ikon kaca pembesar di depan "Cari". Hover `aksi-hover` dalam 300ms.
 - **Publik, geser carousel:** kotak `aksi` 30px tinggi, radius 5px, padding 0 14px, ikon panah 13px.
 - **Publik, bagikan:** lingkaran 32px warna merek platform, hover lebih gelap 500ms; salin tautan berlatar `aksi`.
-- **Admin, utama:** latar `aksi`, teks putih 600 0.875rem, tinggi 2.375rem, padding 0 1rem, radius 4px, ikon Lucide 1rem di depan label; hover `aksi-hover` 150ms ease-out; ditekan turun 1px; nonaktif 55%. Kecil 2rem 0.8125rem; login 2.75rem 700 0.9375rem selebar kartu.
+- **Admin, utama:** latar `aksi`, teks putih 600 0.875rem, tinggi 2.25rem (`--tinggi-kendali`), padding 0 0.875rem, radius 4px, ikon Lucide 1rem di depan label; hover `aksi-hover` 150ms ease-out; ditekan turun 1px; nonaktif 55%. Kecil 1.875rem 0.8125rem; login 2.25rem sampai 2.75rem mengikuti tinggi layar, 700 0.9375rem selebar kartu.
 - **Admin, sekunder:** putih bertepi `abu-4`, hover tepi `abu-6` dan latar `abu-1`. **Hantu:** transparan, hover `abu-2`. **Bahaya:** latar `bahaya`, hanya di modal konfirmasi hapus.
 - **Admin, tombol bilah:** "Tulis berita" di bilah navy: putih bertinta `kota`, 2.25rem, radius 4px, satu-satunya tombol padat di bilah; hover `abu-2`. Di bawah 40rem hanya ikon.
-- **Admin, tombol ikon:** 2.375rem persegi transparan; di bilah putih 80%, hover `kota-tekan`.
+- **Admin, tombol ikon:** 2.25rem persegi transparan; di bilah putih 80%, hover `kota-tekan`.
 - **Fokus (keduanya):** outline 2px `aksi` dengan offset 2px; di atas navy putih; gelap publik `aksi-terang`, gelap admin `gelap-fokus`.
 
 ### Chips
@@ -552,7 +553,7 @@ Responsif admin: di bawah 75rem kisi utama dan dasbor runtuh jadi satu kolom (ko
 
 ### Inputs / Fields
 - **Publik:** putih, tepi 1px `garis-publik`, radius 5px, padding 10px 12px, 0.875rem; fokus menggeser tepi ke `aksi`. Kotak cari kepala tanpa tepi, transparan di atas navy, caret putih.
-- **Admin:** putih, tepi 1px `abu-6`, radius 4px, tinggi 2.5rem, padding 0.5rem 0.75rem; hover tepi `abu-7`; fokus tepi `fokus` dengan halo 3px fokus 22%; nonaktif `abu-2` bertepi putus; galat tepi `bahaya` dan pesan 600 0.8125rem berikon. Isian slug menyatukan awalan domain berlatar `abu-2` dan isian dalam satu kotak. Bilah cari tabel 2.25rem dengan ikon di kiri. Isian login 2.75rem 1rem.
+- **Admin:** putih, tepi 1px `abu-6`, radius 4px, tinggi 2.25rem (`--tinggi-kendali`, sama dengan tombol), padding 0.375rem 0.625rem; hover tepi `abu-7`; fokus tepi `fokus` dengan halo 3px fokus 22%; nonaktif `abu-2` bertepi putus; galat tepi `bahaya` dan pesan 600 0.8125rem berikon. Isian slug menyatukan awalan domain berlatar `abu-2` dan isian dalam satu kotak. Bilah cari tabel setinggi kendali dengan ikon di kiri. Isian login 2.25rem sampai 2.75rem mengikuti tinggi layar, 1rem.
 
 ### Navigation
 - **Kepala publik:** bilah navy `kota` 55px. Menu kategori 700 putih 90%, item setinggi kepala dengan padding 12–20px; hover putih 10% 300ms; kategori aktif berlatar `kota-tekan` bergaris bawah putih 3px plus `aria-current`.
@@ -589,7 +590,7 @@ Kotak tinta `abu-10` bertulisan `abu-0` 550 0.875rem, radius 6px, kanan atas di 
 Ikon Lucide dalam kotak 3rem bergaris putus `abu-5` berlatar `abu-1`, seperti petak yang belum dipetakan; judul 650 0.9375rem, keterangan redup, aksi opsional. Membedakan "belum ada data" dan "tidak ditemukan".
 
 ### Login (Panel Redaksi)
-Kartu putih 25rem radius 6px bertepi garis dan bayang kartu login, padding 2rem 2.25rem (HP 1.5rem 1.25rem). Kepala berpembatas: lambang Kota Kendari 2.5rem, "Masuk Panel Redaksi" 700 1.25rem, keterangan redup. Lalu spanduk kunci (galat akun dan hitung mundur penguncian, latar `bahaya-basuh`), isian Nama pengguna (username, bukan email), Kata sandi bermata, "Ingat saya di perangkat ini", reCAPTCHA (diperkecil di layar di bawah 22rem), tombol Masuk selebar kartu, dan bantuan di bawah garis.
+Kartu putih 27rem radius 6px bertepi garis dan bayang kartu login, padding tegak 1rem sampai 2rem mengikuti tinggi layar, mendatar 1.75rem (HP 1rem). Kepala berpembatas: lambang Kota Kendari 2.5rem, "Masuk Panel Redaksi" 700 1.25rem, keterangan redup. Lalu spanduk kunci (galat akun dan hitung mundur penguncian, latar `bahaya-basuh`), isian Nama pengguna (username, bukan email), Kata sandi bermata, "Ingat saya di perangkat ini", reCAPTCHA (diperkecil di layar di bawah 22rem), tombol Masuk selebar kartu, dan bantuan di bawah garis. Di bawah kartu: tautan "Kembali ke portal" berpanah 600 0.8125rem warna tautan, lalu hak cipta 0.75rem redup.
 
 ### Pemilih Bahasa (publik)
 Komponen `x-pilih-bahasa` di bar tanggal: grup tiga tombol ID, EN, AR dalam wadah putih bertepi `garis-publik` radius 3px dengan celah 1px. Tombol 22px, min 1.75rem, 700 11px, radius 2px; aktif `aksi` putih dengan `aria-pressed`; lainnya `teks-2` dengan hover `aksi`. `translate="no"` dan `notranslate` agar label tidak ikut diterjemahkan; setiap tombol memberi `lang` dan nama lengkap bahasanya. Selama skrip memuat tombol nonaktif 60% dengan kursor tunggu; gagal muat diumumkan lewat status pembaca layar.
@@ -630,7 +631,7 @@ Komponen `x-galat`: kode 88px (lg 120px) 800 `aksi` tabular, judul 24/30px 700, 
 - **Do** potong semua foto berita publik 12:7 dan beri latar `garis-publik` selama memuat.
 - **Do** pakai properti logis (`ms/me/ps/pe/start/end`) untuk komponen publik yang berarah, agar tata letak benar di `dir="rtl"`; beri `translate="no"` pada label yang tidak boleh diterjemahkan (pemilih bahasa, tanggal, jam).
 - **Do** sebut nama data di modal konfirmasi hapus, dan tampilkan toast setelah simpan berhasil.
-- **Do** pakai ikon Lucide dari `resources/icons/lucide.php` lewat komponen `ikon` di panel admin; di publik Font Awesome yang sudah dimuat.
+- **Do** pakai ikon Lucide dari `resources/icons/lucide.php` lewat komponen `ikon` di panel admin; di publik Font Awesome yang terdaftar di `resources/js/ikon.js` (ikon baru didaftarkan di sana dulu).
 - **Do** hormati `prefers-reduced-motion`: animasi dan transisi admin dipendekkan ke 1ms; di publik ticker berhenti, carousel tidak autoplay, bilah progres terjemahan diam.
 
 ### Don't:

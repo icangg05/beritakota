@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Str;
 
 class Category extends Model
 {
@@ -23,6 +24,20 @@ class Category extends Model
     public function url(): string
     {
         return route('categories.show', $this);
+    }
+
+    /** Judul halaman dan RSS kategori: "Berita {nama}", tanpa mengulang kata bila namanya sudah diawali "Berita". */
+    public function judul(): string
+    {
+        return Str::startsWith(Str::lower(trim($this->name)), 'berita') ? trim($this->name) : 'Berita '.$this->name;
+    }
+
+    /** Kalimat ringkas untuk meta description, data terstruktur, dan RSS. */
+    public function deskripsi(): string
+    {
+        return Str::lower(trim($this->name)) === 'berita'
+            ? 'Kumpulan berita terbaru dari Kota Kendari.'
+            : 'Kumpulan berita '.$this->name.' terbaru dari Kota Kendari.';
     }
 
     /**

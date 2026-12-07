@@ -34,6 +34,14 @@ class ImporWordpressTest extends TestCase
      */
     private array $detail = [];
 
+    /**
+     * Berkas di /wp-content/uploads situs lama per path: 'hilang' (HTTP 404), 'gagal' (HTTP 500), atau isi berkasnya.
+     * Path lain: gambar JPEG.
+     *
+     * @var array<string, string>
+     */
+    private array $berkas = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -43,12 +51,21 @@ class ImporWordpressTest extends TestCase
         Http::preventStrayRequests();
         Storage::fake('public');
 
-        // Halaman berita situs lama (untuk jumlah dibagikan dan dibaca). REST API diteruskan ke fake berikutnya.
+        // Halaman berita situs lama (untuk jumlah dibagikan dan dibaca) dan berkas unggahannya. REST API diteruskan
+        // ke fake berikutnya.
         Http::fake([self::SITUS.'/*' => function (Request $request) {
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
 
             if (str_starts_with($path, '/wp-json/')) {
                 return null;
+            }
+
+            if (str_starts_with($path, '/wp-content/uploads/')) {
+                return match ($isi = $this->berkas[$path] ?? self::jpeg()) {
+                    'hilang' => Http::response('Tidak ditemukan', 404),
+                    'gagal' => Http::response('Galat', 500),
+                    default => Http::response($isi),
+                };
             }
 
             $angka = array_key_exists($path, $this->detail) ? $this->detail[$path] : ['0', '0'];
@@ -68,7 +85,7 @@ class ImporWordpressTest extends TestCase
         $this->get('/admin/posts')->assertDontSee('Ambil dari sistem lama');
     }
 
-    public function test_imports_every_post_in_range_page_by_page_and_keeps_images_remote(): void
+    public function test_imports_every_post_in_range_page_by_page_and_copies_images_to_the_portal(): void
     {
         $admin = User::factory()->admin()->create();
         $berita = Category::factory()->create(['name' => 'Berita', 'slug' => 'berita']);
@@ -111,17 +128,153 @@ class ImporWordpressTest extends TestCase
         $this->assertSame('2026-11-03 12:11:37', $post->created_at->format('Y-m-d H:i:s'));
         $this->assertEquals([$berita->id], $post->categories()->pluck('categories.id')->all());
 
-        // Gambar tetap di situs lama: sampul berupa URL, isi menaut ke situs lama, tidak ada berkas tersimpan.
-        $sampul = self::SITUS.'/wp-content/uploads/2026/11/sampul-1-1024x683.jpg';
+        // Sampul (ukuran asli, bukan varian "large") dan gambar di isi disalin ke portal ini sebagai WebP.
+        $sampul = self::lokal('/wp-content/uploads/2026/11/sampul-1.jpg', '-s1.webp');
+        $gambarIsi = self::lokal('/wp-content/uploads/2026/11/isi-1.jpg', '.webp');
         $this->assertSame($sampul, $post->image);
-        $this->assertSame($sampul, $post->thumbUrl(480));
-        $this->assertSame($sampul, $post->imageUrl());
-        $this->assertStringContainsString('src="'.self::SITUS.'/wp-content/uploads/2026/11/isi-1.jpg"', $post->content);
+        $this->assertSame('image/webp', getimagesizefromstring(Storage::disk('public')->get($sampul))['mime']);
+        Storage::disk('public')->assertExists($gambarIsi);
+        $this->assertStringContainsString('src="/storage/'.$gambarIsi.'"', $post->content);
+        $this->assertStringNotContainsString('berita.kendarikota.go.id', $post->content);
         $this->assertStringNotContainsString('<script', $post->content);
-        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertSame(0, $post->pending_media);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'sampul-1-1024x683'));
+
+        // Sampul tampil lewat versi kecil lokal, seperti berita yang ditulis di panel.
+        $this->assertStringContainsString('/storage/thumb/480/', $post->thumbUrl(480));
+        $this->assertStringEndsWith('/storage/'.$sampul, $post->imageUrl());
+
+        $komponen->assertSee('2 gambar/berkas disalin')->assertSet('hitungMedia.lokal', 6)->assertDontSee('Gambar yang masih di situs lama');
 
         $this->assertDatabaseMissing('posts', ['source_id' => 3]);
-        $this->get('/berita-lama-1')->assertOk()->assertSee($sampul, false);
+        $this->get('/berita-lama-1')->assertOk()->assertSee('/storage/'.$gambarIsi, false)->assertDontSee('wp-content/uploads', false);
+    }
+
+    public function test_missing_images_are_dropped_and_failed_downloads_stay_remote_until_retried(): void
+    {
+        $unggahan = '/wp-content/uploads/2026/11';
+        $this->berkas = [
+            "{$unggahan}/sampul-1.jpg" => 'hilang',
+            "{$unggahan}/sampul-1-1024x683.jpg" => 'hilang',
+            "{$unggahan}/isi-1.jpg" => 'hilang',
+            "{$unggahan}/lambat.jpg" => 'gagal',
+        ];
+        $pos = $this->pos(1, ['content' => ['rendered' => '<p>Pembuka.</p>'
+            .'<figure class="wp-block-image"><img src="'.self::SITUS.$unggahan.'/isi-1.jpg" alt=""><figcaption>Keterangan foto yang hilang</figcaption></figure>'
+            .'<p><img src="'.self::SITUS.$unggahan.'/lambat.jpg" alt=""></p><p>Penutup.</p>']]);
+        $admin = User::factory()->admin()->create();
+
+        $hasil = app(ImporWordpress::class)->simpan($pos, $admin);
+
+        $this->assertSame(ImporWordpress::BARU, $hasil['status']);
+        $this->assertSame(['lokal' => 0, 'hilang' => 2, 'gagal' => 1], $hasil['media']);
+
+        // Yang sudah tidak ada di situs lama dibuang bersama keterangannya; yang gagal diunduh tetap menaut ke sana.
+        $post = Post::where('source_id', 1)->sole();
+        $this->assertNull($post->image);
+        $this->assertStringNotContainsString('Keterangan foto yang hilang', $post->content);
+        $this->assertStringNotContainsString('<figure', $post->content);
+        $this->assertStringContainsString('src="'.self::SITUS.$unggahan.'/lambat.jpg"', $post->content);
+        $this->assertStringContainsString('<p>Pembuka.</p>', $post->content);
+        $this->assertSame(1, $post->pending_media);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        // Halaman impor menawarkan untuk mencobanya lagi; begitu situs lama pulih, gambarnya ikut tersalin.
+        $this->berkas["{$unggahan}/lambat.jpg"] = self::jpeg();
+        Livewire::actingAs($admin)->test(Impor::class)
+            ->assertSee('1 berita masih memuat gambar atau berkas dari berita.kendarikota.go.id.')
+            ->call('unduhMedia')
+            ->assertSet('statusMedia', Impor::SELESAI)
+            ->assertSet('media.lokal', 1)
+            ->assertSee('Selesai. 1 berita diperiksa.');
+
+        $post->refresh();
+        $this->assertSame(0, $post->pending_media);
+        $this->assertStringContainsString('src="/storage/'.self::lokal("{$unggahan}/lambat.jpg", '.webp').'"', $post->content);
+        $this->assertStringNotContainsString('berita.kendarikota.go.id', $post->content);
+    }
+
+    public function test_download_button_copies_images_of_posts_imported_earlier_in_steps(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $lama = fn (int $id) => Post::factory()->create([
+            'source' => Post::SOURCE_WORDPRESS,
+            'source_id' => $id,
+            'pending_media' => 1,
+            'image' => self::SITUS."/wp-content/uploads/2026/10/sampul-{$id}-1024x683.jpg",
+            'content' => sprintf(
+                '<p><img src="%1$s-1024x683.jpg" srcset="%1$s-1024x683.jpg 1024w, %1$s.jpg 1600w" sizes="100vw" alt=""></p>',
+                self::SITUS."/wp-content/uploads/2026/10/isi-{$id}",
+            ),
+            'updated_at' => '2026-10-05 08:00:00',
+        ]);
+        $berita = collect([1, 2, 3, 4])->map($lama);
+        $manual = Post::factory()->create(['content' => '<p><img src="'.self::SITUS.'/wp-content/uploads/2026/10/lain.jpg"></p>']);
+
+        $komponen = Livewire::actingAs($admin)->test(Impor::class)
+            ->assertSee('4 berita masih memuat gambar atau berkas')
+            ->call('unduhMedia')
+            ->assertSet('statusMedia', Impor::BERJALAN)
+            ->assertSet('media.diproses', 3);
+
+        // Tiga berita per langkah; langkah berikutnya diminta peramban.
+        $this->assertSame('$wire.lanjutMedia()', data_get($komponen->effects, 'xjs.0.expression'));
+
+        $komponen->call('lanjutMedia')
+            ->assertSet('statusMedia', Impor::SELESAI)
+            ->assertSet('media.lokal', 8)
+            ->assertDontSee('berita masih memuat gambar atau berkas');
+
+        $post = $berita[0]->fresh();
+        // Ukuran asli ditebak dari varian "large" yang tersimpan; untuk gambar di isi dipakai yang terlebar di srcset.
+        $this->assertSame(self::lokal('/wp-content/uploads/2026/10/sampul-1.jpg', '-s1.webp'), $post->image);
+        $this->assertSame('<p><img src="/storage/'.self::lokal('/wp-content/uploads/2026/10/isi-1.jpg', '.webp').'" alt=""></p>', $post->content);
+        $this->assertSame(0, $post->pending_media);
+        $this->assertSame('2026-10-05 08:00:00', $post->updated_at->format('Y-m-d H:i:s'), 'Menyalin gambar bukan suntingan.');
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '-1024x683'));
+
+        // Hanya berita hasil impor yang disentuh.
+        $this->assertStringContainsString(self::SITUS, $manual->fresh()->content);
+        $this->assertSame(0, Post::query()->withPendingMedia()->count());
+    }
+
+    public function test_copied_images_are_reused_when_the_post_is_updated_after_the_old_site_lost_them(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $impor = app(ImporWordpress::class);
+        $impor->simpan($this->pos(1), $admin);
+        $sebelum = Post::where('source_id', 1)->sole()->only('image', 'content');
+        $unduhan = fn () => Http::recorded(fn (Request $request) => str_contains($request->url(), '/wp-content/uploads/'))->count();
+        $jumlah = $unduhan();
+
+        $this->berkas = [
+            '/wp-content/uploads/2026/11/sampul-1.jpg' => 'hilang',
+            '/wp-content/uploads/2026/11/isi-1.jpg' => 'hilang',
+        ];
+        $hasil = $impor->simpan($this->pos(1), $admin, ['perbarui' => true]);
+
+        $this->assertSame(['lokal' => 2, 'hilang' => 0, 'gagal' => 0], $hasil['media']);
+        $this->assertSame($sebelum, Post::where('source_id', 1)->sole()->only('image', 'content'));
+        $this->assertSame($jumlah, $unduhan(), 'Gambar yang sudah di portal tidak diminta lagi ke situs lama.');
+        Storage::disk('public')->assertExists($sebelum['image']);
+    }
+
+    public function test_artisan_command_copies_remaining_remote_images(): void
+    {
+        $post = Post::factory()->create([
+            'source' => Post::SOURCE_WORDPRESS,
+            'source_id' => 7,
+            'pending_media' => 1,
+            'image' => self::SITUS.'/wp-content/uploads/2026/10/sampul-7.jpg',
+        ]);
+
+        $this->artisan('berita:unduh-media')
+            ->expectsOutputToContain('1 disalin, 0 hilang, 0 gagal')
+            ->expectsOutputToContain('Selesai: 1 berita diperiksa, 1 gambar dan berkas disalin ke portal')
+            ->assertSuccessful();
+
+        $this->assertSame(self::lokal('/wp-content/uploads/2026/10/sampul-7.jpg', '-s7.webp'), $post->fresh()->image);
+        $this->artisan('berita:unduh-media')->expectsOutputToContain('Tidak ada berita hasil impor yang masih menaut')->assertSuccessful();
     }
 
     public function test_running_the_same_range_again_skips_or_updates_imported_posts(): void
@@ -485,6 +638,7 @@ class ImporWordpressTest extends TestCase
 
         $this->artisan('berita:impor-wordpress', ['--dari' => '2026-11-01', '--sampai' => '2026-11-30'])
             ->expectsOutputToContain('Selesai: 1 baru, 0 diperbarui, 1 dilewati.')
+            ->expectsOutputToContain('Gambar dan berkas: 2 disalin ke portal, 0 sudah tidak ada di situs lama, 0 gagal diunduh.')
             ->assertSuccessful();
 
         $this->assertTrue(Post::where('source_id', 1)->sole()->isImported());
@@ -497,6 +651,35 @@ class ImporWordpressTest extends TestCase
         $this->artisan('berita:impor-wordpress', ['--dari' => '2026-09-01', '--sampai' => '2026-11-30'])
             ->expectsOutputToContain('maksimal 1 bulan')
             ->assertExitCode(2);
+    }
+
+    /** Path di disk public untuk berkas situs lama di $path (lihat App\Support\MediaWordpress::dasar). */
+    private static function lokal(string $path, string $akhiran): string
+    {
+        return 'images/impor/'.basename(dirname($path, 2)).'/'.basename(dirname($path)).'/'
+            .pathinfo($path, PATHINFO_FILENAME).'-'.substr(sha1($path), 0, 8).$akhiran;
+    }
+
+    /** JPEG berpola 1600x1000 (bukan satu warna) agar ukurannya mendekati foto sungguhan. */
+    private static function jpeg(): string
+    {
+        static $data;
+
+        if ($data === null) {
+            $gambar = imagecreatetruecolor(1600, 1000);
+
+            for ($y = 0; $y < 1000; $y += 8) {
+                for ($x = 0; $x < 1600; $x += 8) {
+                    imagefilledrectangle($gambar, $x, $y, $x + 7, $y + 7, imagecolorallocate($gambar, ($x * 7) % 256, ($y * 3) % 256, ($x + $y) % 256));
+                }
+            }
+
+            ob_start();
+            imagejpeg($gambar, null, 92);
+            $data = ob_get_clean();
+        }
+
+        return $data;
     }
 
     /** @param  list<list<array<string, mixed>>>  $halaman */

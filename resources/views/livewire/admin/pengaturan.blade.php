@@ -3,107 +3,110 @@
 
   <x-admin.kepala judul="Pengaturan" keterangan="Batas ukuran dan kompres gambar untuk semua unggahan di panel, serta alamat situs berita lama." />
 
-  <form wire:submit="save" class="adm-tumpuk" novalidate>
-    <section class="adm-kartu adm-kartu--sempit">
+  {{-- Batas unggahan di kiri, sumber sistem lama di kanan; turun jadi satu kolom di layar sempit. --}}
+  <div class="adm-kisi adm-kisi--dua">
+    <form wire:submit="save" class="adm-tumpuk" novalidate>
+      <section class="adm-kartu">
+        <div class="adm-kartu__kepala">
+          <h2 class="adm-kartu__judul">Unggahan gambar <small>Sampul berita dan gambar di isi berita.</small></h2>
+        </div>
+        <div class="adm-kartu__isi adm-form adm-form--dua">
+          <x-admin.isian label="Maksimal ukuran gambar (MB)" untuk="gambarMb" wajib
+            bantuan="JPG, PNG, dan WebP. 1 sampai {{ $plafonGambar }} MB.">
+            <input id="gambarMb" type="number" class="adm-masukan" wire:model="gambarMb" min="1" max="{{ $plafonGambar }}"
+              step="1" inputmode="numeric" style="max-width: 10rem"
+              @error('gambarMb') aria-invalid="true" aria-describedby="gambarMb-galat" @enderror>
+          </x-admin.isian>
+
+          <x-admin.isian label="Kompres gambar" galat="kompres"
+            bantuan="Gambar disimpan sebagai WebP yang jauh lebih ringan. Bila hasilnya tidak lebih kecil, berkas asli yang disimpan.">
+            <label class="adm-centang-baris">
+              <input type="checkbox" class="adm-centang" wire:model.live="kompres"> Kompres ke WebP saat diunggah
+            </label>
+          </x-admin.isian>
+
+          <x-admin.isian label="Lebar maksimal (px)" untuk="lebarMaks" wajib
+            bantuan="Gambar yang lebih lebar diperkecil. {{ \App\Support\PengaturanUnggah::LEBAR_MIN }} sampai {{ \App\Support\PengaturanUnggah::LEBAR_MAKS }} px.">
+            <input id="lebarMaks" type="number" class="adm-masukan" wire:model="lebarMaks"
+              min="{{ \App\Support\PengaturanUnggah::LEBAR_MIN }}" max="{{ \App\Support\PengaturanUnggah::LEBAR_MAKS }}" step="1"
+              inputmode="numeric" style="max-width: 10rem" @disabled(! $kompres)
+              @error('lebarMaks') aria-invalid="true" aria-describedby="lebarMaks-galat" @enderror>
+          </x-admin.isian>
+
+          <x-admin.isian label="Kualitas WebP (%)" untuk="kualitas" wajib
+            bantuan="Makin tinggi makin tajam dan makin berat. Disarankan 80 sampai 85.">
+            <input id="kualitas" type="number" class="adm-masukan" wire:model="kualitas"
+              min="{{ \App\Support\PengaturanUnggah::KUALITAS_MIN }}" max="{{ \App\Support\PengaturanUnggah::KUALITAS_MAKS }}" step="1"
+              inputmode="numeric" style="max-width: 10rem" @disabled(! $kompres)
+              @error('kualitas') aria-invalid="true" aria-describedby="kualitas-galat" @enderror>
+          </x-admin.isian>
+        </div>
+      </section>
+
+      <section class="adm-kartu">
+        <div class="adm-kartu__kepala">
+          <h2 class="adm-kartu__judul">Unggahan berkas <small>Dokumen seperti PDF, DOCX, XLSX, ZIP.</small></h2>
+        </div>
+        <div class="adm-kartu__isi adm-form adm-form--dua">
+          <x-admin.isian label="Maksimal ukuran berkas (MB)" untuk="berkasMb" wajib
+            bantuan="1 sampai {{ $plafonBerkas }} MB.">
+            <input id="berkasMb" type="number" class="adm-masukan" wire:model="berkasMb" min="1" max="{{ $plafonBerkas }}"
+              step="1" inputmode="numeric" style="max-width: 10rem"
+              @error('berkasMb') aria-invalid="true" aria-describedby="berkasMb-galat" @enderror>
+          </x-admin.isian>
+        </div>
+        <div class="adm-kartu__kaki">
+          <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="save">
+            <x-ikon name="save" />
+            <span wire:loading.remove wire:target="save">Simpan pengaturan</span>
+            <span wire:loading wire:target="save">Menyimpan…</span>
+          </button>
+        </div>
+      </section>
+    </form>
+
+    <form wire:submit="simpanSumber" id="sumber-lama" class="adm-kartu" novalidate>
       <div class="adm-kartu__kepala">
-        <h2 class="adm-kartu__judul">Unggahan gambar <small>Sampul berita dan gambar di isi berita.</small></h2>
+        <h2 class="adm-kartu__judul">Sistem lama (WordPress) <small>Sumber berita untuk menu Berita, Ambil dari sistem lama.</small></h2>
       </div>
-      <div class="adm-kartu__isi adm-form adm-form--dua">
-        <x-admin.isian label="Maksimal ukuran gambar (MB)" untuk="gambarMb" wajib
-          bantuan="JPG, PNG, dan WebP. 1 sampai {{ $plafonGambar }} MB.">
-          <input id="gambarMb" type="number" class="adm-masukan" wire:model="gambarMb" min="1" max="{{ $plafonGambar }}"
-            step="1" inputmode="numeric" style="max-width: 10rem"
-            @error('gambarMb') aria-invalid="true" aria-describedby="gambarMb-galat" @enderror>
+      <div class="adm-kartu__isi adm-form">
+        <x-admin.isian label="Alamat situs lama" untuk="domainLama" wajib
+          bantuan="Alamat utama situs WordPress lama. Berita diambil dari alamat ini ditambah /wp-json/wp/v2. Bila situs lama pindah domain, cukup ganti di sini.">
+          <input id="domainLama" type="url" class="adm-masukan" wire:model.blur="domainLama"
+            placeholder="https://berita.kendarikota.go.id" inputmode="url" autocomplete="off" spellcheck="false"
+            @error('domainLama') aria-invalid="true" aria-describedby="domainLama-galat" @enderror>
         </x-admin.isian>
 
-        <x-admin.isian label="Kompres gambar" galat="kompres"
-          bantuan="Gambar disimpan sebagai WebP yang jauh lebih ringan. Bila hasilnya tidak lebih kecil, berkas asli yang disimpan.">
-          <label class="adm-centang-baris">
-            <input type="checkbox" class="adm-centang" wire:model.live="kompres"> Kompres ke WebP saat diunggah
-          </label>
-        </x-admin.isian>
+        @if ($hasilCek)
+          <div @class(['adm-info' => $hasilCek[0], 'adm-pemberitahuan' => ! $hasilCek[0]]) role="status">
+            <x-ikon :name="$hasilCek[0] ? 'circle-check' : 'circle-alert'" />
+            <span>{{ $hasilCek[1] }}</span>
+          </div>
+        @endif
 
-        <x-admin.isian label="Lebar maksimal (px)" untuk="lebarMaks" wajib
-          bantuan="Gambar yang lebih lebar diperkecil. {{ \App\Support\PengaturanUnggah::LEBAR_MIN }} sampai {{ \App\Support\PengaturanUnggah::LEBAR_MAKS }} px.">
-          <input id="lebarMaks" type="number" class="adm-masukan" wire:model="lebarMaks"
-            min="{{ \App\Support\PengaturanUnggah::LEBAR_MIN }}" max="{{ \App\Support\PengaturanUnggah::LEBAR_MAKS }}" step="1"
-            inputmode="numeric" style="max-width: 10rem" @disabled(! $kompres)
-            @error('lebarMaks') aria-invalid="true" aria-describedby="lebarMaks-galat" @enderror>
-        </x-admin.isian>
-
-        <x-admin.isian label="Kualitas WebP (%)" untuk="kualitas" wajib
-          bantuan="Makin tinggi makin tajam dan makin berat. Disarankan 80 sampai 85.">
-          <input id="kualitas" type="number" class="adm-masukan" wire:model="kualitas"
-            min="{{ \App\Support\PengaturanUnggah::KUALITAS_MIN }}" max="{{ \App\Support\PengaturanUnggah::KUALITAS_MAKS }}" step="1"
-            inputmode="numeric" style="max-width: 10rem" @disabled(! $kompres)
-            @error('kualitas') aria-invalid="true" aria-describedby="kualitas-galat" @enderror>
-        </x-admin.isian>
-      </div>
-    </section>
-
-    <section class="adm-kartu adm-kartu--sempit">
-      <div class="adm-kartu__kepala">
-        <h2 class="adm-kartu__judul">Unggahan berkas <small>Dokumen seperti PDF, DOCX, XLSX, ZIP.</small></h2>
-      </div>
-      <div class="adm-kartu__isi adm-form adm-form--dua">
-        <x-admin.isian label="Maksimal ukuran berkas (MB)" untuk="berkasMb" wajib
-          bantuan="1 sampai {{ $plafonBerkas }} MB.">
-          <input id="berkasMb" type="number" class="adm-masukan" wire:model="berkasMb" min="1" max="{{ $plafonBerkas }}"
-            step="1" inputmode="numeric" style="max-width: 10rem"
-            @error('berkasMb') aria-invalid="true" aria-describedby="berkasMb-galat" @enderror>
-        </x-admin.isian>
+        @if ($jumlahImpor > 0)
+          <x-admin.isian label="Berita yang sudah diambil" :galat="false"
+            bantuan="Gambar berita hasil impor disalin ke portal ini. Tautan ke berita aslinya, dan gambar yang belum berhasil disalin, masih memakai alamat situs lama. Saat ini {{ \App\Support\SumberWordpress::host($domainTersimpan) }}.">
+            <label class="adm-centang-baris">
+              <input type="checkbox" class="adm-centang" wire:model="gantiTautan">
+              Bila alamat diubah, ganti juga alamat gambar dan tautan pada {{ number_format($jumlahImpor, 0, ',', '.') }} berita hasil impor
+            </label>
+          </x-admin.isian>
+        @endif
       </div>
       <div class="adm-kartu__kaki">
-        <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="save">
+        <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="cekSumber" wire:loading.attr="disabled"
+          wire:target="cekSumber">
+          <x-ikon name="link" />
+          <span wire:loading.remove wire:target="cekSumber">Cek koneksi</span>
+          <span wire:loading wire:target="cekSumber">Memeriksa…</span>
+        </button>
+        <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="simpanSumber">
           <x-ikon name="save" />
-          <span wire:loading.remove wire:target="save">Simpan pengaturan</span>
-          <span wire:loading wire:target="save">Menyimpan…</span>
+          <span wire:loading.remove wire:target="simpanSumber">Simpan alamat</span>
+          <span wire:loading wire:target="simpanSumber">Menyimpan…</span>
         </button>
       </div>
-    </section>
-  </form>
-
-  <form wire:submit="simpanSumber" id="sumber-lama" class="adm-kartu adm-kartu--sempit" novalidate>
-    <div class="adm-kartu__kepala">
-      <h2 class="adm-kartu__judul">Sistem lama (WordPress) <small>Sumber berita untuk menu Berita, Ambil dari sistem lama.</small></h2>
-    </div>
-    <div class="adm-kartu__isi adm-form">
-      <x-admin.isian label="Alamat situs lama" untuk="domainLama" wajib
-        bantuan="Alamat utama situs WordPress lama. Berita diambil dari alamat ini ditambah /wp-json/wp/v2. Bila situs lama pindah domain, cukup ganti di sini.">
-        <input id="domainLama" type="url" class="adm-masukan" wire:model.blur="domainLama"
-          placeholder="https://berita.kendarikota.go.id" inputmode="url" autocomplete="off" spellcheck="false"
-          @error('domainLama') aria-invalid="true" aria-describedby="domainLama-galat" @enderror>
-      </x-admin.isian>
-
-      @if ($hasilCek)
-        <div @class(['adm-info' => $hasilCek[0], 'adm-pemberitahuan' => ! $hasilCek[0]]) role="status">
-          <x-ikon :name="$hasilCek[0] ? 'circle-check' : 'circle-alert'" />
-          <span>{{ $hasilCek[1] }}</span>
-        </div>
-      @endif
-
-      @if ($jumlahImpor > 0)
-        <x-admin.isian label="Berita yang sudah diambil" :galat="false"
-          bantuan="Gambar berita hasil impor tidak disalin ke portal ini, jadi alamatnya harus mengikuti domain situs lama. Saat ini {{ \App\Support\SumberWordpress::host($domainTersimpan) }}.">
-          <label class="adm-centang-baris">
-            <input type="checkbox" class="adm-centang" wire:model="gantiTautan">
-            Bila alamat diubah, ganti juga alamat gambar dan tautan pada {{ number_format($jumlahImpor, 0, ',', '.') }} berita hasil impor
-          </label>
-        </x-admin.isian>
-      @endif
-    </div>
-    <div class="adm-kartu__kaki">
-      <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="cekSumber" wire:loading.attr="disabled"
-        wire:target="cekSumber">
-        <x-ikon name="link" />
-        <span wire:loading.remove wire:target="cekSumber">Cek koneksi</span>
-        <span wire:loading wire:target="cekSumber">Memeriksa…</span>
-      </button>
-      <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="simpanSumber">
-        <x-ikon name="save" />
-        <span wire:loading.remove wire:target="simpanSumber">Simpan alamat</span>
-        <span wire:loading wire:target="simpanSumber">Menyimpan…</span>
-      </button>
-    </div>
-  </form>
+    </form>
+  </div>
 </div>

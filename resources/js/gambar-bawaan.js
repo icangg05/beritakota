@@ -2,7 +2,7 @@
  | Gambar bawaan di peramban.
  |
  | Server sudah memakai gambar bawaan untuk berkas lokal yang hilang (App\Support\Gambar), tetapi gambar dari situs
- | lain (sampul dan isi berita hasil impor yang tetap di situs lama) hanya bisa diketahui gagal saat dimuat. Gambar
+ | lain (mis. gambar berita hasil impor yang belum tersalin dari situs lama) hanya bisa diketahui gagal saat dimuat. Gambar
  | yang gagal ditukar ke URL di <html data-gambar-bawaan>. Gambar di dalam editor tidak disentuh agar URL aslinya
  | tidak ikut tersimpan.
  */

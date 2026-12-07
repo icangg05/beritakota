@@ -26,7 +26,7 @@ class PostObserver
         $this->hapusBerkas($post->image);
     }
 
-    /** Sampul berupa URL situs lama (berita hasil impor) tidak punya berkas di server ini. */
+    /** Sampul berupa URL situs lama (berita hasil impor yang sampulnya belum tersalin) tidak punya berkas di server ini. */
     private function hapusBerkas(?string $image): void
     {
         if (blank($image) || Post::isRemoteImage($image)) {

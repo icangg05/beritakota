@@ -8,11 +8,11 @@
 @php
   // ID gradien Instagram unik per pemakaian; komponen ini tampil dua kali di satu halaman.
   $igGradien = 'ig-gradien-' . \Illuminate\Support\Str::random(6);
-  $socials = [
-      ['label' => 'Facebook', 'kunci' => 'facebook', 'url' => 'https://www.facebook.com/kendarikota.2025/'],
-      ['label' => 'Instagram', 'kunci' => 'instagram', 'url' => 'https://www.instagram.com/kendarikotagoid/'],
-      ['label' => 'YouTube', 'kunci' => 'youtube', 'url' => 'https://www.youtube.com/@kendarikotagoid9481/featured'],
-  ];
+  // Alamat akun diatur di config/seo.php (dipakai juga data terstruktur); akun yang dikosongkan tidak tampil.
+  $socials = collect(['facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube'])
+      ->map(fn (string $label, string $kunci) => ['label' => $label, 'kunci' => $kunci, 'url' => config('seo.sosial.' . $kunci)])
+      ->filter(fn (array $social) => filled($social['url']))
+      ->values();
   $besar = $ukuran === 'besar';
 @endphp
 

@@ -1,21 +1,6 @@
-@php
-  $websiteSchema = [
-      '@context' => 'https://schema.org',
-      '@type' => 'WebSite',
-      'name' => config('app.name'),
-      'url' => route('home'),
-      'inLanguage' => 'id-ID',
-      'potentialAction' => [
-          '@type' => 'SearchAction',
-          'target' => route('search') . '?q={search_term_string}',
-          'query-input' => 'required name=search_term_string',
-      ],
-  ];
-@endphp
-
 <x-layouts.app :canonical="route('home')">
   <x-slot:head>
-    <script type="application/ld+json">{!! json_encode($websiteSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+    <x-json-ld :data="['@context' => 'https://schema.org', '@graph' => [\App\Support\Seo::situs(), \App\Support\Seo::penerbit()]]" />
   </x-slot:head>
 
   <h1 class="sr-only">{{ config('app.name') }} — Berita Terbaru Kota Kendari</h1>

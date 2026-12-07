@@ -23,7 +23,7 @@
   <meta name="robots" content="noindex, nofollow">
 
   <title>{{ $judul }} - Panel Redaksi {{ config('app.name') }}</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('image/favicon-32.png') }}">
+  <x-ikon-situs />
   <link rel="preload" href="/fonts/exo-2/exo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     // Tema dipasang sebelum halaman dilukis supaya tidak berkedip. Bawaan terang.

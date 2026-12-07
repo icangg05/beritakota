@@ -121,19 +121,51 @@ class FrontendTest extends TestCase
         $this->assertTrue($updatedAt->equalTo($post->fresh()->updated_at));
     }
 
+    public function test_every_font_awesome_icon_used_in_views_is_bundled(): void
+    {
+        // Situs publik hanya membundel ikon yang didaftarkan di resources/js/ikon.js; yang belum terdaftar tidak tampil.
+        $ikonJs = file_get_contents(resource_path('js/ikon.js'));
+        $dipakai = [];
+
+        foreach ([resource_path('views'), app_path()] as $folder) {
+            foreach (\Illuminate\Support\Facades\File::allFiles($folder) as $berkas) {
+                preg_match_all('/\bfa-(?:solid|regular|brands) fa-([a-z0-9-]+)/', $berkas->getContents(), $cocok);
+                $dipakai = [...$dipakai, ...$cocok[1]];
+            }
+        }
+
+        $this->assertNotEmpty($dipakai);
+
+        foreach (array_unique($dipakai) as $nama) {
+            $impor = 'fa'.\Illuminate\Support\Str::studly($nama);
+            $this->assertMatchesRegularExpression(
+                '/\b'.$impor.'\b/',
+                $ikonJs,
+                "Ikon fa-{$nama} dipakai di Blade tetapi belum didaftarkan ({$impor}) di resources/js/ikon.js.",
+            );
+        }
+
+        $this->get('/')->assertOk()->assertDontSee('all.min.js', false);
+    }
+
     public function test_sitemap_and_robots_txt(): void
     {
         $post = Post::factory()->create();
         $category = Category::factory()->create();
+        $post->categories()->attach($category);
 
+        // /sitemap.xml adalah indeks; alamat halaman dan berita ada di berkas pecahannya (lihat SeoTest).
         $sitemap = $this->get('/sitemap.xml')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
-            ->assertSee('<loc>'.$post->url().'</loc>', false)
-            ->assertSee('<loc>'.$category->url().'</loc>', false);
+            ->assertSee('<loc>'.route('sitemap.halaman').'</loc>', false)
+            ->assertSee('<loc>'.route('sitemap.berita', ['halaman' => 1]).'</loc>', false);
 
         $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $sitemap->getContent());
         $this->assertNotFalse(simplexml_load_string($sitemap->getContent()), 'Sitemap harus XML yang valid.');
+
+        $this->get('/sitemap-halaman.xml')->assertOk()->assertSee('<loc>'.$category->url().'</loc>', false);
+        $this->get('/sitemap-berita-1.xml')->assertOk()->assertSee('<loc>'.$post->url().'</loc>', false);
 
         $this->get('/robots.txt')
             ->assertOk()

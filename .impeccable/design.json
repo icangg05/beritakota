@@ -456,7 +456,7 @@
       "refersTo": "tombol-utama",
       "description": "Aksi utama panel: biru aksi, sudut 4px.",
       "html": "<button class=\"ds-tombol\">Simpan perubahan</button>",
-      "css": ".ds-tombol { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.375rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 4px; background: var(--aksi, #1a5590); color: #fff; font-size: 0.875rem; font-weight: 600; line-height: 1; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms ease-out; } .ds-tombol:hover { background: var(--aksi-hover, #154676); } .ds-tombol:active { transform: translateY(1px); } .ds-tombol:focus-visible { outline: 2px solid var(--fokus, #1a5590); outline-offset: 2px; }"
+      "css": ".ds-tombol { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.875rem; border: 1px solid transparent; border-radius: 4px; background: var(--aksi, #1a5590); color: #fff; font-size: 0.875rem; font-weight: 600; line-height: 1; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms ease-out; } .ds-tombol:hover { background: var(--aksi-hover, #154676); } .ds-tombol:active { transform: translateY(1px); } .ds-tombol:focus-visible { outline: 2px solid var(--fokus, #1a5590); outline-offset: 2px; }"
     },
     {
       "name": "Tombol Sekunder (admin)",
@@ -464,15 +464,15 @@
       "refersTo": "tombol-sekunder",
       "description": "Putih bertepi abu-4, untuk Batal dan aksi pendamping.",
       "html": "<button class=\"ds-tombol-sek\">Batal</button>",
-      "css": ".ds-tombol-sek { display: inline-flex; align-items: center; min-height: 2.375rem; padding: 0 1rem; border: 1px solid var(--abu-4, oklch(0.87 0.011 250)); border-radius: 4px; background: var(--abu-0, #fff); color: var(--abu-10, oklch(0.21 0.028 252)); font-size: 0.875rem; font-weight: 600; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-tombol-sek:hover { border-color: var(--abu-6, oklch(0.62 0.02 250)); background: var(--abu-1, oklch(0.977 0.004 250)); } .ds-tombol-sek:focus-visible { outline: 2px solid var(--fokus, #1a5590); outline-offset: 2px; }"
+      "css": ".ds-tombol-sek { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.875rem; border: 1px solid var(--abu-4, oklch(0.87 0.011 250)); border-radius: 4px; background: var(--abu-0, #fff); color: var(--abu-10, oklch(0.21 0.028 252)); font-size: 0.875rem; font-weight: 600; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-tombol-sek:hover { border-color: var(--abu-6, oklch(0.62 0.02 250)); background: var(--abu-1, oklch(0.977 0.004 250)); } .ds-tombol-sek:focus-visible { outline: 2px solid var(--fokus, #1a5590); outline-offset: 2px; }"
     },
     {
       "name": "Isian (admin)",
       "kind": "input",
       "refersTo": "isian",
-      "description": "Isian 2.5rem bertepi abu-6, fokus tepi biru dengan halo 3px.",
+      "description": "Isian 2.25rem bertepi abu-6, fokus tepi biru dengan halo 3px.",
       "html": "<input class=\"ds-isian\" placeholder=\"Masukkan nama pengguna\">",
-      "css": ".ds-isian { width: 100%; min-height: 2.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--abu-6, oklch(0.62 0.02 250)); border-radius: 4px; background: var(--abu-0, #fff); color: var(--abu-10, oklch(0.21 0.028 252)); font-size: 0.875rem; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: border-color 150ms ease-out, box-shadow 150ms ease-out; } .ds-isian::placeholder { color: var(--abu-7, oklch(0.52 0.022 250)); } .ds-isian:hover { border-color: var(--abu-7, oklch(0.52 0.022 250)); } .ds-isian:focus { outline: none; border-color: var(--fokus, #1a5590); box-shadow: 0 0 0 3px color-mix(in oklab, #1a5590 22%, transparent); }"
+      "css": ".ds-isian { width: 100%; min-height: 2.25rem; padding: 0.375rem 0.625rem; border: 1px solid var(--abu-6, oklch(0.62 0.02 250)); border-radius: 4px; background: var(--abu-0, #fff); color: var(--abu-10, oklch(0.21 0.028 252)); font-size: 0.875rem; font-family: 'Exo 2', ui-sans-serif, system-ui, sans-serif; transition: border-color 150ms ease-out, box-shadow 150ms ease-out; } .ds-isian::placeholder { color: var(--abu-7, oklch(0.52 0.022 250)); } .ds-isian:hover { border-color: var(--abu-7, oklch(0.52 0.022 250)); } .ds-isian:focus { outline: none; border-color: var(--fokus, #1a5590); box-shadow: 0 0 0 3px color-mix(in oklab, #1a5590 22%, transparent); }"
     },
     {
       "name": "Sebaran Kategori (admin)",
@@ -558,7 +558,7 @@
       "Mode terang bawaan di kedua permukaan; mode gelap hanya lewat pengalih, tidak mengikuti preferensi OS.",
       "Exo 2 untuk semua teks, di-host sendiri di `public/fonts/exo-2`; penekanan lewat bobot dan ukuran.",
       "Publik bersudut kecil 2–7px (pil hanya untuk tombol bagikan, avatar, judul sidebar); admin 4px kendali, 6px panel, tanpa pil.",
-      "Ikon Lucide di panel; Font Awesome (dirender SVG oleh `all.min.js`) di publik; tanpa emoji."
+      "Ikon Lucide di panel; Font Awesome (dirender SVG oleh `resources/js/ikon.js`, hanya ikon yang didaftarkan di sana) di publik; tanpa emoji."
     ],
     "rules": [
       {
@@ -627,7 +627,7 @@
       "**Do** potong semua foto berita publik 12:7 dan beri latar `garis-publik` selama memuat.",
       "**Do** pakai properti logis (`ms/me/ps/pe/start/end`) untuk komponen publik yang berarah, agar tata letak benar di `dir=\"rtl\"`; beri `translate=\"no\"` pada label yang tidak boleh diterjemahkan (pemilih bahasa, tanggal, jam).",
       "**Do** sebut nama data di modal konfirmasi hapus, dan tampilkan toast setelah simpan berhasil.",
-      "**Do** pakai ikon Lucide dari `resources/icons/lucide.php` lewat komponen `ikon` di panel admin; di publik Font Awesome yang sudah dimuat.",
+      "**Do** pakai ikon Lucide dari `resources/icons/lucide.php` lewat komponen `ikon` di panel admin; di publik Font Awesome yang terdaftar di `resources/js/ikon.js` (ikon baru didaftarkan di sana dulu).",
       "**Do** hormati `prefers-reduced-motion`: animasi dan transisi admin dipendekkan ke 1ms; di publik ticker berhenti, carousel tidak autoplay, bilah progres terjemahan diam."
     ],
     "donts": [

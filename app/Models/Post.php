@@ -31,6 +31,7 @@ class Post extends Model
         'source',
         'source_id',
         'source_url',
+        'pending_media',
         'image',
         'title',
         'slug',
@@ -46,6 +47,7 @@ class Post extends Model
             'views' => 'integer',
             'shares' => 'integer',
             'source_id' => 'integer',
+            'pending_media' => 'integer',
         ];
     }
 
@@ -61,7 +63,8 @@ class Post extends Model
     }
 
     /**
-     * Sampul berupa URL lengkap (berita hasil impor: gambarnya tetap di situs lama), bukan path di disk public.
+     * Sampul berupa URL lengkap, bukan path di disk public: sampul berita hasil impor yang belum berhasil disalin
+     * ke portal ini (App\Support\MediaWordpress) dan masih dimuat dari situs lama.
      */
     public static function isRemoteImage(?string $image): bool
     {
@@ -96,6 +99,12 @@ class Post extends Model
         $query->where('source', $source);
     }
 
+    /** Berita hasil impor yang gambar atau berkasnya belum semuanya disalin ke portal ini. */
+    public function scopeWithPendingMedia(Builder $query): void
+    {
+        $query->where('source', self::SOURCE_WORDPRESS)->where('pending_media', '>', 0);
+    }
+
     public function scopeInCategory(Builder $query, string $slug): void
     {
         $query->whereHas('categories', fn (Builder $q) => $q->where('slug', $slug));
@@ -108,7 +117,7 @@ class Post extends Model
 
     /**
      * Sampul untuk kartu, daftar, dan halaman berita: versi kecil WebP (App\Support\Gambar::url), URL situs lama
-     * apa adanya untuk berita hasil impor (gambarnya tidak disalin ke server ini), atau gambar bawaan WebP bila
+     * apa adanya bila sampul berita hasil impor belum berhasil disalin ke server ini, atau gambar bawaan WebP bila
      * sampul kosong atau berkasnya tidak ada di server.
      */
     public function thumbUrl(int $width = 480): string
@@ -118,11 +127,12 @@ class Post extends Model
 
     /**
      * Sampul ukuran asli untuk og:image, data terstruktur, dan sitemap. Bila sampul kosong atau berkasnya hilang
-     * dipakai lambang kota (PNG), karena pratinjau tautan di sebagian aplikasi pesan belum membaca WebP.
+     * dipakai gambar bawaan versi JPEG (Gambar::BAGIKAN), karena pratinjau tautan di sebagian aplikasi pesan belum
+     * membaca WebP.
      */
     public function imageUrl(): string
     {
-        return $this->hasImage() ? Gambar::url($this->image) : asset('image/kota-kendari.png');
+        return $this->hasImage() ? Gambar::url($this->image) : Gambar::bagikan();
     }
 
     /** Punya sampul yang bisa ditampilkan: URL situs lama, atau berkas lokal yang benar-benar ada. */

@@ -9,6 +9,8 @@ export default defineConfig({
                 // Frontend publik (Blade biasa)
                 'resources/css/app.css',
                 'resources/js/app.js',
+                // Ikon Font Awesome saja, untuk halaman galat 5xx (layouts/darurat) yang tidak memuat app.js
+                'resources/js/ikon.js',
                 // Panel admin (Livewire)
                 'resources/css/admin.css',
                 'resources/js/admin.js',

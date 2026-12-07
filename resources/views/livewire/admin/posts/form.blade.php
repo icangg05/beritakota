@@ -119,9 +119,15 @@
             <span class="adm-lencana adm-lencana--info">{{ $post->sourceLabel() }}</span>
           </div>
           <div class="adm-kartu__isi adm-form">
-            <p class="adm-bantuan">Diambil dari situs lama lewat API WordPress. Sampul dan gambar di isi berita tetap
-              dimuat dari {{ $post->source_url ? parse_url($post->source_url, PHP_URL_HOST) : 'situs lama' }}; gambar yang
-              Anda unggah di sini disimpan di portal ini.</p>
+            @if ($post->pending_media > 0)
+              <p class="adm-bantuan">Diambil dari situs lama lewat API WordPress. {{ $post->pending_media }} gambar atau
+                berkasnya belum tersalin ke portal ini dan masih dimuat dari
+                {{ $post->source_url ? parse_url($post->source_url, PHP_URL_HOST) : 'situs lama' }}. Salin lewat tombol
+                Unduh gambar di halaman Ambil dari sistem lama.</p>
+            @else
+              <p class="adm-bantuan">Diambil dari situs lama lewat API WordPress. Sampul dan gambar di isi berita sudah
+                disalin ke portal ini.</p>
+            @endif
             @if ($post->source_url)
               <a href="{{ $post->source_url }}" target="_blank" rel="noopener noreferrer" class="adm-kartu__tautan">Lihat
                 berita asli <x-ikon name="external-link" /></a>

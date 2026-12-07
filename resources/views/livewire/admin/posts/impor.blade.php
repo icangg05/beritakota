@@ -3,6 +3,9 @@
 @use('App\Support\SumberWordpress')
 @php
   $berjalan = $status === Impor::BERJALAN;
+  $mediaBerjalan = $statusMedia === Impor::BERJALAN;
+  // Selama salah satu proses berjalan, isian dan tombol proses lainnya dikunci.
+  $sibuk = $berjalan || $mediaBerjalan;
   $tanggal = fn (string $t) => \Illuminate\Support\Carbon::parse($t)->translatedFormat('j M Y');
   $angka = fn (int $n) => number_format($n, 0, ',', '.');
   $lencana = [
@@ -15,7 +18,7 @@
   @include('livewire.admin.partials.flash')
 
   <x-admin.kepala judul="Ambil dari sistem lama"
-    keterangan="Salin berita dari situs WordPress lama ke portal ini menurut tanggal terbitnya. Gambar tetap dimuat dari situs lama."
+    keterangan="Salin berita dari situs WordPress lama ke portal ini menurut tanggal terbitnya. Gambar dan dokumennya ikut diunduh dan disimpan di portal ini."
     :kembali="route('admin.posts.index')" kembali-label="Daftar berita" />
 
   <form wire:submit="mulai" class="adm-kartu adm-kartu--sempit" novalidate>
@@ -39,31 +42,31 @@
 
       <x-admin.isian label="Dari tanggal" untuk="dari" wajib>
         <input id="dari" type="date" class="adm-masukan" wire:model="dari" max="{{ now()->toDateString() }}"
-          @disabled($berjalan) @error('dari') aria-invalid="true" aria-describedby="dari-galat" @enderror>
+          @disabled($sibuk) @error('dari') aria-invalid="true" aria-describedby="dari-galat" @enderror>
       </x-admin.isian>
 
       <x-admin.isian label="Sampai tanggal" untuk="sampai" wajib>
         <input id="sampai" type="date" class="adm-masukan" wire:model="sampai" max="{{ now()->toDateString() }}"
-          @disabled($berjalan) @error('sampai') aria-invalid="true" aria-describedby="sampai-galat" @enderror>
+          @disabled($sibuk) @error('sampai') aria-invalid="true" aria-describedby="sampai-galat" @enderror>
       </x-admin.isian>
 
       <div class="penuh adm-impor-cepat" role="group" aria-label="Isi rentang dengan cepat">
         <button type="button" class="adm-tombol adm-tombol--sekunder adm-tombol--kecil" wire:click="pakaiBulan('ini')"
-          @disabled($berjalan)><x-ikon name="calendar-days" /> Bulan ini</button>
+          @disabled($sibuk)><x-ikon name="calendar-days" /> Bulan ini</button>
         <button type="button" class="adm-tombol adm-tombol--sekunder adm-tombol--kecil" wire:click="pakaiBulan('lalu')"
-          @disabled($berjalan)><x-ikon name="calendar-days" /> Bulan lalu</button>
+          @disabled($sibuk)><x-ikon name="calendar-days" /> Bulan lalu</button>
       </div>
 
       <x-admin.isian class="penuh" label="Pilihan" :galat="false"
-        bantuan="Kategori lama yang belum ada di portal otomatis ditambahkan. Jumlah dibaca dan dibagikan ikut dibawa dari situs lama.">
+        bantuan="Kategori lama yang belum ada di portal otomatis ditambahkan. Jumlah dibaca dan dibagikan ikut dibawa dari situs lama. Gambar dikompres seperti unggahan di editor; yang sudah tidak ada di situs lama dibuang dari berita.">
         <div class="adm-impor-opsi">
           <label class="adm-centang-baris">
-            <input type="checkbox" class="adm-centang" wire:model.live="lewatiSampah" @disabled($berjalan)>
+            <input type="checkbox" class="adm-centang" wire:model.live="lewatiSampah" @disabled($sibuk)>
             <span>Lewati pos tanpa kategori dan tanpa gambar sampul
               <small class="adm-catatan">Pola pos sampah (judi daring dan sejenisnya) yang disusupkan ke situs lama.</small></span>
           </label>
           <label class="adm-centang-baris">
-            <input type="checkbox" class="adm-centang" wire:model.live="perbarui" @disabled($berjalan)>
+            <input type="checkbox" class="adm-centang" wire:model.live="perbarui" @disabled($sibuk)>
             <span>Perbarui berita yang sudah pernah diambil
               <small class="adm-catatan">Judul, isi, sampul, dan kategori ditimpa data situs lama; suntingan di portal ini hilang.</small></span>
           </label>
@@ -124,19 +127,95 @@
     <div class="adm-kartu__kaki adm-impor-kaki">
       <p class="adm-catatan">{{ $angka($jumlahImpor) }} berita dari sistem lama sudah ada di portal.</p>
       <div class="adm-impor-kaki__aksi">
-        <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="cekJumlah" @disabled($berjalan)
+        <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="cekJumlah" @disabled($sibuk)
           wire:loading.attr="disabled" wire:target="cekJumlah, mulai">
           <x-ikon name="search" />
           <span wire:loading.remove wire:target="cekJumlah">Cek jumlah</span>
           <span wire:loading wire:target="cekJumlah">Menghitung…</span>
         </button>
-        <button type="submit" class="adm-tombol" @disabled($berjalan) wire:loading.attr="disabled" wire:target="mulai, cekJumlah">
+        <button type="submit" class="adm-tombol" @disabled($sibuk) wire:loading.attr="disabled" wire:target="mulai, cekJumlah">
           <x-ikon name="inbox" />
           <span>{{ $berjalan ? 'Sedang mengambil…' : ($cek && $akanDiambil + $akanDiperbarui > 0 ? 'Ambil ' . $angka($akanDiambil + $akanDiperbarui) . ' berita' : 'Ambil berita') }}</span>
         </button>
       </div>
     </div>
   </form>
+
+  @if ($jumlahTertunda > 0 || $statusMedia !== '')
+    <section class="adm-kartu adm-kartu--sempit" aria-labelledby="judul-media"
+      x-data="jagaPerubahan('Pengunduhan gambar masih berjalan dan akan berhenti bila halaman ini ditinggalkan. Tinggalkan halaman?')"
+      x-effect="kotor = $wire.statusMedia === @js(Impor::BERJALAN)">
+      <div class="adm-kartu__kepala">
+        <h2 class="adm-kartu__judul" id="judul-media">Gambar yang masih di situs lama
+          <small>Berita yang diambil sebelum gambar ikut diunduh, atau yang unduhannya gagal. Gambar dan dokumennya disalin ke portal ini.</small>
+        </h2>
+      </div>
+
+      <div class="adm-kartu__isi adm-tumpuk adm-impor-kemajuan">
+        <p class="adm-impor-status" role="status" aria-live="polite">
+          @switch($statusMedia)
+            @case(Impor::BERJALAN)
+              <span class="adm-simbol adm-simbol--baru" aria-hidden="true"></span>
+              Mengunduh gambar berita {{ $angka(min($media['diproses'] + 1, $media['total'])) }} dari {{ $angka($media['total']) }}…
+            @break
+            @case(Impor::SELESAI)
+              <span class="adm-simbol" aria-hidden="true"></span>
+              Selesai. {{ $angka($media['diproses']) }} berita diperiksa.
+            @break
+            @case(Impor::BERHENTI)
+              <span class="adm-simbol adm-simbol--arsir" aria-hidden="true"></span>
+              Dihentikan. Lanjutkan untuk mengunduh sisanya.
+            @break
+            @default
+              <span class="adm-simbol adm-simbol--arsir" aria-hidden="true"></span>
+              {{ $angka($jumlahTertunda) }} berita masih memuat gambar atau berkas dari {{ SumberWordpress::host($domain) }}.
+          @endswitch
+        </p>
+
+        @if ($statusMedia !== '')
+          @php
+            $persenMedia = $media['total'] > 0 ? min(100, (int) floor($media['diproses'] / $media['total'] * 100)) : 100;
+          @endphp
+          <div class="adm-kemajuan" role="progressbar" aria-label="Kemajuan pengunduhan gambar" aria-valuemin="0"
+            aria-valuemax="100" aria-valuenow="{{ $persenMedia }}">
+            <span style="width: {{ $persenMedia }}%"></span>
+          </div>
+          <p class="adm-catatan">
+            {{ $angka($media['lokal']) }} gambar/berkas disalin ke portal
+            @if ($media['hilang'] > 0)
+              &middot; {{ $angka($media['hilang']) }} sudah tidak ada di situs lama
+            @endif
+            @if ($media['gagal'] > 0)
+              &middot; {{ $angka($media['gagal']) }} gagal diunduh
+            @endif
+          </p>
+        @endif
+
+        @if ($statusMedia === Impor::SELESAI && $jumlahTertunda > 0)
+          <div class="adm-pemberitahuan" role="status">
+            <x-ikon name="circle-alert" />
+            <span>{{ $angka($jumlahTertunda) }} berita masih memuat gambar atau berkas dari situs lama karena unduhannya gagal. Coba lagi nanti; bila situs lama sedang lambat, biasanya berhasil pada percobaan berikutnya.</span>
+          </div>
+        @endif
+      </div>
+
+      @if ($mediaBerjalan || $jumlahTertunda > 0)
+        <div class="adm-kartu__kaki">
+          @if ($mediaBerjalan)
+            <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="hentikanMedia"><x-ikon name="x" />
+              Hentikan</button>
+          @elseif ($statusMedia === Impor::BERHENTI)
+            <button type="button" class="adm-tombol" wire:click="lanjutkanMedia" @disabled($berjalan)
+              wire:loading.attr="disabled" wire:target="lanjutkanMedia"><x-ikon name="redo-2" /> Lanjutkan</button>
+          @else
+            <button type="button" class="adm-tombol" wire:click="unduhMedia" @disabled($berjalan)
+              wire:loading.attr="disabled" wire:target="unduhMedia, mulai"><x-ikon name="image" />
+              {{ $statusMedia === Impor::SELESAI ? 'Coba lagi' : 'Unduh gambar' }}</button>
+          @endif
+        </div>
+      @endif
+    </section>
+  @endif
 
   @if ($status !== '')
     {{-- jagaPerubahan: konfirmasi bila halaman ditinggalkan saat proses masih berjalan. --}}
@@ -209,10 +288,20 @@
                     @else
                       <strong>{{ $baris['judul'] }}</strong>
                     @endif
+                    @php
+                      $statistik = $baris['statistik'] ?? null;
+                      $gambar = $baris['media'] ?? null;
+                      $rincian = array_filter([
+                          $statistik ? sprintf('%s dibaca · %s dibagikan di situs lama', $angka($statistik['views']), $angka($statistik['shares'])) : null,
+                          $gambar && $gambar['lokal'] > 0 ? $angka($gambar['lokal']) . ' gambar/berkas disalin' : null,
+                          $gambar && $gambar['hilang'] > 0 ? $angka($gambar['hilang']) . ' sudah tidak ada di situs lama' : null,
+                          $gambar && $gambar['gagal'] > 0 ? $angka($gambar['gagal']) . ' gagal diunduh' : null,
+                      ]);
+                    @endphp
                     @if ($baris['alasan'])
                       <small>{{ $baris['alasan'] }}</small>
-                    @elseif ($statistik = $baris['statistik'] ?? null)
-                      <small>{{ sprintf('%s dibaca · %s dibagikan di situs lama', number_format($statistik['views'], 0, ',', '.'), number_format($statistik['shares'], 0, ',', '.')) }}</small>
+                    @elseif ($rincian)
+                      <small>{{ implode(' · ', $rincian) }}</small>
                     @endif
                   </span>
                   @if ($baris['tautan'])
@@ -248,6 +337,24 @@
               <span class="adm-angka__label"><strong>Dilewati</strong><span class="adm-angka__ket">Sudah ada, pos sampah, atau alamat bentrok</span></span>
               <span class="adm-angka__nilai">{{ $angka($hitung[ImporWordpress::DILEWATI] ?? 0) }}</span>
             </div>
+            @if (array_sum($hitungMedia) > 0)
+              <div class="adm-angka__sel">
+                <span class="adm-angka__label"><strong>Gambar disalin</strong><span class="adm-angka__ket">Gambar dan dokumen di portal ini</span></span>
+                <span class="adm-angka__nilai">{{ $angka($hitungMedia['lokal']) }}</span>
+              </div>
+              @if ($hitungMedia['hilang'] > 0)
+                <div class="adm-angka__sel">
+                  <span class="adm-angka__label"><strong>Gambar hilang</strong><span class="adm-angka__ket">Sudah tidak ada di situs lama; dibuang dari berita</span></span>
+                  <span class="adm-angka__nilai">{{ $angka($hitungMedia['hilang']) }}</span>
+                </div>
+              @endif
+              @if ($hitungMedia['gagal'] > 0)
+                <div class="adm-angka__sel">
+                  <span class="adm-angka__label"><strong>Gagal diunduh</strong><span class="adm-angka__ket">Masih dimuat dari situs lama</span></span>
+                  <span class="adm-angka__nilai">{{ $angka($hitungMedia['gagal']) }}</span>
+                </div>
+              @endif
+            @endif
           </div>
           @php($adaHasil = ($hitung[ImporWordpress::BARU] ?? 0) + ($hitung[ImporWordpress::DIPERBARUI] ?? 0) > 0)
           @if ($status !== Impor::SELESAI || $adaHasil)
@@ -256,8 +363,8 @@
               <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="hentikan"><x-ikon name="x" />
                 Hentikan</button>
             @elseif ($status === Impor::BERHENTI)
-              <button type="button" class="adm-tombol" wire:click="lanjutkan" wire:loading.attr="disabled"
-                wire:target="lanjutkan"><x-ikon name="redo-2" /> {{ $galat ? 'Coba lagi' : 'Lanjutkan' }}</button>
+              <button type="button" class="adm-tombol" wire:click="lanjutkan" @disabled($mediaBerjalan)
+                wire:loading.attr="disabled" wire:target="lanjutkan"><x-ikon name="redo-2" /> {{ $galat ? 'Coba lagi' : 'Lanjutkan' }}</button>
             @endif
             @if (! $berjalan && $adaHasil)
               <a href="{{ route('admin.posts.index', ['sumber' => App\Models\Post::SOURCE_WORDPRESS]) }}" wire:navigate

@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Posts;
 
 use App\Models\Post;
 use App\Support\ImporWordpress;
+use App\Support\MediaWordpress;
 use App\Support\SumberWordpress;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Layout;
@@ -22,6 +23,10 @@ use Throwable;
  * yang memanggil langkah berikutnya lewat $this->js(), sehingga tidak ada permintaan panjang yang terpotong
  * max_execution_time dan kemajuannya tampil. Bila dihentikan atau galat, proses bisa dilanjutkan dari halaman
  * berikutnya; berita yang sudah diambil dilewati sehingga mengulang rentang yang sama aman.
+ *
+ * Sampul, gambar di isi, dan dokumen tiap berita ikut diunduh ke portal ini saat beritanya diambil. "Unduh gambar"
+ * adalah proses kedua dengan cara kerja yang sama (beberapa berita per langkah) untuk berita yang masih menaut ke
+ * situs lama: yang diambil sebelum gambar ikut diunduh, atau yang unduhannya gagal (App\Support\MediaWordpress).
  */
 #[Layout('layouts::admin')]
 #[Title('Ambil dari sistem lama')]
@@ -35,6 +40,9 @@ class Impor extends Component
 
     /** Baris riwayat terbaru yang disimpan (ikut bolak-balik di snapshot Livewire). */
     private const MAKS_LOG = 300;
+
+    /** Berita per langkah "Unduh gambar"; kecil karena gambar yang sudah hilang dijawab lambat oleh situs lama. */
+    private const MEDIA_PER_LANGKAH = 3;
 
     public string $dari = '';
 
@@ -78,7 +86,7 @@ class Impor extends Component
     #[Locked]
     public array $hitung = [];
 
-    /** @var list<array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string}> terbaru dulu */
+    /** @var list<array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string, statistik: ?array, media: ?array}> terbaru dulu */
     #[Locked]
     public array $log = [];
 
@@ -86,8 +94,25 @@ class Impor extends Component
     #[Locked]
     public array $kategoriBaru = [];
 
+    /** @var array{lokal: int, hilang: int, gagal: int} gambar dan berkas selama proses ini, menurut keadaannya */
+    #[Locked]
+    public array $hitungMedia = [];
+
     #[Locked]
     public ?string $galat = null;
+
+    /** Keadaan "Unduh gambar": '' (belum mulai), berjalan, berhenti (bisa dilanjutkan), selesai. */
+    #[Locked]
+    public string $statusMedia = '';
+
+    /**
+     * Kemajuan "Unduh gambar"; terakhir = ID berita terakhir yang diproses, sehingga berita yang gagal lagi tidak
+     * diulang pada putaran yang sama.
+     *
+     * @var array{total: int, diproses: int, lokal: int, hilang: int, gagal: int, terakhir: int}
+     */
+    #[Locked]
+    public array $media = [];
 
     public function mount(): void
     {
@@ -95,6 +120,7 @@ class Impor extends Component
 
         $this->pakaiBulan('ini');
         $this->hitung = $this->hitungKosong();
+        $this->hitungMedia = $this->mediaKosong();
     }
 
     /** Isi rentang dengan bulan ini (sampai hari ini) atau seluruh bulan lalu. */
@@ -147,7 +173,7 @@ class Impor extends Component
     {
         $this->authorize('import', Post::class);
 
-        if ($this->status === self::BERJALAN || ! $this->rentangSah()) {
+        if ($this->status === self::BERJALAN || $this->statusMedia === self::BERJALAN || ! $this->rentangSah()) {
             return;
         }
 
@@ -162,8 +188,11 @@ class Impor extends Component
         ];
         $this->halaman = $this->totalHalaman = $this->total = $this->diproses = 0;
         $this->hitung = $this->hitungKosong();
+        $this->hitungMedia = $this->mediaKosong();
         $this->log = $this->kategoriBaru = [];
         $this->galat = null;
+        // Hasil "Unduh gambar" sebelumnya tidak berlaku lagi: berita baru bisa menambah yang perlu dicoba.
+        $this->statusMedia = '';
         // Angka Cek jumlah berubah begitu berita mulai diambil.
         $this->lupakanCek();
         $this->status = self::BERJALAN;
@@ -193,7 +222,7 @@ class Impor extends Component
     {
         $this->authorize('import', Post::class);
 
-        if ($this->status !== self::BERHENTI) {
+        if ($this->status !== self::BERHENTI || $this->statusMedia === self::BERJALAN) {
             return;
         }
 
@@ -202,11 +231,56 @@ class Impor extends Component
         $this->langkah();
     }
 
+    /** Salin gambar dan berkas berita yang masih menaut ke situs lama ke portal ini. */
+    public function unduhMedia(): void
+    {
+        $this->authorize('import', Post::class);
+
+        if ($this->status === self::BERJALAN || $this->statusMedia === self::BERJALAN) {
+            return;
+        }
+
+        $this->media = ['total' => Post::query()->withPendingMedia()->count(), 'diproses' => 0, 'terakhir' => 0] + $this->mediaKosong();
+        $this->statusMedia = self::BERJALAN;
+
+        $this->langkahMedia();
+    }
+
+    /** Langkah berikutnya "Unduh gambar"; dipanggil berantai dari peramban selama proses berjalan. */
+    public function lanjutMedia(): void
+    {
+        $this->authorize('import', Post::class);
+
+        if ($this->statusMedia === self::BERJALAN) {
+            $this->langkahMedia();
+        }
+    }
+
+    public function hentikanMedia(): void
+    {
+        if ($this->statusMedia === self::BERJALAN) {
+            $this->statusMedia = self::BERHENTI;
+        }
+    }
+
+    public function lanjutkanMedia(): void
+    {
+        $this->authorize('import', Post::class);
+
+        if ($this->statusMedia !== self::BERHENTI || $this->status === self::BERJALAN) {
+            return;
+        }
+
+        $this->statusMedia = self::BERJALAN;
+        $this->langkahMedia();
+    }
+
     public function render()
     {
         return view('livewire.admin.posts.impor', [
             'domain' => SumberWordpress::domain(),
             'jumlahImpor' => Post::query()->fromSource(Post::SOURCE_WORDPRESS)->count(),
+            'jumlahTertunda' => Post::query()->withPendingMedia()->count(),
             'persen' => $this->total > 0 ? min(100, (int) floor($this->diproses / $this->total * 100)) : ($this->status === self::SELESAI ? 100 : 0),
         ]);
     }
@@ -248,6 +322,7 @@ class Impor extends Component
                     'post_id' => null,
                     'tautan' => null,
                     'statistik' => null,
+                    'media' => null,
                     'kategori_baru' => [],
                 ];
             }
@@ -272,10 +347,52 @@ class Impor extends Component
         $this->js('$wire.lanjut()');
     }
 
+    /** Salin gambar dan berkas beberapa berita yang masih menaut ke situs lama, lalu minta langkah berikutnya. */
+    private function langkahMedia(): void
+    {
+        $media = app(MediaWordpress::class);
+        $berita = Post::query()->withPendingMedia()
+            ->where('id', '>', $this->media['terakhir'])
+            ->orderBy('id')
+            ->limit(self::MEDIA_PER_LANGKAH)
+            ->get();
+
+        foreach ($berita as $post) {
+            $this->media['terakhir'] = $post->id;
+            $this->media['diproses']++;
+
+            try {
+                $hasil = $media->lokalkanBerita($post);
+            } catch (Throwable $e) {
+                report($e);
+
+                continue;
+            }
+
+            foreach (array_keys($this->mediaKosong()) as $keadaan) {
+                $this->media[$keadaan] += $hasil[$keadaan];
+            }
+        }
+
+        $this->media['total'] = max($this->media['total'], $this->media['diproses']);
+
+        if ($berita->count() < self::MEDIA_PER_LANGKAH) {
+            $this->statusMedia = self::SELESAI;
+
+            return;
+        }
+
+        $this->js('$wire.lanjutMedia()');
+    }
+
     private function catat(array $hasil): void
     {
         $this->diproses++;
         $this->hitung[$hasil['status']] = ($this->hitung[$hasil['status']] ?? 0) + 1;
+
+        foreach ($hasil['media'] ?? [] as $keadaan => $jumlah) {
+            $this->hitungMedia[$keadaan] += $jumlah;
+        }
 
         $this->kategoriBaru = array_values(array_unique([...$this->kategoriBaru, ...$hasil['kategori_baru']]));
 
@@ -316,5 +433,11 @@ class Impor extends Component
     private function hitungKosong(): array
     {
         return [ImporWordpress::BARU => 0, ImporWordpress::DIPERBARUI => 0, ImporWordpress::DILEWATI => 0];
+    }
+
+    /** @return array{lokal: int, hilang: int, gagal: int} */
+    private function mediaKosong(): array
+    {
+        return [MediaWordpress::LOKAL => 0, MediaWordpress::HILANG => 0, MediaWordpress::GAGAL => 0];
     }
 }

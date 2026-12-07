@@ -92,8 +92,16 @@ class GambarBawaanTest extends TestCase
         $this->assertTrue($impor->hasImage());
         $this->assertSame('https://situs-lama.test/a.jpg', $impor->thumbUrl(320));
 
-        // og:image tetap PNG lambang kota: pratinjau media sosial tidak semuanya membaca WebP.
-        $this->assertStringEndsWith('/image/kota-kendari.png', $hilang->imageUrl());
+        // og:image memakai versi JPEG gambar bawaan: pratinjau media sosial tidak semuanya membaca WebP.
+        $this->assertSame(asset(Gambar::BAGIKAN), $hilang->imageUrl());
+        $this->assertSame(asset(Gambar::BAGIKAN), $kosong->imageUrl());
+        $this->assertSame('https://situs-lama.test/a.jpg', $impor->imageUrl());
+
+        $info = getimagesize(public_path(Gambar::BAGIKAN));
+        $this->assertSame(
+            [Gambar::BAGIKAN_LEBAR, Gambar::BAGIKAN_TINGGI, 'image/jpeg'],
+            [$info[0], $info[1], $info['mime']],
+        );
     }
 
     public function test_missing_images_inside_content_are_replaced(): void
@@ -138,11 +146,10 @@ class GambarBawaanTest extends TestCase
             ->assertDontSee('hilang-isi.jpg');
     }
 
-    public function test_command_generates_the_default_webp(): void
+    public function test_command_generates_the_default_images(): void
     {
         $folder = storage_path('framework/testing/public-'.uniqid());
         File::ensureDirectoryExists($folder.'/image');
-        File::copy(public_path('image/kota-kendari.png'), $folder.'/image/kota-kendari.png');
         $asli = public_path();
         $this->app->usePublicPath($folder);
 
@@ -153,6 +160,10 @@ class GambarBawaanTest extends TestCase
 
             $info = getimagesize($folder.'/'.Gambar::BAWAAN);
             $this->assertSame([480, 280, 'image/webp'], [$info[0], $info[1], $info['mime']]);
+
+            // Gambar pratinjau tautan selalu 1200×630, berapa pun --lebar.
+            $info = getimagesize($folder.'/'.Gambar::BAGIKAN);
+            $this->assertSame([1200, 630, 'image/jpeg'], [$info[0], $info[1], $info['mime']]);
         } finally {
             $this->app->usePublicPath($asli);
             File::deleteDirectory($folder);

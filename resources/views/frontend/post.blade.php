@@ -7,39 +7,6 @@
       ? [['title' => $mainCategory->name, 'url' => $mainCategory->url()], ['title' => $post->title]]
       : [['title' => $post->title]];
 
-  $articleSchema = [
-      '@context' => 'https://schema.org',
-      '@type' => 'NewsArticle',
-      'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $url],
-      'headline' => str($post->title)->limit(110)->toString(),
-      'description' => $description,
-      'image' => [$post->imageUrl()],
-      'datePublished' => $post->created_at->toAtomString(),
-      'dateModified' => ($post->updated_at ?? $post->created_at)->toAtomString(),
-      'author' => [['@type' => 'Person', 'name' => $post->authorName()]],
-      'publisher' => [
-          '@type' => 'Organization',
-          'name' => config('app.name'),
-          'logo' => ['@type' => 'ImageObject', 'url' => asset('image/apple-touch-icon.png')],
-      ],
-      'articleSection' => $post->categories->pluck('name')->all(),
-      'inLanguage' => 'id-ID',
-  ];
-
-  $breadcrumbSchema = [
-      '@context' => 'https://schema.org',
-      '@type' => 'BreadcrumbList',
-      'itemListElement' => collect([['title' => 'Beranda', 'url' => route('home')], ...$breadcrumb])
-          ->values()
-          ->map(fn ($item, $i) => array_filter([
-              '@type' => 'ListItem',
-              'position' => $i + 1,
-              'name' => $item['title'],
-              'item' => $item['url'] ?? $url,
-          ]))
-          ->all(),
-  ];
-
   $shareText = $post->title;
   $shares = [
       ['label' => 'Facebook', 'icon' => 'fa-brands fa-facebook-f', 'url' => 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode($url), 'class' => 'bg-[#0866ff] hover:bg-[#1a50a6]'],
@@ -63,11 +30,13 @@
   $initial = str($post->authorName())->trim()->substr(0, 1)->upper();
 @endphp
 
-<x-layouts.app :title="$post->title" :description="$description" :image="$post->imageUrl()" :canonical="$url"
-  type="article" :publishedTime="$post->created_at->toAtomString()" :modifiedTime="$post->updated_at?->toAtomString()">
+<x-layouts.app :title="$post->title" :description="$description" :image="$post->imageUrl()" :imageAlt="$post->title"
+  :canonical="$url" type="article" :publishedTime="$post->created_at->toAtomString()"
+  :modifiedTime="$post->updated_at?->toAtomString()" :section="$mainCategory?->name" :author="$post->authorName()"
+  :feed="$mainCategory ? ['title' => $mainCategory->judul(), 'url' => route('categories.feed', $mainCategory)] : null">
   <x-slot:head>
-    <script type="application/ld+json">{!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
-    <script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+    <x-json-ld :data="\App\Support\Seo::artikel($post, $description)" />
+    <x-json-ld :data="\App\Support\Seo::remahRoti($breadcrumb, $url)" />
   </x-slot:head>
 
   <x-kolom>

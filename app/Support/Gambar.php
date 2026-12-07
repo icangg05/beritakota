@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\Storage;
  * Gambar siap tampil (diadaptasi dari kdi-kendarikota/app/Support/Gambar.php).
  *
  * url() memeriksa berkas fisiknya lewat App\Support\Berkas dan memakai gambar bawaan (BAWAAN, WebP) bila nilainya
- * kosong atau berkasnya tidak ada. URL situs lain (gambar berita hasil impor di situs lama) dipakai apa adanya;
- * bila ternyata gagal dimuat, peramban menukarnya ke gambar bawaan (resources/js/gambar-bawaan.js).
+ * kosong atau berkasnya tidak ada. URL situs lain (mis. gambar berita hasil impor yang belum berhasil disalin dari
+ * situs lama) dipakai apa adanya; bila ternyata gagal dimuat, peramban menukarnya ke gambar bawaan
+ * (resources/js/gambar-bawaan.js).
  *
  * kecil() membuat versi kecil WebP sekali saat pertama diminta lalu menyimpannya di storage/app/public/thumb/{lebar}/…,
  * dan membuatnya ulang bila berkas aslinya lebih baru. Bila berkas asli tidak ada: null. Bila GD tanpa WebP, berkas
@@ -20,9 +21,24 @@ final class Gambar
     /** Gambar bawaan di folder public/: WebP 1200×700 (rasio 12:7 foto berita), dibuat php artisan app:gambar-bawaan. */
     public const BAWAAN = 'image/bawaan.webp';
 
+    /**
+     * Versi JPEG 1200×630 gambar bawaan untuk pratinjau tautan (og:image) dan data terstruktur, karena sebagian
+     * aplikasi pesan belum membaca WebP. Dibuat bersama BAWAAN oleh php artisan app:gambar-bawaan.
+     */
+    public const BAGIKAN = 'image/bawaan.jpg';
+
+    public const BAGIKAN_LEBAR = 1200;
+
+    public const BAGIKAN_TINGGI = 630;
+
     public static function bawaan(): string
     {
         return asset(self::BAWAAN);
+    }
+
+    public static function bagikan(): string
+    {
+        return asset(self::BAGIKAN);
     }
 
     /** Nilai tidak kosong dan berkasnya benar-benar ada di server (lihat Berkas::path() untuk bentuk nilainya). */

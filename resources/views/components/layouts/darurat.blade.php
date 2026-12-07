@@ -14,7 +14,7 @@
   <meta name="robots" content="noindex, nofollow">
 
   <title>{{ $title }} - {{ config('app.name') }}</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('image/favicon-32.png') }}">
+  <x-ikon-situs />
   <meta name="theme-color" content="#173454">
 
   <script>
@@ -26,7 +26,8 @@
   </script>
 
   <link rel="preload" href="/fonts/exo-2/exo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-  @vite('resources/css/app.css')
+  {{-- ikon.js: ikon Font Awesome saja (resources/js/ikon.js); halaman galat tidak memuat app.js. --}}
+  @vite(['resources/css/app.css', 'resources/js/ikon.js'])
 </head>
 
 <body class="latar-kota bg-latar font-sans text-[14px] leading-normal text-teks antialiased lg:text-[17px] dark:bg-dark-latar dark:text-gray-200">
@@ -53,7 +54,6 @@
     </footer>
   </div>
 
-  <script src="{{ asset('js/all.min.js') }}" defer></script>
 </body>
 
 </html>

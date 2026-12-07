@@ -1,9 +1,10 @@
 {{-- Ajakan mengikuti kanal resmi Pemkot di bawah isi berita. --}}
 @php
-  $channels = [
-      ['label' => 'Ikuti Facebook Pemkot Kendari', 'icon' => 'fa-brands fa-facebook', 'url' => 'https://www.facebook.com/kendarikota.2025/', 'text' => 'text-[#1877f2]', 'button' => 'bg-[#1877f2] hover:bg-[#1466d1]'],
-      ['label' => 'Ikuti Instagram @kendarikotagoid', 'icon' => 'fa-brands fa-instagram', 'url' => 'https://www.instagram.com/kendarikotagoid/', 'text' => 'text-[#f00074]', 'button' => 'bg-[#f00074] hover:bg-[#cc0063]'],
-  ];
+  // Alamat akun diatur di config/seo.php; akun yang dikosongkan tidak tampil.
+  $channels = array_filter([
+      ['label' => 'Ikuti Facebook Pemkot Kendari', 'icon' => 'fa-brands fa-facebook', 'url' => config('seo.sosial.facebook'), 'text' => 'text-[#1877f2]', 'button' => 'bg-[#1877f2] hover:bg-[#1466d1]'],
+      ['label' => 'Ikuti Instagram @kendarikotagoid', 'icon' => 'fa-brands fa-instagram', 'url' => config('seo.sosial.instagram'), 'text' => 'text-[#f00074]', 'button' => 'bg-[#f00074] hover:bg-[#cc0063]'],
+  ], fn (array $channel) => filled($channel['url']));
 @endphp
 
 <div class="mt-[30px] grid gap-[15px]">

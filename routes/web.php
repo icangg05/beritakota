@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\LogoutController;
+use App\Http\Controllers\AlamatLamaController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostStatController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
+use App\Http\Middleware\AlihkanParameterLama;
 use App\Livewire\Admin;
 use App\Models\Category;
 use App\Models\Post;
@@ -27,15 +29,29 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 $publicMiddlewareExcept = [StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class];
 
 Route::withoutMiddleware($publicMiddlewareExcept)->group(function () {
-    Route::get('/', HomeController::class)->name('home');
+    Route::get('/', HomeController::class)->middleware(AlihkanParameterLama::class)->name('home');
     Route::get('/search', [SearchController::class, 'index'])->name('search');
     Route::get('/search/suggest', [SearchController::class, 'suggest'])
         ->middleware('throttle:60,1')
         ->name('search.suggest');
     Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
 
+    // Sitemap (indeks + pecahannya), RSS, dan robots.txt; lihat SeoController.
     Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+    Route::get('/sitemap-halaman.xml', [SeoController::class, 'sitemapHalaman'])->name('sitemap.halaman');
+    Route::get('/sitemap-berita-{halaman}.xml', [SeoController::class, 'sitemapBerita'])
+        ->where('halaman', '[1-9][0-9]{0,4}')
+        ->name('sitemap.berita');
+    Route::get('/sitemap-news.xml', [SeoController::class, 'sitemapNews'])->name('sitemap.news');
+    Route::get('/feed', [SeoController::class, 'feed'])->name('feed');
+    Route::get('/category/{category}/feed', [SeoController::class, 'feedKategori'])->name('categories.feed');
     Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+
+    // Alamat situs lama (WordPress) yang bentuknya berbeda: dialihkan permanen ke alamat baru.
+    Route::get('/category/{category}/page/{halaman}', [AlamatLamaController::class, 'halamanKategori'])
+        ->where('halaman', '[0-9]{1,6}');
+    Route::get('/page/{halaman}', [AlamatLamaController::class, 'halaman'])->where('halaman', '[0-9]{1,6}');
+    Route::get('/tag/{tag}', [AlamatLamaController::class, 'tag']);
 
     Route::middleware('throttle:60,1')->group(function () {
         Route::post('/posts/{post}/view', [PostStatController::class, 'view'])->name('posts.view');
