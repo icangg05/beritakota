@@ -27,4 +27,10 @@ class PostFactory extends Factory
             'created_at' => fake()->dateTimeBetween('-1 year'),
         ];
     }
+
+    /** Draf: tersimpan di panel, tidak tampil di portal. */
+    public function draft(): static
+    {
+        return $this->state(fn () => ['status' => Post::STATUS_DRAFT]);
+    }
 }

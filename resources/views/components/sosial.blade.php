@@ -1,60 +1,88 @@
 {{--
-  Tautan media sosial Pemkot Kendari dengan logo resmi berwarna asli tiap aplikasi (SVG sebaris, tidak
-  bergantung Font Awesome). Ukuran "kecil" untuk bar tanggal; "besar" untuk kaki: logo di atas keping putih
-  agar warna merek tetap terbaca di latar biru.
+  Tautan media sosial Pemkot Kendari dengan logo resmi berwarna asli tiap aplikasi (components/sosial/logo).
+  Ukuran "kecil" untuk bar tanggal: deret logo saja. "daftar" untuk kaki: satu baris per akun berisi logo di atas
+  keping kaca (utilitas keping-kaca di app.css), nama aplikasi, dan nama akunnya. "ikuti" untuk ajakan di bawah isi
+  berita (components/berita/ikuti): susunan yang sama di atas kertas putih, satu kotak bertepi garis yang terbagi
+  per akun (berdampingan mulai md), dengan keping "Ikuti" bertepi `aksi` yang terisi saat disorot.
+  kanal: batasi akun yang tampil, mis. ['facebook', 'instagram']; kosong berarti semua.
 --}}
-@props(['ukuran' => 'kecil'])
+@props(['ukuran' => 'kecil', 'kanal' => null])
 
 @php
-  // ID gradien Instagram unik per pemakaian; komponen ini tampil dua kali di satu halaman.
-  $igGradien = 'ig-gradien-' . \Illuminate\Support\Str::random(6);
+  // Nama akun dibaca dari alamatnya, mis. https://www.instagram.com/kendarikotagoid/ menjadi @kendarikotagoid.
+  // Alamat yang segmen pertamanya bukan nama akun (profile.php, /channel/...) tampil tanpa nama akun.
+  $akun = function (string $url): ?string {
+      $segmen = explode('/', trim((string) parse_url($url, PHP_URL_PATH), '/'))[0];
+      $bukanAkun = ['channel', 'c', 'user', 'pages', 'people', 'groups', 'p', 'watch', 'profile.php'];
+
+      return preg_match('/^@?[\w.\-]{3,}$/', $segmen) === 1 && !in_array(strtolower($segmen), $bukanAkun, true)
+          ? '@' . ltrim($segmen, '@')
+          : null;
+  };
+
   // Alamat akun diatur di config/seo.php (dipakai juga data terstruktur); akun yang dikosongkan tidak tampil.
   $socials = collect(['facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube'])
       ->map(fn (string $label, string $kunci) => ['label' => $label, 'kunci' => $kunci, 'url' => config('seo.sosial.' . $kunci)])
-      ->filter(fn (array $social) => filled($social['url']))
+      ->filter(fn (array $social) => filled($social['url']) && ($kanal === null || in_array($social['kunci'], $kanal, true)))
       ->values();
-  $besar = $ukuran === 'besar';
 @endphp
 
-<div {{ $attributes->class(['flex items-center', 'gap-1.5' => !$besar, 'flex-wrap justify-center gap-2.5' => $besar]) }}>
-  @foreach ($socials as $social)
-    <a href="{{ $social['url'] }}" target="_blank" rel="noopener" aria-label="{{ $social['label'] }}"
-      @class([
-          'flex shrink-0 items-center justify-center transition-transform duration-300 hover:-translate-y-0.5',
-          'size-[22px]' => !$besar,
-          'size-10 rounded-[6px] bg-white shadow-sm' => $besar,
-      ])>
-      <svg viewBox="0 0 24 24" aria-hidden="true" @class(['size-5' => !$besar, 'size-6' => $besar])>
-        @switch($social['kunci'])
-          @case('facebook')
-            <circle cx="12" cy="12" r="11.5" fill="#fff" />
-            <path fill="#0866ff"
-              d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" />
-          @break
-
-          @case('instagram')
-            <defs>
-              <radialGradient id="{{ $igGradien }}" cx="0.28" cy="1.08" r="1.3">
-                <stop offset="0" stop-color="#fdf497" />
-                <stop offset="0.08" stop-color="#fdf497" />
-                <stop offset="0.45" stop-color="#fd5949" />
-                <stop offset="0.62" stop-color="#d6249f" />
-                <stop offset="0.95" stop-color="#285aeb" />
-              </radialGradient>
-            </defs>
-            <rect width="24" height="24" rx="6.5" fill="url(#{{ $igGradien }})" />
-            <rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.8" />
-            <circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.8" />
-            <circle cx="16.25" cy="7.75" r="1.05" fill="#fff" />
-          @break
-
-          @case('youtube')
-            <path fill="#ff0000"
-              d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814Z" />
-            <path fill="#fff" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568Z" />
-          @break
-        @endswitch
-      </svg>
-    </a>
-  @endforeach
-</div>
+@if ($ukuran === 'daftar')
+  @if ($socials->isNotEmpty())
+    <ul {{ $attributes->class(['divide-y divide-white/15 overflow-hidden rounded-[5px] border border-white/20']) }}>
+      @foreach ($socials as $social)
+        <li>
+          <a href="{{ $social['url'] }}" target="_blank" rel="noopener"
+            class="group flex items-center gap-3 px-3 py-2.5 -outline-offset-2 transition-colors duration-300 hover:bg-white/10">
+            <span class="keping-kaca flex size-10 shrink-0 items-center justify-center rounded-[6px]">
+              <x-sosial.logo :kunci="$social['kunci']" class="size-6" />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm leading-tight font-bold text-white">{{ $social['label'] }}</span>
+              @if ($namaAkun = $akun($social['url']))
+                <bdi translate="no" class="mt-1 block truncate text-[13px] leading-tight text-white/80">{{ $namaAkun }}</bdi>
+              @endif
+            </span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-white/70 transition-[translate,color] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none rtl:group-hover:-translate-x-0.5"
+              aria-hidden="true"></i>
+            <span class="sr-only">(buka di tab baru)</span>
+          </a>
+        </li>
+      @endforeach
+    </ul>
+  @endif
+@elseif ($ukuran === 'ikuti')
+  @if ($socials->isNotEmpty())
+    <ul
+      {{ $attributes->class(['grid divide-y divide-garis overflow-hidden rounded-[5px] border border-garis md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0 dark:divide-dark-garis dark:border-dark-garis']) }}>
+      @foreach ($socials as $social)
+        <li class="min-w-0">
+          <a href="{{ $social['url'] }}" target="_blank" rel="noopener"
+            class="group flex h-full items-center gap-3 px-3.5 py-3 -outline-offset-2 transition-colors duration-300 hover:bg-bilah dark:hover:bg-dark-secondary">
+            <x-sosial.logo :kunci="$social['kunci']" class="size-9 shrink-0" />
+            <span class="min-w-0 flex-1">
+              <span class="block text-[15px] leading-tight font-bold text-teks dark:text-gray-100">{{ $social['label'] }}</span>
+              <bdi translate="no"
+                class="mt-1 block truncate text-[13px] leading-tight text-teks-2 dark:text-gray-400">{{ $akun($social['url']) ?? 'Pemkot Kendari' }}</bdi>
+            </span>
+            <span
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-aksi px-3 py-1.5 text-[13px] leading-none font-bold text-aksi transition-colors duration-300 group-hover:bg-aksi group-hover:text-white dark:border-aksi-terang dark:text-aksi-terang dark:group-hover:bg-aksi-terang dark:group-hover:text-dark-latar">
+              Ikuti
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+            </span>
+            <span class="sr-only">Pemkot Kendari (buka di tab baru)</span>
+          </a>
+        </li>
+      @endforeach
+    </ul>
+  @endif
+@else
+  <div {{ $attributes->class(['flex items-center gap-1.5']) }}>
+    @foreach ($socials as $social)
+      <a href="{{ $social['url'] }}" target="_blank" rel="noopener" aria-label="{{ $social['label'] }}"
+        class="flex size-[22px] shrink-0 items-center justify-center transition-transform duration-300 hover:-translate-y-0.5">
+        <x-sosial.logo :kunci="$social['kunci']" class="size-5" />
+      </a>
+    @endforeach
+  </div>
+@endif

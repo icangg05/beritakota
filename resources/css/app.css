@@ -71,7 +71,7 @@
 
   --shadow-kartu: 0 0 5px 0 rgb(0 0 0 / 0.1);
   --shadow-kepala: 0 1px 4px rgb(0 0 0 / 0.16);
-  --shadow-bilah-bawah: 0 -7px 10px rgb(0 0 0 / 0.1);
+  --shadow-bilah-bawah: 0 10px 28px -12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.16);
   --shadow-menu: 0 12px 22px -10px rgb(0 0 0 / 0.28);
 
   --animate-ticker: ticker 50s linear infinite;
@@ -89,6 +89,17 @@
 @layer base {
   [x-cloak] {
     display: none !important;
+  }
+
+  /* Tema hanya ditentukan kelas light/dark di <html> (tombol tema), tidak pernah oleh tema perangkat. color-scheme
+     membuat bagian yang digambar peramban (kanvas, scrollbar, kontrol formulir) ikut tema situs; "only light" juga
+     melarang peramban menggelapkan sendiri halaman terang saat perangkat memakai mode gelap. */
+  html {
+    color-scheme: only light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   *,
@@ -253,8 +264,97 @@
   background-image: linear-gradient(180deg, rgb(10 10 10 / 0) 0%, rgb(10 10 10 / 0.45) 35%, rgb(10 10 10 / 0.88) 70%, rgb(10 10 10 / 0.92) 100%);
 }
 
+/* Keping kaca kecil di atas navy (logo sosial di kaki): isian putih tembus bergradien, garis dalam tipis, kilau di
+   tepi atas, bayang jatuh lembut, dan blur latar. */
+@utility keping-kaca {
+  background-image: linear-gradient(135deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.07));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 6px 14px -8px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
 @utility tirai-tinggi {
   background-image: linear-gradient(180deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.5) 40%, rgb(0 0 0 / 0.9) 72%, rgb(0 0 0 / 0.92) 100%);
+}
+
+/* Garis rambut di tepi dalam sampul berita, supaya foto berlatar putih (atau foto gelap di mode gelap) tetap
+   terlihat batasnya di atas kertas halaman. Outline ber-offset negatif digambar di atas foto dan mengikuti
+   sudutnya tanpa mengubah ukuran gambar. Dipasang di <img> sampul; di kartu overlay di tirainya, yang menutupi foto. */
+@utility tepi-sampul {
+  outline: 1px solid rgb(0 0 0 / 0.12);
+  outline-offset: -1px;
+
+  &:where(.dark *) {
+    outline-color: rgb(255 255 255 / 0.14);
+  }
+}
+
+/*
+  Penampil gambar halaman berita (components/berita/penampil.blade.php, resources/js/penampil.js): <dialog> selayar
+  penuh. Gambar yang bisa dibuka berkursor kaca pembesar. Saat gambar berganti (data-muat) gambar lama memudar dan
+  pemutar baru muncul bila pemuatan lebih lama dari 200ms; data-tunggal (hanya satu gambar) menyembunyikan panah dan
+  deret gambar kecil; data-status="keluar" memudarkan penampil sebelum ditutup.
+*/
+[data-penampil-pemicu] {
+  cursor: zoom-in;
+}
+
+.penampil [data-penampil-gambar] {
+  transition: opacity 180ms ease-out;
+}
+
+.penampil[data-muat] [data-penampil-gambar] {
+  opacity: 0;
+  transition-duration: 0ms;
+}
+
+.penampil [data-penampil-muat] {
+  opacity: 0;
+}
+
+.penampil[data-muat] [data-penampil-muat] {
+  opacity: 1;
+  transition: opacity 150ms ease-out 200ms;
+}
+
+.penampil[data-tunggal] :is([data-penampil-sebelum], [data-penampil-sesudah], [data-penampil-deret]) {
+  display: none;
+}
+
+.penampil[data-status='keluar'] {
+  opacity: 0;
+  transition: opacity 150ms ease-in;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .penampil[open] {
+    animation: penampil-masuk 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .penampil[open] [data-penampil-panggung] {
+    animation: penampil-naik 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .penampil,
+  .penampil * {
+    transition-duration: 0ms !important;
+  }
+}
+
+@keyframes penampil-masuk {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes penampil-naik {
+  from {
+    scale: 0.97;
+  }
 }
 
 /* Ticker berita terkini: berhenti saat disorot, diam bagi yang memilih gerak minimal. Pada bahasa Arab (RTL)
@@ -466,10 +566,38 @@
   background: transparent !important;
 }
 
+/*
+  Media dari editor panel (resources/js/admin/editor/media.js): gambar <figure data-rata>, video
+  <div data-youtube-video data-rata>, dan galeri <figure data-galeri data-kolom>. Lebar ditulis editor sebagai
+  style="width: N%" dari lebar kolom isi; data-rata kiri/kanan mengapung dengan teks mengalir di sisinya mulai
+  40rem, sedangkan di HP semuanya berdiri sendiri di tengah dengan lebar minimal 16rem agar tetap terbaca.
+  Nilai kedua atribut dibatasi App\Support\ContentSanitizer.
+*/
+.prose {
+  display: flow-root;
+}
+
+.prose :where(h2, h3, h4, hr, table, blockquote, aside, figure, div[data-youtube-video]) {
+  clear: both;
+}
+
+.prose :where(figure[data-rata], div[data-youtube-video]) {
+  max-width: 100%;
+  min-width: min(100%, 16rem);
+  margin-inline: auto;
+}
+
+.prose div[data-youtube-video] {
+  margin-block: 2em;
+}
+
 .prose div[data-youtube-video] iframe {
+  display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 7px;
 }
 
 .prose img {
@@ -477,23 +605,147 @@
   border-radius: 7px;
 }
 
-/* Galeri gambar WordPress: kisi rapat, gambar dipotong seragam. */
+.prose figure[data-rata] img {
+  width: 100%;
+  margin: 0;
+}
+
+.prose figcaption {
+  text-align: center;
+}
+
+@media (min-width: 40rem) {
+  .prose :where([data-rata='kiri'], [data-rata='kanan']) {
+    min-width: 0;
+    margin-block: 0.35em 1em;
+  }
+
+  .prose [data-rata='kiri'] {
+    float: left;
+    float: inline-start;
+    margin-inline: 0 1.5em;
+  }
+
+  .prose [data-rata='kanan'] {
+    float: right;
+    float: inline-end;
+    margin-inline: 1.5em 0;
+  }
+}
+
+/*
+  Galeri gambar: kisi rapat, gambar dipotong seragam 3:2. Galeri impor WordPress (tanpa data-galeri) mengisi
+  kolom otomatis; galeri dari editor memakai jumlah kolom yang dipilih, dua kolom di HP.
+*/
 .prose figure:has(> figure) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0.5rem;
 }
 
+.prose figure[data-galeri] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.prose figure[data-galeri][data-kolom='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 40rem) {
+  .prose figure[data-galeri][data-kolom='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .prose figure[data-galeri][data-kolom='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .prose figure[data-galeri][data-kolom='5'] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .prose figure[data-galeri][data-kolom='6'] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 .prose figure > figure {
+  min-width: 0;
   margin: 0;
 }
 
 .prose figure > figure img {
   width: 100%;
-  height: 100%;
   margin: 0;
   aspect-ratio: 3 / 2;
   object-fit: cover;
+}
+
+.prose figure > figure figcaption {
+  margin-top: 0.375rem;
+  font-size: 0.8125em;
+  line-height: 1.35;
+}
+
+/*
+  Tabel dari editor: selebar kolom isi, sel bergaris, baris judul berlatar. Di HP tabel menjadi kotak yang digulir
+  mendatar (tanpa pembungkus, karena editor menulis <table> polos) dengan sel selebar minimal 6rem.
+*/
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+@media (max-width: 39.99rem) {
+  .prose table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .prose :where(th, td) {
+    min-width: 6rem;
+  }
+}
+
+.prose :where(th, td) {
+  padding: 0.5em 0.75em;
+  border: 1px solid var(--color-garis-isian);
+  text-align: start;
+  vertical-align: top;
+}
+
+.dark .prose :where(th, td) {
+  border-color: var(--color-dark-garis);
+}
+
+.prose th {
+  background: var(--color-bilah);
+}
+
+.dark .prose th {
+  background: var(--color-dark-secondary);
+}
+
+.prose :where(th, td) > :where(p) {
+  margin: 0;
+}
+
+.prose :where(th, td) > :where(p) + :where(p) {
+  margin-top: 0.5em;
+}
+
+/* Lampiran dari editor (/storage/berkas/…): ikon penjepit kertas di depan tautannya. */
+.prose a[href*='/storage/berkas/']::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.15em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 /* Google Translate (pilihan ID/EN/AR di bilah atas, components/pilih-bahasa): sembunyikan bilah, tooltip, dan

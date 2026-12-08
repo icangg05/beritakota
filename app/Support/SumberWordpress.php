@@ -106,7 +106,7 @@ final class SumberWordpress
         $pola = '#https?://'.preg_quote(preg_replace('#^https?://#i', '', $lama), '#').'(?![\w.-])#i';
         $berubah = 0;
 
-        Post::query()
+        Post::withDrafts()
             ->fromSource(Post::SOURCE_WORDPRESS)
             ->select(['id', 'image', 'content', 'source_url'])
             ->chunkById(100, function ($posts) use ($pola, $baru, &$berubah) {

@@ -1,5 +1,5 @@
 <div class="adm-tumpuk">
-  <x-admin.kepala :judul="$user ? 'Sunting pengguna' : 'Tambah pengguna'"
+  <x-admin.kepala ikon="users" :judul="$user ? 'Sunting pengguna' : 'Tambah pengguna'"
     :keterangan="$user ? 'Perbarui data akun ' . $user->name . '.' : 'Buat akun baru untuk admin atau editor portal.'"
     :kembali="route('admin.users.index')" kembali-label="Daftar pengguna" />
 

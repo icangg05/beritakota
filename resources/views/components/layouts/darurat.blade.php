@@ -15,6 +15,7 @@
 
   <title>{{ $title }} - {{ config('app.name') }}</title>
   <x-ikon-situs />
+  <meta name="color-scheme" content="only light">
   <meta name="theme-color" content="#173454">
 
   <script>

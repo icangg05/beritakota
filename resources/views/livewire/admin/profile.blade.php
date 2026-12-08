@@ -1,7 +1,7 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Profil saya" keterangan="Nama Anda tampil sebagai penulis di setiap berita yang Anda terbitkan." />
+  <x-admin.kepala ikon="user-round" judul="Profil saya" keterangan="Nama Anda tampil sebagai penulis di setiap berita yang Anda terbitkan." />
 
   {{-- Informasi akun di kiri, ganti kata sandi di kanan; turun jadi satu kolom di layar sempit. --}}
   <div class="adm-kisi adm-kisi--dua adm-kisi--setinggi">

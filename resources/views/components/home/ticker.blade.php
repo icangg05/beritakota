@@ -1,4 +1,6 @@
-{{-- Ticker "Berita Terkini": judul berjalan, berhenti saat disorot, bisa ditutup. --}}
+{{-- Ticker "Berita Terkini": judul berjalan, berhenti saat disorot, bisa ditutup. Tiap judul didahului ikon menara
+     siaran kuning (kabar yang sedang disiarkan). Ikon ini hanya untuk ticker: judul blok "Berita Terbaru" memakai
+     koran dan pil "Terbaru" di sidebar memakai jam. --}}
 @props(['posts'])
 
 @if ($posts->isNotEmpty())
@@ -11,8 +13,7 @@
           @foreach ([false, true] as $copy)
             @foreach ($posts as $item)
               <span class="me-10 inline-flex items-center" @if ($copy) aria-hidden="true" @endif>
-                <span class="me-2.5 size-0 border-y-[7px] border-s-[10px] border-y-transparent border-s-ticker"
-                  aria-hidden="true"></span>
+                <i class="fa-solid fa-tower-broadcast me-2.5 text-[0.95em] text-ticker" aria-hidden="true"></i>
                 <a href="{{ $item->url() }}" @if ($copy) tabindex="-1" @endif
                   class="font-medium text-white hover:underline">{{ $item->title }}</a>
               </span>

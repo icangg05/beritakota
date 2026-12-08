@@ -1,7 +1,7 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Pengaturan" keterangan="Batas ukuran dan kompres gambar untuk semua unggahan di panel, serta alamat situs berita lama." />
+  <x-admin.kepala ikon="settings" judul="Pengaturan" keterangan="Batas ukuran dan kompres gambar untuk semua unggahan di panel, serta alamat situs berita lama." />
 
   {{-- Batas unggahan di kiri, sumber sistem lama di kanan; turun jadi satu kolom di layar sempit. --}}
   <div class="adm-kisi adm-kisi--dua">

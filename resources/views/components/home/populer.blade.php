@@ -8,16 +8,7 @@
         <i class="fa-solid fa-fire text-[0.9em]" aria-hidden="true"></i>
         Terpopuler
       </h2>
-      <div class="flex gap-1.5">
-        <button type="button" data-carousel-prev aria-label="Geser ke kiri"
-          class="inline-flex h-[30px] items-center rounded-[5px] bg-aksi px-3.5 text-[13px] text-white transition-colors duration-300 hover:bg-aksi-hover">
-          <i class="fa-solid fa-angle-left" aria-hidden="true"></i>
-        </button>
-        <button type="button" data-carousel-next aria-label="Geser ke kanan"
-          class="inline-flex h-[30px] items-center rounded-[5px] bg-aksi px-3.5 text-[13px] text-white transition-colors duration-300 hover:bg-aksi-hover">
-          <i class="fa-solid fa-angle-right" aria-hidden="true"></i>
-        </button>
-      </div>
+      <x-berita.panah-geser />
     </div>
 
     <div class="swiper" data-carousel="2,3,4">
@@ -25,7 +16,7 @@
         @foreach ($posts as $item)
           <div class="swiper-slide">
             <x-berita.overlay :news="$item" :tall="true" height="h-[260px] md:h-[280px]" radius="rounded-[5px]"
-              titleClass="text-sm font-bold" />
+              titleClass="text-sm font-bold" position="object-top" />
           </div>
         @endforeach
       </div>

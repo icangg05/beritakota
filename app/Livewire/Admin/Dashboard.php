@@ -17,14 +17,17 @@ class Dashboard extends Component
     {
         $user = auth()->user();
 
-        // Editor hanya melihat statistik berita miliknya.
-        $posts = Post::query()->when(! $user->isAdmin(), fn ($q) => $q->where('user_id', $user->id));
+        // Editor hanya melihat statistik berita miliknya. Angka menghitung berita terbit; draf dihitung terpisah.
+        $milik = fn ($q) => $q->when(! $user->isAdmin(), fn ($q) => $q->where('user_id', $user->id));
+        $posts = Post::query()->tap($milik);
+        $jumlahDraf = Post::drafts()->tap($milik)->count();
+        $ketDraf = $jumlahDraf > 0 ? ' · '.number_format($jumlahDraf, 0, ',', '.').' draf' : '';
 
         return view('livewire.admin.dashboard', [
             // Tiap angka membawa ikon, keterangan, dan tujuan tautan (null bila pengguna tak berhak membuka halamannya).
             'stats' => [
                 ['label' => 'Berita', 'ikon' => 'newspaper', 'value' => (clone $posts)->count(),
-                    'ket' => $user->isAdmin() ? 'artikel diterbitkan' : 'artikel tulisan Anda', 'rute' => 'admin.posts.index'],
+                    'ket' => ($user->isAdmin() ? 'artikel diterbitkan' : 'artikel Anda yang terbit').$ketDraf, 'rute' => 'admin.posts.index'],
                 ['label' => 'Dibaca', 'ikon' => 'eye', 'value' => (int) (clone $posts)->sum('views'),
                     'ket' => 'total kunjungan berita', 'rute' => null],
                 ['label' => 'Dibagikan', 'ikon' => 'share-2', 'value' => (int) (clone $posts)->sum('shares'),
@@ -41,7 +44,8 @@ class Dashboard extends Component
                 ->orderByDesc('posts_count')
                 ->orderBy('name')
                 ->get(['id', 'name', 'slug']),
-            'latestPosts' => (clone $posts)->with(['user:id,name', 'categories:id,name'])->latestFirst()->limit(5)->get(),
+            // Draf ikut tampil (berlencana) supaya tulisan yang belum selesai mudah dilanjutkan.
+            'latestPosts' => (clone $posts)->withDrafts()->with(['user:id,name', 'categories:id,name'])->latestFirst()->limit(5)->get(),
             // Hanya berita yang sudah pernah dibaca; tanpa kunjungan, peringkat tidak bermakna.
             'popularPosts' => (clone $posts)->where('views', '>', 0)->orderByDesc('views')->limit(5)->get(['id', 'title', 'slug', 'views', 'shares']),
         ]);

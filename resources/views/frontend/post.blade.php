@@ -28,6 +28,12 @@
   $content = \App\Support\Gambar::perbaikiIsi((string) $post->content);
   $contentWithAlsoRead = $alsoRead ? insert_after_paragraph($content, $alsoReadHtml) : null;
   $initial = str($post->authorName())->trim()->substr(0, 1)->upper();
+
+  // Perkiraan lama membaca, rumusnya sama dengan penghitung di editor admin (hitung() di
+  // resources/js/admin/rich-editor.js): 200 kata per menit, dibulatkan ke atas, paling sedikit 1 menit.
+  $teksIsi = html_entity_decode(preg_replace('/<[^>]*>/', ' ', (string) $post->content), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+  $jumlahKata = count(preg_split('/\s+/u', $teksIsi, -1, PREG_SPLIT_NO_EMPTY));
+  $menitBaca = max(1, (int) ceil($jumlahKata / 200));
 @endphp
 
 <x-layouts.app :title="$post->title" :description="$description" :image="$post->imageUrl()" :imageAlt="$post->title"
@@ -40,7 +46,9 @@
   </x-slot:head>
 
   <x-kolom>
-    <article data-view-url="{{ route('posts.view', $post) }}">
+    {{-- data-penampil-lingkup: sampul dan gambar di isi berita bisa diklik untuk dibuka di penampil gambar
+         (components/berita/penampil, resources/js/penampil.js). --}}
+    <article data-view-url="{{ route('posts.view', $post) }}" data-penampil-lingkup>
       <h1 class="mb-[15px] text-2xl leading-[1.2] font-bold text-teks lg:text-[30px] dark:text-gray-100">
         {{ $post->title }}
       </h1>
@@ -58,8 +66,15 @@
                 <x-berita.lencana :category="$item" class="ml-1" />
               @endforeach
             </p>
-            <p class="text-xs text-teks-2 dark:text-gray-400">
+            {{-- Waktu terbit dan perkiraan lama baca: masing-masing berikon, jadi cukup dipisah jarak (tanpa titik
+                 pemisah yang bisa tertinggal sendirian saat baris terlipat di HP). --}}
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-teks-2 dark:text-gray-400">
               <x-berita.tanggal :news="$post" :time="true" />
+              <span class="inline-flex items-center gap-1.5"
+                title="Perkiraan waktu membaca, {{ number_format($jumlahKata, 0, ',', '.') }} kata">
+                <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                {{ $menitBaca }} menit baca
+              </span>
             </p>
           </div>
         </div>
@@ -105,12 +120,26 @@
         </div>
       </div>
 
-      {{-- Gambar utama --}}
-      <img src="{{ $post->thumbUrl(1280) }}" alt="{{ $post->title }}" fetchpriority="high"
-        class="mb-2.5 w-full rounded-[7px] bg-garis dark:bg-dark-garis">
+      {{-- Gambar utama: tombol pembuka penampil gambar (berkas aslinya di data-penuh). Berita tanpa sampul memakai
+           gambar bawaan dan tidak bisa diperbesar. --}}
+      @if ($post->hasImage())
+        <button type="button" data-penampil-pemicu data-penuh="{{ $post->imageUrl() }}"
+          aria-label="Perbesar gambar utama" class="group relative mb-2.5 block w-full rounded-[7px]">
+          <img src="{{ $post->thumbUrl(1280) }}" alt="{{ $post->title }}" fetchpriority="high"
+            class="tepi-sampul w-full rounded-[7px] bg-garis dark:bg-dark-garis">
+          <span
+            class="pointer-events-none absolute end-2.5 top-2.5 flex size-8 items-center justify-center rounded-[5px] bg-black/55 text-sm text-white transition-colors duration-300 group-hover:bg-black/75"
+            aria-hidden="true">
+            <i class="fa-solid fa-expand"></i>
+          </span>
+        </button>
+      @else
+        <img src="{{ $post->thumbUrl(1280) }}" alt="{{ $post->title }}" fetchpriority="high"
+          class="tepi-sampul mb-2.5 w-full rounded-[7px] bg-garis dark:bg-dark-garis">
+      @endif
 
       {{-- Isi berita --}}
-      <div
+      <div data-penampil-isi
         class="prose prose-base mt-5 max-w-none text-base leading-[1.65] lg:text-[17px] dark:prose-invert prose-headings:font-bold prose-a:font-medium">
         {!! $contentWithAlsoRead ?? $content !!}
         @if ($alsoRead && $contentWithAlsoRead === null)
@@ -129,16 +158,7 @@
               <i class="fa-solid fa-layer-group text-[0.85em]" aria-hidden="true"></i>
               Berita Terkait
             </h2>
-            <div class="flex gap-1.5">
-              <button type="button" data-carousel-prev aria-label="Geser ke kiri"
-                class="inline-flex h-[30px] items-center rounded-[5px] bg-aksi px-3.5 text-[13px] text-white transition-colors duration-300 hover:bg-aksi-hover">
-                <i class="fa-solid fa-angle-left" aria-hidden="true"></i>
-              </button>
-              <button type="button" data-carousel-next aria-label="Geser ke kanan"
-                class="inline-flex h-[30px] items-center rounded-[5px] bg-aksi px-3.5 text-[13px] text-white transition-colors duration-300 hover:bg-aksi-hover">
-                <i class="fa-solid fa-angle-right" aria-hidden="true"></i>
-              </button>
-            </div>
+            <x-berita.panah-geser />
           </div>
           <div class="swiper" data-carousel="1,2,3">
             <div class="swiper-wrapper">
@@ -146,11 +166,11 @@
                 <article class="swiper-slide">
                   <a href="{{ $item->url() }}" tabindex="-1" aria-hidden="true" class="block">
                     <img src="{{ $item->thumbUrl(480) }}" alt="{{ $item->title }}" loading="lazy"
-                      class="aspect-[12/7] w-full rounded-[7px] bg-garis object-cover dark:bg-dark-garis">
+                      class="tepi-sampul aspect-[12/7] w-full rounded-[7px] bg-garis object-cover dark:bg-dark-garis">
                   </a>
                   <h3 class="mt-2 px-[5px] text-base leading-[1.3] font-bold md:text-sm">
                     <a href="{{ $item->url() }}"
-                      class="text-teks-2 transition-colors duration-500 hover:text-aksi dark:text-gray-100 dark:hover:text-aksi-terang">{{ $item->title }}</a>
+                      class="line-clamp-3 text-teks-2 transition-colors duration-500 hover:text-aksi dark:text-gray-100 dark:hover:text-aksi-terang">{{ $item->title }}</a>
                   </h3>
                 </article>
               @endforeach
@@ -160,6 +180,8 @@
         </section>
       @endif
     </article>
+
+    <x-berita.penampil />
 
     <x-slot:sidebar>
       <x-berita.sidebar title="Terbaru" :posts="$latestNews" />

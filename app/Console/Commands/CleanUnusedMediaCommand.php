@@ -11,33 +11,37 @@ class CleanUnusedMediaCommand extends Command
     protected $signature = 'app:clean-media
         {--dry-run : Tampilkan file yang akan dihapus tanpa menghapusnya}';
 
-    protected $description = 'Hapus gambar di storage/app/public/images yang tidak dipakai oleh berita mana pun.';
+    protected $description = 'Hapus gambar dan lampiran di storage/app/public (images, berkas) yang tidak dipakai oleh berita mana pun.';
+
+    /** Folder unggahan di disk public: gambar sampul dan isi berita, serta lampiran dari editor dan hasil impor. */
+    private const FOLDER = ['images', 'berkas'];
 
     public function handle(): int
     {
         $disk = Storage::disk('public');
         $used = [];
 
-        Post::query()->select(['id', 'image', 'content'])->chunkById(200, function ($posts) use (&$used) {
+        Post::withDrafts()->select(['id', 'image', 'content'])->chunkById(200, function ($posts) use (&$used) {
             foreach ($posts as $post) {
                 if ($post->image) {
                     $used[$post->image] = true;
                 }
 
-                preg_match_all('#images/[^"\'\s<>?]+#i', (string) $post->content, $matches);
+                preg_match_all('#(?:images|berkas)/[^"\'<>?\#]+#i', (string) $post->content, $matches);
 
+                // Isi yang sudah dibersihkan menulis spasi di nama berkas sebagai %20 dan & sebagai &amp;.
                 foreach ($matches[0] as $path) {
-                    $used[$path] = true;
+                    $used[rawurldecode(html_entity_decode($path, ENT_QUOTES | ENT_HTML5, 'UTF-8'))] = true;
                 }
             }
         });
 
-        // Gambar yang baru diunggah ke editor tapi beritanya belum disimpan
+        // Berkas yang baru diunggah ke editor tapi beritanya belum disimpan
         // tidak ikut dihapus (minimal berumur 1 hari).
         $threshold = now()->subDay()->getTimestamp();
         $deleted = 0;
 
-        foreach ($disk->allFiles('images') as $file) {
+        foreach (array_merge(...array_map($disk->allFiles(...), self::FOLDER)) as $file) {
             if (isset($used[$file]) || $disk->lastModified($file) > $threshold) {
                 continue;
             }

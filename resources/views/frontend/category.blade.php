@@ -29,7 +29,7 @@
 
     <div class="grid gap-[30px] md:gap-5">
       @forelse ($newsByCategory as $item)
-        <x-berita.daftar :news="$item" :except="$category" />
+        <x-berita.daftar :news="$item" :except="$category" position="object-top" />
       @empty
         <p class="text-sm text-teks-2 dark:text-gray-400">Belum ada berita di kategori ini.</p>
       @endforelse
@@ -38,7 +38,7 @@
     {{ $newsByCategory->onEachSide(1)->links('components.pagination') }}
 
     <x-slot:sidebar>
-      <x-berita.sidebar title="Terpopuler" icon="fa-solid fa-fire" :posts="$popularNews" />
+      <x-berita.sidebar title="Terpopuler" icon="fa-solid fa-fire" :posts="$popularNews" position="object-top" />
     </x-slot:sidebar>
   </x-kolom>
 </x-layouts.app>

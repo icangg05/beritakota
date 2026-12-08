@@ -258,7 +258,7 @@ class Impor extends Component
             return;
         }
 
-        $this->media = ['total' => Post::query()->withPendingMedia()->count(), 'diproses' => 0, 'terakhir' => 0] + $this->mediaKosong();
+        $this->media = ['total' => Post::withDrafts()->withPendingMedia()->count(), 'diproses' => 0, 'terakhir' => 0] + $this->mediaKosong();
         $this->statusMedia = self::BERJALAN;
 
         $this->langkahMedia();
@@ -297,10 +297,10 @@ class Impor extends Component
     {
         return view('livewire.admin.posts.impor', [
             'domain' => SumberWordpress::domain(),
-            'jumlahImpor' => Post::query()->fromSource(Post::SOURCE_WORDPRESS)->count(),
-            'jumlahTertunda' => Post::query()->withPendingMedia()->count(),
+            'jumlahImpor' => Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS)->count(),
+            'jumlahTertunda' => Post::withDrafts()->withPendingMedia()->count(),
             // Menurut ID, sama dengan urutan "Unduh gambar" memprosesnya.
-            'tertunda' => Post::query()->withPendingMedia()->orderBy('id')->limit(self::MAKS_TERTUNDA)->get(['id', 'title', 'source_url']),
+            'tertunda' => Post::withDrafts()->withPendingMedia()->orderBy('id')->limit(self::MAKS_TERTUNDA)->get(['id', 'title', 'source_url']),
             'persen' => $this->total > 0 ? min(100, (int) floor($this->diproses / $this->total * 100)) : ($this->status === self::SELESAI ? 100 : 0),
         ]);
     }
@@ -371,7 +371,7 @@ class Impor extends Component
     private function langkahMedia(): void
     {
         $media = app(MediaWordpress::class);
-        $berita = Post::query()->withPendingMedia()
+        $berita = Post::withDrafts()->withPendingMedia()
             ->where('id', '>', $this->media['terakhir'])
             ->orderBy('id')
             ->limit(self::MEDIA_PER_LANGKAH)

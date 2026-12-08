@@ -1,6 +1,6 @@
 {{--
   Dropdown bahasa berbendera ID / EN / AR (Google Translate, keadaan di Alpine.store('terjemah') di resources/js/app.js).
-  Tampil di bilah tanggal (atas), yang juga terlihat di ponsel. translate="no" + notranslate: label tidak ikut diterjemahkan.
+  Tampil di bar tanggal (atas, pita navy), yang juga terlihat di ponsel: pemicunya keping kaca putih tembus. translate="no" + notranslate: label tidak ikut diterjemahkan.
   Bendera SVG dari flag-icons (MIT) di public/image/bendera: EN memakai bendera Inggris, AR bendera Arab Saudi.
 --}}
 @php
@@ -21,9 +21,9 @@
   <button type="button" x-ref="pemicu" x-on:click="buka = !buka" :disabled="$store.terjemah.memuat"
     aria-controls="menu-bahasa" aria-expanded="false" :aria-expanded="buka.toString()"
     aria-label="Bahasa: Indonesia" :aria-label="'Bahasa: ' + aktif.nama"
-    class="inline-flex h-6 items-center gap-1.5 rounded-[3px] border border-garis bg-white ps-1.5 pe-2 text-[11px] font-bold tracking-wide text-teks-2 transition-colors duration-200 hover:text-aksi disabled:cursor-wait disabled:opacity-60 dark:border-dark-garis dark:bg-dark-primary dark:text-gray-300 dark:hover:text-aksi-terang">
+    class="inline-flex h-6 items-center gap-1.5 rounded-[3px] bg-white/10 ps-1.5 pe-2 text-[11px] font-bold tracking-wide text-white ring-1 ring-white/15 transition-colors duration-200 ring-inset hover:bg-white/20 disabled:cursor-wait disabled:opacity-60 aria-expanded:bg-white/20">
     <img src="{{ $bahasa['id']['bendera'] }}" :src="aktif.bendera" alt="" width="18" height="13"
-      class="h-[13px] w-[18px] rounded-[1px] object-cover ring-1 ring-black/10 dark:ring-white/15">
+      class="h-[13px] w-[18px] rounded-[1px] object-cover ring-1 ring-white/25">
     <span x-text="aktif.label">ID</span>
     <span class="inline-flex w-2 justify-center text-[8px]" aria-hidden="true">
       <span x-show="!$store.terjemah.memuat" class="inline-flex transition-transform duration-200 motion-reduce:transition-none"
@@ -43,7 +43,7 @@
           x-on:click="buka = false; $refs.pemicu.focus(); $store.terjemah.pilih('{{ $kode }}')"
           :aria-current="$store.terjemah.bahasa === '{{ $kode }}' && 'true'"
           :class="$store.terjemah.bahasa === '{{ $kode }}' ? 'font-bold text-aksi dark:text-aksi-terang' : 'text-teks-2 dark:text-gray-300'"
-          class="flex w-full items-center gap-2.5 px-3 py-2 text-start text-[13px] transition-colors duration-150 hover:bg-bilah focus-visible:bg-bilah dark:hover:bg-dark-primary dark:focus-visible:bg-dark-primary">
+          class="flex w-full items-center gap-2.5 px-3 py-2 text-start text-[13px] -outline-offset-2 outline-aksi transition-colors duration-150 hover:bg-bilah focus-visible:bg-bilah dark:outline-aksi-terang dark:hover:bg-dark-primary dark:focus-visible:bg-dark-primary">
           <img src="{{ $b['bendera'] }}" alt="" width="20" height="15"
             class="h-[15px] w-5 shrink-0 rounded-[1px] object-cover ring-1 ring-black/10 dark:ring-white/15">
           <span class="flex-1">{{ $b['nama'] }}</span>

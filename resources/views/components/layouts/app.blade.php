@@ -103,7 +103,10 @@
   <meta name="twitter:image:alt" content="{{ $imageAlt }}">
 
   <x-ikon-situs />
-  <meta name="theme-color" content="#f4f5f7" id="theme-color">
+  {{-- Skema warna sebelum CSS termuat: terang saja, apa pun tema perangkatnya (lihat color-scheme di app.css). --}}
+  <meta name="color-scheme" content="only light">
+  {{-- Warna bilah peramban di HP mengikuti bar tanggal (kota-tekan), sama di kedua tema. --}}
+  <meta name="theme-color" content="#10263f">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('sitemap') }}">
   <link rel="alternate" type="application/rss+xml" title="{{ $siteName }}" href="{{ route('feed') }}">
   @if ($feed)
@@ -120,24 +123,51 @@
       } catch (e) {}
       document.documentElement.classList.remove('light', 'dark');
       document.documentElement.classList.add(theme);
-      document.getElementById('theme-color').content = theme === 'dark' ? '#1d2027' : '#f4f5f7';
     })();
   </script>
 
   {{-- Bahasa Inggris/Arab aktif (kuki "googtrans" = /id/en atau /id/ar, lihat Alpine.store('terjemah') di
        resources/js/app.js): skrip Google Translate dimuat di sini, sejajar dengan unduhan halaman. Selama Google belum
-       menerjemahkan, isi halaman disembunyikan (hanya bilah progres di atas) supaya teks Indonesia tidak sempat tampil;
-       paling lambat 5 detik halaman tetap muncul. Bahasa Arab langsung membalik arah halaman (dir="rtl"). --}}
+       menerjemahkan, isi halaman disembunyikan supaya teks Indonesia tidak sempat tampil; paling lambat 5 detik halaman
+       tetap muncul. Selama menunggu tampil bilah progres di atas dan, di tengah layar, lambang kota dalam cincin yang
+       berputar. Karena <body> tersembunyi, keduanya digambar di pseudo-elemen <html>: ::before selebar layar memuat
+       bilah (lapis latar pertama, yang bergerak) dan lambang (lapis kedua, diam); ::after di bawahnya adalah keping
+       dan cincin yang berputar. Bahasa Arab langsung membalik arah halaman (dir="rtl"). --}}
   <style>
     html.gt-tunggu body { opacity: 0; }
     html.gt-buka body { transition: opacity .15s ease-out; }
     html.gt-tunggu::before {
-      content: ""; position: fixed; inset: 0 0 auto; z-index: 2147483647; height: 3px;
-      background: linear-gradient(90deg, transparent, #1a5590, transparent) no-repeat;
-      background-size: 40% 100%; animation: gt-bilah 1.1s ease-in-out infinite;
+      content: ""; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent, #1a5590, transparent) no-repeat 0 0 / 40% 3px,
+        url("{{ asset('image/favicon-96.png') }}") no-repeat center / 40px 40px;
+      animation: gt-bilah 1.1s ease-in-out infinite;
     }
-    @keyframes gt-bilah { from { background-position: -60% 0; } to { background-position: 160% 0; } }
-    @media (prefers-reduced-motion: reduce) { html.gt-tunggu::before { animation: none; background: #1a5590; opacity: .6; } }
+    html.gt-tunggu::after {
+      content: ""; position: fixed; top: 50%; left: 50%; z-index: 2147483646;
+      width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
+      background:
+        radial-gradient(closest-side, #fff calc(100% - 4.5px), transparent calc(100% - 3.5px)),
+        conic-gradient(#1a5590 0 28%, rgb(26 85 144 / .2) 0);
+      animation: gt-putar .9s linear infinite;
+    }
+    html.dark.gt-tunggu::after {
+      background:
+        radial-gradient(closest-side, #f4f5f7 calc(100% - 4.5px), transparent calc(100% - 3.5px)),
+        conic-gradient(#9cc2f2 0 28%, rgb(156 194 242 / .22) 0);
+    }
+    @keyframes gt-bilah { from { background-position: -60% 0, center; } to { background-position: 160% 0, center; } }
+    @keyframes gt-putar { to { transform: rotate(360deg); } }
+    @keyframes gt-denyut { from { opacity: .45; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      html.gt-tunggu::before {
+        animation: none;
+        background:
+          linear-gradient(rgb(26 85 144 / .6), rgb(26 85 144 / .6)) no-repeat 0 0 / 100% 3px,
+          url("{{ asset('image/favicon-96.png') }}") no-repeat center / 40px 40px;
+      }
+      html.gt-tunggu::after { animation: gt-denyut 1.2s ease-in-out infinite alternate; }
+    }
   </style>
   <script>
     (function() {
@@ -195,7 +225,6 @@
           localStorage.setItem('currentTheme', theme);
           document.documentElement.classList.remove('light', 'dark');
           document.documentElement.classList.add(theme);
-          document.getElementById('theme-color').content = theme === 'dark' ? '#1d2027' : '#f4f5f7';
       },
       toggleTheme() { this.setTheme(this.themeMode === 'dark' ? 'light' : 'dark') },
   }" x-on:keydown.escape.window="isSearch = false; isNavMobile = false">

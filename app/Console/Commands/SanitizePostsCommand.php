@@ -17,7 +17,7 @@ class SanitizePostsCommand extends Command
     {
         $changed = 0;
 
-        Post::query()->select(['id', 'content'])->chunkById(100, function ($posts) use ($sanitizer, &$changed) {
+        Post::withDrafts()->select(['id', 'content'])->chunkById(100, function ($posts) use ($sanitizer, &$changed) {
             foreach ($posts as $post) {
                 $clean = $sanitizer->sanitize($post->content);
 

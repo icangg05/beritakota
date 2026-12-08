@@ -123,7 +123,7 @@ class Pengaturan extends Component
             'plafonGambar' => PengaturanUnggah::plafonGambarMb(),
             'plafonBerkas' => PengaturanUnggah::plafonBerkasMb(),
             'domainTersimpan' => SumberWordpress::domain(),
-            'jumlahImpor' => Post::query()->fromSource(Post::SOURCE_WORDPRESS)->count(),
+            'jumlahImpor' => Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS)->count(),
         ]);
     }
 

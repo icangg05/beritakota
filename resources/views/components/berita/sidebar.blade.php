@@ -1,5 +1,8 @@
-{{-- Kotak sidebar berbingkai: judul pil di atas garis, satu kartu bergambar, lalu daftar ringkas. --}}
-@props(['title', 'posts', 'icon' => 'fa-solid fa-bolt'])
+{{-- Kotak sidebar berbingkai: judul pil di atas garis, satu kartu bergambar, lalu daftar ringkas.
+     icon: ikon pil judul (jam penuh bawaan untuk "Terbaru", urut waktu terbit; api untuk "Terpopuler").
+     clamp: batas baris judul berita (line-clamp-2 di semua halaman).
+     position: titik potong sampul (object-center bawaan; object-top di beranda dan halaman kategori). --}}
+@props(['title', 'posts', 'icon' => 'fa-solid fa-clock', 'clamp' => 'line-clamp-2', 'position' => 'object-center'])
 
 @php
   $first = $posts->first();
@@ -19,7 +22,7 @@
 
     <div class="mx-5 mb-5">
       <x-berita.overlay :news="$first" height="h-[200px]" radius="rounded-[3px]" titleClass="text-[15px] font-bold"
-        class="px-2 pb-2.5" />
+        :clamp="$clamp" :position="$position" class="px-2 pb-2.5" />
     </div>
 
     @if ($rest->isNotEmpty())
@@ -29,7 +32,7 @@
             <div class="w-[70%] min-w-0">
               <h3 class="mb-[5px] text-sm leading-[1.3] font-medium">
                 <a href="{{ $item->url() }}"
-                  class="text-teks-2 transition-colors duration-500 hover:text-aksi dark:text-gray-200 dark:hover:text-aksi-terang">{{ $item->title }}</a>
+                  class="{{ $clamp }} text-teks-2 transition-colors duration-500 hover:text-aksi dark:text-gray-200 dark:hover:text-aksi-terang">{{ $item->title }}</a>
               </h3>
               <p class="text-[10px] leading-tight text-teks-2 dark:text-gray-400">
                 <x-berita.tanggal :news="$item" :icon="false" />
@@ -37,7 +40,7 @@
             </div>
             <a href="{{ $item->url() }}" tabindex="-1" aria-hidden="true" class="w-[30%] shrink-0 self-start">
               <img src="{{ $item->thumbUrl(240) }}" alt="{{ $item->title }}" loading="lazy"
-                class="aspect-[12/7] w-full rounded-[3px] bg-garis object-cover dark:bg-dark-garis">
+                class="tepi-sampul {{ $position }} aspect-[12/7] w-full rounded-[3px] bg-garis object-cover dark:bg-dark-garis">
             </a>
           </article>
         @endforeach

@@ -1,9 +1,9 @@
-@php($adaSaringan = trim($search) !== '' || $category !== '' || $sumber !== '')
+@php($adaSaringan = trim($search) !== '' || $category !== '' || $sumber !== '' || $status !== '')
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Berita"
-    keterangan="{{ auth()->user()->isAdmin() ? 'Semua berita yang terbit di portal.' : 'Berita yang Anda tulis.' }}">
+  <x-admin.kepala ikon="newspaper" judul="Berita"
+    keterangan="{{ auth()->user()->isAdmin() ? 'Semua berita di portal, termasuk draf yang belum terbit.' : 'Berita yang Anda tulis, termasuk draf yang belum terbit.' }}">
     @can('import', App\Models\Post::class)
       <x-slot:aksi>
         <a href="{{ route('admin.posts.import') }}" wire:navigate class="adm-tombol adm-tombol--sekunder"><x-ikon
@@ -20,6 +20,14 @@
           aria-label="Cari judul berita">
       </label>
       <div class="adm-alat__kanan">
+        <select wire:model.live="status" class="adm-pilihan" aria-label="Saring menurut status terbit">
+          <option value="">Semua status</option>
+          @foreach (App\Models\Post::STATUSES as $kunci => $label)
+            <option value="{{ $kunci }}">
+              {{ $label }}{{ $kunci === App\Models\Post::STATUS_DRAFT && $jumlahDraf > 0 ? ' ('.number_format($jumlahDraf, 0, ',', '.').')' : '' }}
+            </option>
+          @endforeach
+        </select>
         <select wire:model.live="category" class="adm-pilihan" aria-label="Saring menurut kategori">
           <option value="">Semua kategori</option>
           @foreach ($categories as $cat)
@@ -39,9 +47,9 @@
     @if ($posts->isEmpty())
       @if ($adaSaringan)
         <x-admin.kosong ikon="search-x" judul="Tidak ada berita yang cocok"
-          keterangan="Coba kata kunci lain atau pilih kategori dan sumber yang berbeda.">
+          keterangan="Coba kata kunci lain atau ubah saringan status, kategori, dan sumber.">
           <button type="button" class="adm-tombol adm-tombol--sekunder adm-tombol--kecil"
-            x-on:click="$wire.search = ''; $wire.category = ''; $wire.sumber = ''; $wire.$refresh()">Hapus saringan</button>
+            x-on:click="$wire.search = ''; $wire.category = ''; $wire.sumber = ''; $wire.status = ''; $wire.$refresh()">Hapus saringan</button>
         </x-admin.kosong>
       @else
         <x-admin.kosong ikon="newspaper" judul="Belum ada berita"
@@ -53,7 +61,7 @@
     @else
       <div class="adm-tabel-wadah">
         <table class="adm-tabel adm-tabel--tumpuk" wire:loading.class="adm-sedang-memuat"
-          wire:target="search, category, sumber, gotoPage, previousPage, nextPage, delete">
+          wire:target="search, category, sumber, status, gotoPage, previousPage, nextPage, delete">
           <thead>
             <tr>
               <th scope="col">Berita</th>
@@ -74,6 +82,10 @@
                       class="adm-gambar-kecil">
                     <div class="adm-sel-berita__teks">
                       <a href="{{ route('admin.posts.edit', $post->id) }}" wire:navigate>{{ $post->title }}</a>
+                      @if ($post->isDraft())
+                        <span class="adm-lencana adm-lencana--peringatan"><span class="adm-simbol adm-simbol--baru"></span>
+                          Draf, belum terbit</span>
+                      @endif
                     </div>
                   </div>
                 </td>
@@ -97,7 +109,8 @@
                     <span class="adm-lencana">{{ $post->sourceLabel() }}</span>
                   @endif
                 </td>
-                <td data-label="Tanggal" class="nowrap redup">
+                <td data-label="Tanggal" class="nowrap redup"
+                  @if ($post->auto_date) title="Waktu simpan terakhir. Tanggal terbit dipakai saat berita diterbitkan." @endif>
                   <time datetime="{{ $post->created_at->toIso8601String() }}">{{ $post->created_at->translatedFormat('j M Y, H.i') }}</time>
                 </td>
                 <td data-label="Dibaca" class="angka" title="{{ number_format($post->shares, 0, ',', '.') }} kali dibagikan">
@@ -105,9 +118,11 @@
                 </td>
                 <td class="kolom-aksi">
                   <div class="adm-aksi">
-                    <a href="{{ $post->url() }}" target="_blank" rel="noopener"
-                      aria-label="Lihat &quot;{{ $post->title }}&quot; di situs (tab baru)"><x-ikon name="external-link" />
-                      Lihat</a>
+                    @unless ($post->isDraft())
+                      <a href="{{ $post->url() }}" target="_blank" rel="noopener"
+                        aria-label="Lihat &quot;{{ $post->title }}&quot; di situs (tab baru)"><x-ikon name="external-link" />
+                        Lihat</a>
+                    @endunless
                     <a href="{{ route('admin.posts.edit', $post->id) }}" wire:navigate
                       aria-label="Sunting &quot;{{ $post->title }}&quot;"><x-ikon name="pencil" /> Sunting</a>
                     @can('delete', $post)

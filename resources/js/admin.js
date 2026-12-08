@@ -43,16 +43,18 @@ Alpine.data('temaAdmin', () => ({
 /**
  * Dialog konfirmasi (satu per halaman, di layout). Tombol hapus mengirim event:
  *   $dispatch('konfirmasi', { judul, pesan, tombol, aksi: () => $wire.delete(id) })
- * aksi dijalankan hanya setelah pengguna menekan tombol konfirmasi.
+ * aksi dijalankan hanya setelah pengguna menekan tombol konfirmasi. jenis: 'hapus' (bawaan, tombol merah) atau
+ * 'tarik' (menarik berita terbit menjadi draf; bukan penghapusan, tombol biru).
  */
 Alpine.data('konfirmasiAdmin', () => ({
     buka: false,
     judul: '',
     pesan: '',
     tombol: 'Ya, hapus',
+    jenis: 'hapus',
     aksi: null,
-    tampilkan({ judul, pesan, tombol = 'Ya, hapus', aksi }) {
-        Object.assign(this, { judul, pesan, tombol, aksi, buka: true });
+    tampilkan({ judul, pesan, tombol = 'Ya, hapus', aksi, jenis = 'hapus' }) {
+        Object.assign(this, { judul, pesan, tombol, aksi, jenis, buka: true });
         this.$nextTick(() => this.$refs.batal?.focus());
     },
     tutup() {

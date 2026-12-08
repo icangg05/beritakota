@@ -11,7 +11,7 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Kategori"
+  <x-admin.kepala ikon="tag" judul="Kategori"
     keterangan="Rubrik untuk mengelompokkan berita. Centang sampai {{ $batasMenu }} kategori untuk menu utama situs, lalu atur urutannya dengan tombol panah." />
 
   <div class="adm-kisi adm-kisi--utama">

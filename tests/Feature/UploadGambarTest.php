@@ -6,6 +6,7 @@ use App\Livewire\Admin\Pengaturan;
 use App\Livewire\Admin\Posts\Form as PostForm;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\ContentSanitizer;
 use App\Support\PengaturanUnggah;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -162,5 +163,107 @@ class UploadGambarTest extends TestCase
 
         Livewire::test(Pengaturan::class)->set('berkasMb', 101)->call('save')->assertHasErrors(['berkasMb' => 'max']);
         Livewire::test(Pengaturan::class)->set('berkasMb', 0)->call('save')->assertHasErrors(['berkasMb' => 'min']);
+    }
+
+    public function test_gallery_images_are_compressed_and_returned_in_upload_order(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(now()->setTimestamp(1764400000));
+        $this->actingAs(User::factory()->create());
+
+        $urls = Livewire::test(PostForm::class)
+            ->set('editorImages', [$this->jpegBesar('satu.jpg', 800, 600), $this->jpegBesar('dua.jpg', 800, 600)])
+            ->call('storeEditorImages')
+            ->assertHasNoErrors()
+            ->effects['returns'][0];
+
+        $this->assertSame([
+            '/storage/images/content/satu_1764400000.webp',
+            '/storage/images/content/dua_1764400000.webp',
+        ], $urls);
+        $this->assertSame('image/webp', getimagesizefromstring(Storage::disk('public')->get('images/content/dua_1764400000.webp'))['mime']);
+    }
+
+    public function test_gallery_follows_image_size_setting_and_count_limit(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->admin()->create());
+
+        PengaturanUnggah::simpan([PengaturanUnggah::GAMBAR => 1]);
+
+        $galeri = Livewire::test(PostForm::class)
+            ->set('editorImages', [UploadedFile::fake()->image('kecil.jpg'), UploadedFile::fake()->image('besar.jpg')->size(1500)])
+            ->call('storeEditorImages')
+            ->assertHasErrors(['editorImages.1' => 'max']);
+
+        // Pesannya (dibaca editor lewat $wire.$errors) menyebut batas dalam MB sesuai Pengaturan.
+        $this->assertSame('Gambar maksimal berukuran 1 MB.', $galeri->errors()->first('editorImages.1'));
+
+        // Satu gambar ditolak: tidak ada yang tersimpan separuh jalan.
+        $this->assertSame([], Storage::disk('public')->allFiles('images/content'));
+
+        Livewire::test(PostForm::class)
+            ->set('editorImages', array_map(fn (int $i) => UploadedFile::fake()->image("g{$i}.jpg"), range(1, PostForm::MAKS_GALERI + 1)))
+            ->call('storeEditorImages')
+            ->assertHasErrors(['editorImages' => 'max']);
+    }
+
+    public function test_editor_attachment_follows_file_size_setting_and_type_list(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(now()->setTimestamp(1764400000));
+        $this->actingAs(User::factory()->admin()->create());
+
+        $hasil = Livewire::test(PostForm::class)
+            ->set('editorFile', UploadedFile::fake()->createWithContent('Jadwal Layanan.pdf', "%PDF-1.4\n%%EOF\n"))
+            ->call('storeEditorFile')
+            ->assertHasNoErrors()
+            ->effects['returns'][0];
+
+        $this->assertSame(['url' => '/storage/berkas/Jadwal Layanan_1764400000.pdf', 'label' => 'Jadwal Layanan.pdf (PDF, 1 KB)'], $hasil);
+        Storage::disk('public')->assertExists('berkas/Jadwal Layanan_1764400000.pdf');
+
+        PengaturanUnggah::simpan([PengaturanUnggah::BERKAS => 1]);
+
+        Livewire::test(PostForm::class)
+            ->set('editorFile', UploadedFile::fake()->create('besar.pdf', 1500, 'application/pdf'))
+            ->call('storeEditorFile')
+            ->assertHasErrors(['editorFile' => 'max']);
+
+        Livewire::test(PostForm::class)
+            ->set('editorFile', UploadedFile::fake()->createWithContent('skrip.php', '<?php echo 1;'))
+            ->call('storeEditorFile')
+            ->assertHasErrors(['editorFile' => 'extensions']);
+
+        $this->assertCount(1, Storage::disk('public')->allFiles('berkas'));
+    }
+
+    public function test_clean_media_keeps_used_files_with_spaces_and_removes_orphans(): void
+    {
+        Storage::fake('public');
+        $disk = Storage::disk('public');
+        $lama = now()->subDays(2)->getTimestamp();
+
+        foreach (['images/content/Foto Taman_1.webp', 'images/content/yatim.webp', 'berkas/Jadwal Layanan_1.pdf', 'berkas/yatim.pdf'] as $path) {
+            $disk->put($path, 'x');
+            touch($disk->path($path), $lama);
+        }
+
+        // Baru diunggah, beritanya belum disimpan: tidak boleh ikut terhapus.
+        $disk->put('berkas/baru.pdf', 'x');
+
+        // Isi berita disimpan lewat pembersih, yang menulis spasi nama berkas sebagai %20.
+        Post::factory()->create(['content' => (new ContentSanitizer)->sanitize(
+            '<figure><img src="/storage/images/content/Foto Taman_1.webp" alt=""></figure>'
+            .'<p><a href="/storage/berkas/Jadwal Layanan_1.pdf">Jadwal</a></p>'
+        )]);
+
+        $this->artisan('app:clean-media')->assertSuccessful();
+
+        $disk->assertExists('images/content/Foto Taman_1.webp');
+        $disk->assertExists('berkas/Jadwal Layanan_1.pdf');
+        $disk->assertExists('berkas/baru.pdf');
+        $disk->assertMissing('images/content/yatim.webp');
+        $disk->assertMissing('berkas/yatim.pdf');
     }
 }

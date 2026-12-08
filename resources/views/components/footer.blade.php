@@ -9,7 +9,8 @@
   $kategori = $kategori->isEmpty() ? $navLinks->take(\App\Models\Category::BATAS_MENU) : $kategori;
 @endphp
 
-<footer class="permukaan-gelap relative mt-[5px] bg-kota pb-[60px] lg:mt-[60px] lg:pb-0">
+{{-- pb-[88px] di HP: ruang untuk menu bawah yang melayang (components/mobile-bar). --}}
+<footer class="permukaan-gelap relative mt-[5px] bg-kota pb-[88px] lg:mt-[60px] lg:pb-0">
   {{-- Gelombang pemisah --}}
   <div class="pointer-events-none absolute inset-x-0 top-0 -scale-y-100 overflow-hidden" aria-hidden="true">
     <svg viewBox="0 0 1200 96.2" preserveAspectRatio="none" class="block h-[25px] w-full fill-white dark:fill-dark-primary">
@@ -48,17 +49,10 @@
     </div>
 
     <div class="md:w-[47%] lg:w-[30%]">
-      <h2 class="{{ $heading }}">Ikuti Kami</h2>
-      <div class="rounded-[5px] border border-white/25 px-2 py-3">
-        <div class="mb-5 flex items-center justify-center gap-2.5">
-          <i class="fa-solid fa-share-nodes text-[44px] text-white" aria-hidden="true"></i>
-          <div>
-            <p class="mb-1 text-base font-semibold text-white">Ikuti Media Sosial Kami</p>
-            <p class="text-[13px] font-medium text-white/90">Kabar terbaru dari Pemkot Kendari</p>
-          </div>
-        </div>
-        <x-sosial ukuran="besar" />
-      </div>
+      {{-- Akun resmi sebagai daftar: logo, nama aplikasi, nama akun; seluruh baris bisa ditekan. --}}
+      <h2 class="mb-1.5 text-lg font-bold text-white">Ikuti Kami</h2>
+      <p class="mb-4 text-sm text-white/90">Kabar terbaru dari Pemkot Kendari</p>
+      <x-sosial ukuran="daftar" />
     </div>
   </div>
 

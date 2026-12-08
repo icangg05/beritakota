@@ -21,7 +21,7 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Ambil dari sistem lama"
+  <x-admin.kepala ikon="inbox" judul="Ambil dari sistem lama"
     keterangan="Salin berita dari situs WordPress lama ke portal ini menurut tanggal terbitnya. Gambar dan dokumennya ikut diunduh dan disimpan di portal ini."
     :kembali="route('admin.posts.index')" kembali-label="Daftar berita" />
 

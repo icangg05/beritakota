@@ -4,6 +4,7 @@ import { Autoplay, Navigation, Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import pasangGambarBawaan from './gambar-bawaan';
+import initPenampil from './penampil';
 import './ikon';
 
 pasangGambarBawaan();
@@ -337,16 +338,27 @@ function initClock() {
     const dateFormat = new Intl.DateTimeFormat(locale, {
         timeZone,
         weekday: 'long',
-        day: '2-digit',
+        day: 'numeric',
         month: 'long',
         year: 'numeric',
     });
+    // "Selasa, 8 Desember 2026": disusun dari bagian-bagiannya supaya koma dan urutannya tidak bergantung pada versi
+    // data bahasa di peramban. Bahasa Arab memakai susunan dan tanda bacanya sendiri.
+    const tulisTanggal = (saat) => {
+        if (bahasa === 'ar') {
+            return dateFormat.format(saat);
+        }
+
+        const bagian = Object.fromEntries(dateFormat.formatToParts(saat).map(({ type, value }) => [type, value]));
+
+        return `${bagian.weekday}, ${bagian.day} ${bagian.month} ${bagian.year}`;
+    };
 
     const tick = () => {
         const now = new Date();
 
         if (timeEl) timeEl.textContent = timeFormat.format(now).replaceAll('.', ':');
-        if (dateEl) dateEl.textContent = bahasa === 'id' ? dateFormat.format(now).replace(',', '') : dateFormat.format(now);
+        if (dateEl) dateEl.textContent = tulisTanggal(now);
     };
 
     tick();
@@ -383,8 +395,152 @@ function initCarousels() {
     });
 }
 
+/* ------------------------------------------------------------------
+ | Kepala lengket mengecil mengikuti guliran (components/site-header.blade.php)
+ |
+ | Sejak kepala menempel di atas layar (bar tanggal sudah lewat), ukurannya turun sebanding dengan jarak guliran:
+ | --ciut di <header> naik dari 0 ke 1 sepanjang JARAK_CIUT piksel, dan kelas calc() di Blade memakainya untuk
+ | tinggi bilah (55px ke 44px), logo (ke 80%), serta teks menu dan ikon (ke 90%). Digulir balik ke atas, kepala
+ | membesar lagi lewat jalur yang sama. Kotak <header> tidak berubah tinggi, jadi isi halaman tidak ikut bergeser.
+ * ------------------------------------------------------------------ */
+const JARAK_CIUT = 200;
+
+function initKepala() {
+    const kepala = document.querySelector('[data-kepala]');
+
+    if (!kepala) {
+        return;
+    }
+
+    let mulai = 0;
+    let terpasang = null;
+    let terjadwal = false;
+
+    const perbarui = () => {
+        terjadwal = false;
+
+        const ciut = Math.min(Math.max((window.scrollY - mulai) / JARAK_CIUT, 0), 1).toFixed(3);
+
+        if (ciut !== terpasang) {
+            terpasang = ciut;
+            kepala.style.setProperty('--ciut', ciut);
+        }
+    };
+
+    // Titik kepala mulai menempel: batas bawah bar tanggal di atasnya, diukur ulang bila ukuran layar berubah.
+    const ukur = () => {
+        const atas = kepala.previousElementSibling;
+
+        mulai = atas?.offsetHeight ? atas.getBoundingClientRect().bottom + window.scrollY : 0;
+        perbarui();
+    };
+
+    ukur();
+    window.addEventListener('resize', ukur, { passive: true });
+    window.addEventListener(
+        'scroll',
+        () => {
+            if (!terjadwal) {
+                terjadwal = true;
+                requestAnimationFrame(perbarui);
+            }
+        },
+        { passive: true },
+    );
+}
+
+/* ------------------------------------------------------------------
+ | Ringkasan arsip pas setinggi sampul (components/berita/daftar.blade.php)
+ |
+ | Di daftar berita kategori dan pencarian, selama sampul berada di kiri teks, ringkasan harus berakhir tepat di
+ | tepi bawah sampul: tidak lebih, tidak kurang. Kolom teks sudah setinggi sampul dan ringkasannya menempel di
+ | bawah (CSS); di sini dihitung berapa baris yang muat di sisa tinggi setelah judul dan meta, lalu dipasang
+ | sebagai batas barisnya. Tidak ada ruang untuk satu baris pun: ringkasan disembunyikan. Sampul di atas teks
+ | (HP): batas baris kembali ke bawaan CSS. Dihitung ulang setiap kali lebar baris atau tinggi judul berubah
+ | (ukuran layar, huruf selesai dimuat, terjemahan).
+ * ------------------------------------------------------------------ */
+function initRingkasan() {
+    const semua = [...document.querySelectorAll('[data-ringkas]')];
+
+    if (!semua.length || !('ResizeObserver' in window)) {
+        return;
+    }
+
+    const ukur = (artikel) => {
+        const sampul = artikel.querySelector('[data-ringkas-sampul]');
+        const isi = artikel.querySelector('[data-ringkas-isi]');
+
+        if (!sampul || !isi) {
+            return null;
+        }
+
+        if (getComputedStyle(artikel).flexDirection !== 'row') {
+            return { isi, baris: null };
+        }
+
+        const kolom = isi.parentElement;
+        const celah = parseFloat(getComputedStyle(kolom).rowGap) || 0;
+        const lain = [...kolom.children]
+            .filter((anak) => anak !== isi)
+            .reduce((jumlah, anak) => jumlah + anak.getBoundingClientRect().height + celah, 0);
+        const gaya = getComputedStyle(isi);
+        const tinggiBaris = parseFloat(gaya.lineHeight) || parseFloat(gaya.fontSize) * 1.5;
+
+        // +0.5: toleransi pembulatan subpiksel, supaya baris yang pas tidak terbuang.
+        return { isi, tinggiBaris, baris: Math.floor((sampul.getBoundingClientRect().height - lain + 0.5) / tinggiBaris) };
+    };
+
+    const pasang = ({ isi, baris }) => {
+        const batas = baris === null || baris < 1 ? '' : String(baris);
+        const tampil = baris !== null && baris < 1 ? 'none' : '';
+
+        if (isi.style.webkitLineClamp !== batas) {
+            isi.style.webkitLineClamp = batas;
+        }
+
+        if (isi.style.display !== tampil) {
+            isi.style.display = tampil;
+        }
+    };
+
+    // Isi berita yang terlalu singkat untuk mengisi sisa tinggi tidak digantung di bawah: ringkasannya langsung
+    // mengikuti meta seperti biasa.
+    const rapatkan = ({ isi, baris, tinggiBaris }) => {
+        const singkat = baris !== null && baris >= 1 && isi.getBoundingClientRect().height < baris * tinggiBaris - 1;
+        const letak = singkat ? 'flex-start' : '';
+
+        if (isi.parentElement.style.justifyContent !== letak) {
+            isi.parentElement.style.justifyContent = letak;
+        }
+    };
+
+    // Semua diukur dulu, baru dipasang, supaya tata letak tidak dihitung ulang per baris.
+    const atur = (daftar) => {
+        const hasil = daftar.map(ukur).filter(Boolean);
+
+        hasil.forEach(pasang);
+        hasil.forEach(rapatkan);
+    };
+
+    const pengamat = new ResizeObserver((entri) => {
+        atur([...new Set(entri.map((e) => e.target.closest('[data-ringkas]')))]);
+    });
+
+    semua.forEach((artikel) => {
+        pengamat.observe(artikel);
+        [...(artikel.querySelector('[data-ringkas-isi]')?.parentElement.children ?? [])]
+            .filter((anak) => !anak.matches('[data-ringkas-isi]'))
+            .forEach((anak) => pengamat.observe(anak));
+    });
+
+    atur(semua);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    initKepala();
+    initRingkasan();
     initCarousels();
     initClock();
     initPostStats();
+    initPenampil();
 });

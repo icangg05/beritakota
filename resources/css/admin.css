@@ -1,12 +1,15 @@
 /*
- * Panel Redaksi Portal Berita Kota Kendari. Dunia desain: lembar peta tata ruang kota (RTRW) di dinding kantor
- * Pemkot. Kategori adalah zona berwarna dengan kotak legenda bergaris, status adalah simbol legenda (padat atau
- * arsir), dan sebaran berita per kategori adalah pita guna lahan di dasbor.
+ * Panel Redaksi Portal Berita Kota Kendari. Dunia desain: lembar peta tata ruang kota (RTRW) berwarna di dinding
+ * kantor Pemkot. Kategori adalah zona berwarna dengan kotak legenda bergaris, status adalah simbol legenda (padat
+ * atau arsir), dan sebaran berita per kategori adalah pita guna lahan di dasbor.
  *
  * Kerangka: bilah atas navy web kota (#173454, sama dengan kepala situs publik dan kdi-kendarikota) berisi menu
- * tab; isi di kertas peta dingin. Netral hanya dari satu rampa abu-biru bernomor (--abu-0 sampai --abu-10). Biru hanya untuk navigasi,
- * aksi, dan fokus; warna zona hanya untuk kategori. Sudut 4px untuk kendali, 6px untuk panel, tanpa bentuk pil.
- * Exo 2 untuk semua teks.
+ * tab; isi di kertas peta biru muda. Netral hanya dari satu rampa abu-biru bernomor (--abu-0 sampai --abu-10).
+ * Warna (permintaan pengguna 8 Des 2026, "buat design admin lebih berwarna"): setiap halaman dibuka pita judul biru
+ * muda berikon (--pita), kepala panel dan kepala tabel bertint biru, kuning sorot (--sorot) menandai tab aktif,
+ * tombol Tulis berita, peringkat pertama, dan bilah konteks editor, dan empat aksen angka di dasbor (--aksen-*).
+ * Biru aksi untuk tombol, tautan, dan fokus; warna zona hanya untuk kategori. Isian form bertepi lembut di atas
+ * dasar bertint. Sudut 4px untuk kendali, 6px untuk panel, tanpa bentuk pil. Exo 2 untuk semua teks.
  *
  * Tema: terang (bawaan) dan gelap lewat <html data-tema="gelap"> (pengalih di bilah atas, resources/js/admin.js).
  * Semua warna diambil dari token di :root; jangan menulis heks lepas di komponen.
@@ -41,26 +44,29 @@
 
   --huruf: 'Exo 2', ui-sans-serif, system-ui, sans-serif;
 
-  /* Rampa abu-biru: satu-satunya sumber netral. 0 = permukaan, 1 = kertas peta, 10 = tinta. */
+  /* Rampa abu-biru: satu-satunya sumber netral. 0 = permukaan, 1 = dasar isian, 2 = kertas peta, 10 = tinta. */
   --abu-0: #ffffff;
-  --abu-1: oklch(0.977 0.004 250);
-  --abu-2: oklch(0.958 0.006 250);
-  --abu-3: oklch(0.925 0.008 250);
-  --abu-4: oklch(0.87 0.011 250);
-  --abu-5: oklch(0.76 0.016 250);
-  --abu-6: oklch(0.62 0.02 250);
-  --abu-7: oklch(0.52 0.022 250);
-  --abu-8: oklch(0.43 0.024 250);
-  --abu-9: oklch(0.31 0.026 250);
-  --abu-10: oklch(0.21 0.028 252);
+  --abu-1: oklch(0.978 0.008 250);
+  --abu-2: oklch(0.955 0.014 250);
+  --abu-3: oklch(0.912 0.018 250);
+  --abu-4: oklch(0.86 0.022 250);
+  --abu-5: oklch(0.76 0.024 250);
+  --abu-6: oklch(0.62 0.024 250);
+  --abu-7: oklch(0.52 0.024 250);
+  --abu-8: oklch(0.43 0.026 250);
+  --abu-9: oklch(0.31 0.028 250);
+  --abu-10: oklch(0.21 0.03 252);
 
-  --dasar: var(--abu-1);
+  --dasar: var(--abu-2);
   --permukaan: var(--abu-0);
-  --permukaan-2: var(--abu-2);
+  --permukaan-2: var(--abu-1);
   --garis: var(--abu-3);
   --garis-tombol: var(--abu-4);
   --garis-putus: var(--abu-5);
-  --garis-isian: var(--abu-6);
+  /* Isian form: tepi lembut di atas dasar bertint, bukan garis gelap (permintaan pengguna, 8 Des 2026). */
+  --garis-isian: var(--abu-4);
+  --garis-isian-hover: var(--abu-5);
+  --isian: var(--abu-1);
   --garis-kuat: var(--abu-7);
   --tinta: var(--abu-10);
   --redup: var(--abu-8);
@@ -78,9 +84,27 @@
   --aksi-hover: #154676;
   --aksi-teks: #ffffff;
   --tautan: #1a5590;
-  --basuh: oklch(0.965 0.016 250);
-  --basuh-kuat: oklch(0.925 0.034 250);
+  --basuh: oklch(0.962 0.022 250);
+  --basuh-kuat: oklch(0.92 0.042 250);
   --fokus: #1a5590;
+
+  /* Pita judul halaman dan kepala panel: bidang biru muda yang membuka setiap halaman dan setiap panel. */
+  --pita: oklch(0.925 0.04 250);
+  --pita-garis: oklch(0.84 0.06 250);
+  --pita-panel: oklch(0.968 0.018 250);
+
+  /* Kuning sorot: tab aktif dan tombol Tulis berita di bilah navy, peringkat pertama, bilah konteks editor. */
+  --sorot: #ffd447;
+  --sorot-tekan: #f6c21f;
+  --sorot-teks: #173454;
+  --sorot-basuh: oklch(0.972 0.05 95);
+  --sorot-garis: oklch(0.86 0.12 92);
+
+  /* Aksen angka dasbor: jenis angka, bukan status dan bukan zona kategori. */
+  --aksen-1: #1a5590;
+  --aksen-2: oklch(0.56 0.11 178);
+  --aksen-3: oklch(0.62 0.16 48);
+  --aksen-4: oklch(0.53 0.17 300);
 
   --bahaya: oklch(0.577 0.245 27.325);
   --bahaya-hover: oklch(0.505 0.213 27.518);
@@ -110,7 +134,10 @@
 
   --r-kendali: 4px;
   --r-panel: 6px;
-  --tinggi-bilah: 3.5rem;
+  /* Tinggi bilah atas: 0 di desktop (navigasi ada di sidebar), 3.5rem di bawah 64rem. Dipakai elemen lengket. */
+  --tinggi-bilah: 0rem;
+  --lebar-sisi: 15rem;
+  --lebar-sisi-mini: 4rem;
   --lebar-isi: 82rem;
 
   /* Kepadatan form: satu tinggi untuk isian, pilihan, tombol, dan baris centang supaya sejajar saat berdampingan. */
@@ -144,12 +171,33 @@
   --bilah: oklch(0.34 0.085 255);
   --bilah-tekan: oklch(0.29 0.075 255);
 
+  --dasar: var(--abu-1);
+  --permukaan-2: var(--abu-2);
+  --garis-isian: var(--abu-4);
+  --garis-isian-hover: var(--abu-6);
+  --isian: var(--abu-2);
+
   --aksi: oklch(0.55 0.13 254);
   --aksi-hover: oklch(0.5 0.125 254);
   --tautan: oklch(0.8 0.085 251);
   --basuh: oklch(0.27 0.03 255);
   --basuh-kuat: oklch(0.33 0.05 255);
   --fokus: oklch(0.74 0.11 251);
+
+  --pita: oklch(0.29 0.055 255);
+  --pita-garis: oklch(0.4 0.07 255);
+  --pita-panel: oklch(0.265 0.028 255);
+
+  --sorot: oklch(0.86 0.15 92);
+  --sorot-tekan: oklch(0.8 0.15 90);
+  --sorot-teks: oklch(0.22 0.05 255);
+  --sorot-basuh: oklch(0.31 0.045 92);
+  --sorot-garis: oklch(0.5 0.09 92);
+
+  --aksen-1: oklch(0.74 0.11 251);
+  --aksen-2: oklch(0.76 0.12 178);
+  --aksen-3: oklch(0.78 0.14 60);
+  --aksen-4: oklch(0.76 0.13 300);
 
   --bahaya: oklch(0.6 0.2 25);
   --bahaya-hover: oklch(0.55 0.19 25);
@@ -184,7 +232,10 @@ html {
 
 body.adm {
   margin: 0;
+  /* dvh menimpa vh: di HP 100vh dihitung dengan bilah alamat tersembunyi, sehingga halaman yang isinya pas satu
+     layar (login) tetap bisa digulir setinggi bilah itu. */
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--dasar);
   color: var(--tinta);
   font: 400 0.875rem/1.45 var(--huruf);
@@ -307,47 +358,89 @@ body.adm {
   }
 }
 
-/* ---------- Kerangka: bilah atas biru + isi ---------- */
+/* ---------- Kerangka: sidebar navy + isi ---------- */
 
+/* Sidebar menempel di kiri setinggi layar; isi diberi ruang selebar sidebar. Di halaman tulis berita
+   (.adm-kerangka--mini) ruangnya hanya selebar rel ikon dan sidebar melebar DI ATAS isi saat disorot. */
 .adm-kerangka {
+  min-height: 100vh;
+  padding-inline-start: var(--lebar-sisi);
+}
+
+.adm-kerangka--mini {
+  padding-inline-start: var(--lebar-sisi-mini);
+}
+
+/* --buka: 1 = sidebar penuh, 0 = rel ikon. Lebar, bayangan, dan label dihitung dari satu nilai ini supaya
+   ikon tetap di tempat yang sama pada kedua mode. */
+.adm-sisi {
+  --buka: 1;
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 60;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-}
-
-.adm-atas {
-  position: sticky;
-  top: 0;
-  z-index: 60;
+  width: calc(var(--lebar-sisi-mini) + (var(--lebar-sisi) - var(--lebar-sisi-mini)) * var(--buka));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   background: var(--bilah);
   color: var(--bilah-teks);
-  box-shadow: var(--bayang-bilah);
 }
 
-.adm-atas :focus-visible {
+.adm-sisi :focus-visible {
   outline-color: #fff;
   outline-offset: -2px;
 }
 
-.adm-atas__dalam {
-  display: flex;
-  align-items: center;
-  gap: 1.75rem;
-  width: 100%;
-  max-width: var(--lebar-isi);
-  height: var(--tinggi-bilah);
-  margin-inline: auto;
-  padding-inline: 2rem;
+.adm-sisi::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mode mini hanya di layar lebar; di bawah 64rem sidebar adalah laci (lihat Responsif). */
+@media (min-width: 64.0625rem) {
+  .adm-kerangka--mini .adm-sisi {
+    --buka: 0;
+    box-shadow: calc(10px * var(--buka)) 0 calc(34px * var(--buka)) calc(-10px * var(--buka)) rgb(15 28 43 / 0.5);
+    transition:
+      width 220ms cubic-bezier(0.16, 1, 0.3, 1) 140ms,
+      box-shadow 220ms ease-out 140ms;
+  }
+
+  /* Disorot pointer atau difokus papan ketik: kembali ke lebar penuh. Jeda singkat agar pointer yang sekadar
+     lewat tidak membukanya; menutupnya sedikit lebih sabar supaya pointer yang meleset tidak langsung
+     menciutkannya. */
+  .adm-kerangka--mini .adm-sisi:hover {
+    --buka: 1;
+    transition-delay: 70ms;
+  }
+
+  .adm-kerangka--mini .adm-sisi:has(:focus-visible) {
+    --buka: 1;
+    transition-delay: 0ms;
+  }
+
+  .adm-kerangka--mini .adm-sisi:hover :is(.adm-merek__teks, .adm-sisi__label) {
+    transition-delay: 120ms;
+  }
 }
 
 .adm-merek {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.75rem;
   min-width: 0;
   flex-shrink: 0;
   color: inherit !important;
   text-decoration: none;
+}
+
+/* Lambang 1.875rem berpusat di 2rem dari tepi: tepat di tengah rel ikon. */
+.adm-sisi .adm-merek {
+  height: 4rem;
+  padding-inline: 1.0625rem 0.75rem;
+  border-bottom: 1px solid var(--bilah-garis);
 }
 
 .adm-merek img {
@@ -376,27 +469,83 @@ body.adm {
   white-space: nowrap;
 }
 
-/* Menu tab: teks putih, tab aktif bergaris bawah putih seperti kepala situs publik. */
-.adm-nav {
-  display: flex;
-  align-self: stretch;
+/* Teks yang hilang di rel ikon: pudar mengikuti --buka, tidak pernah membungkus. */
+.adm-sisi .adm-merek__teks,
+.adm-sisi__label {
   min-width: 0;
+  overflow: hidden;
+  opacity: var(--buka);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 160ms ease-out;
 }
 
-.adm-nav ul {
+/* Tombol "Tulis berita": kuning sorot bertinta navy, satu-satunya tombol padat di sidebar. Di rel ikon menjadi
+   kotak 2.5rem berisi tanda tambah. */
+.adm-sisi__tulis,
+.adm-atas__tulis {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+  height: 2.5rem;
+  border-radius: var(--r-kendali);
+  background: var(--sorot);
+  color: var(--sorot-teks) !important;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease-out;
 }
 
-.adm-nav__tautan {
-  display: inline-flex;
+.adm-sisi__tulis {
+  margin: 1rem 0.75rem 0.75rem;
+  padding-inline: 0.625rem;
+}
+
+.adm-sisi__tulis .lucide,
+.adm-sisi__item .lucide {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.adm-sisi__tulis:hover,
+.adm-atas__tulis:hover {
+  background: var(--sorot-tekan);
+}
+
+.adm-sisi__nav {
+  flex: 1;
+}
+
+.adm-sisi__nav ul,
+.adm-sisi__kaki {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.adm-sisi__kaki {
+  flex-shrink: 0;
+  padding-block: 0.5rem 0.75rem;
+}
+
+/* Butir menu: ikon 1.25rem berpusat di 2rem dari tepi sidebar pada kedua mode. Butir aktif berisi putih tipis
+   dengan ikon kuning sorot. */
+.adm-sisi__item {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  height: 100%;
-  padding-inline: 0.875rem;
+  gap: 0.75rem;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--r-kendali);
+  background: transparent;
   color: var(--bilah-redup) !important;
   font-size: 0.875rem;
   font-weight: 600;
+  text-align: start;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -404,99 +553,58 @@ body.adm {
     color 150ms ease-out;
 }
 
-.adm-nav__tautan .lucide {
-  display: none;
+.adm-sisi__item > span:not(.adm-sisi__label) {
+  display: grid;
+  flex-shrink: 0;
 }
 
-.adm-nav__tautan:hover {
-  background: var(--bilah-tekan);
+.adm-sisi__item:hover {
+  background: rgb(255 255 255 / 0.09);
   color: var(--bilah-teks) !important;
 }
 
-.adm-nav__tautan.aktif {
-  background: var(--bilah-tekan);
+.adm-sisi__item.aktif {
+  background: rgb(255 255 255 / 0.16);
   color: var(--bilah-teks) !important;
-  box-shadow: inset 0 -3px 0 #fff;
+  font-weight: 700;
 }
 
-.adm-atas__aksi {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-inline-start: auto;
+.adm-sisi__item.aktif .lucide {
+  color: var(--sorot);
 }
 
-.adm-atas .adm-tombol-ikon {
-  color: var(--bilah-redup);
+/* Akun: inisial di kotak kuning, nama dan peran di sebelahnya; membuka halaman profil. */
+.adm-sisi__akun {
+  margin-top: 0.375rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--bilah-garis);
 }
 
-.adm-atas .adm-tombol-ikon:hover {
-  background: var(--bilah-tekan);
-  color: var(--bilah-teks);
+.adm-sisi__item--akun {
+  height: 3rem;
+  padding-inline: 0.5625rem;
 }
 
-.adm-atas .adm-atas__menu {
-  display: none;
+.adm-sisi__siapa {
+  display: grid;
+  line-height: 1.25;
 }
 
-/* Tombol "Tulis berita" di bilah navy: putih bertinta navy, satu-satunya tombol padat di bilah. */
-.adm-atas .adm-tombol--bilah {
-  min-height: 2.25rem;
-  margin-inline-end: 0.5rem;
-  padding: 0 0.875rem;
-  background: #fff;
-  color: var(--bilah);
-}
-
-.adm-atas .adm-tombol--bilah:hover {
-  background: var(--abu-2);
-}
-
-:root[data-tema='gelap'] .adm-atas .adm-tombol--bilah {
-  background: var(--abu-10);
-  color: oklch(0.25 0.06 255);
-}
-
-/* Menu akun: tombol berinisial, daftar turun berisi profil dan keluar. */
-.adm-akun {
-  position: relative;
-  margin-inline-start: 0.5rem;
-}
-
-.adm-akun__tombol {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2.375rem;
-  padding: 0 0.5rem 0 0.25rem;
-  border: 1px solid var(--bilah-garis);
-  border-radius: var(--r-kendali);
-  background: transparent;
-  color: var(--bilah-teks);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  transition:
-    background-color 150ms ease-out,
-    border-color 150ms ease-out;
-}
-
-.adm-akun__tombol:hover,
-.adm-akun__tombol[aria-expanded='true'] {
-  border-color: rgb(255 255 255 / 0.4);
-  background: var(--bilah-tekan);
-}
-
-.adm-akun__tombol .lucide {
-  width: 0.9375rem;
-  height: 0.9375rem;
-  color: var(--bilah-redup);
-}
-
-.adm-akun__nama {
-  max-width: 10rem;
+.adm-sisi__siapa strong,
+.adm-sisi__siapa small {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.adm-sisi__siapa strong {
+  color: var(--bilah-teks);
+  font-weight: 650;
+}
+
+.adm-sisi__siapa small {
+  color: var(--bilah-redup);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .adm-pengguna__inisial {
@@ -506,92 +614,15 @@ body.adm {
   height: 1.875rem;
   flex-shrink: 0;
   border-radius: 3px;
-  background: #fff;
-  color: var(--bilah);
+  background: var(--sorot);
+  color: var(--sorot-teks);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
-.adm-akun__menu {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  z-index: 70;
-  width: 15rem;
-  overflow: hidden;
-  border: 1px solid var(--garis);
-  border-radius: var(--r-panel);
-  background: var(--permukaan);
-  color: var(--tinta);
-  box-shadow: var(--bayang-melayang);
-}
-
-.adm-akun__menu :focus-visible {
-  outline-color: var(--fokus);
-}
-
-.adm-akun__siapa {
-  display: grid;
-  gap: 0.125rem;
-  padding: 0.875rem 1rem;
-  border-bottom: 1px solid var(--garis);
-  line-height: 1.3;
-}
-
-.adm-akun__siapa strong {
-  overflow: hidden;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.adm-akun__siapa small {
-  color: var(--redup);
-  font-size: 0.75rem;
-}
-
-.adm-akun__menu ul {
-  padding: 0.375rem;
-}
-
-.adm-akun__item {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  width: 100%;
-  min-height: 2.375rem;
-  padding: 0 0.625rem;
-  border: 0;
-  border-radius: var(--r-kendali);
-  background: transparent;
-  color: var(--tinta) !important;
-  font-size: 0.875rem;
-  font-weight: 550;
-  text-align: start;
-  text-decoration: none;
-}
-
-.adm-akun__item:hover {
-  background: var(--basuh);
-}
-
-.adm-akun__item .lucide {
-  width: 1rem;
-  height: 1rem;
-  color: var(--redup);
-}
-
-.adm-akun__item--bahaya,
-.adm-akun__item--bahaya .lucide {
-  color: var(--bahaya-teks) !important;
-}
-
-.adm-akun__item--bahaya:hover {
-  background: var(--bahaya-basuh);
-}
-
-/* Laci menu ponsel: turun dari bilah atas. */
-.adm-laci {
+/* Bilah atas dan tirai hanya dipakai di bawah 64rem (lihat Responsif). */
+.adm-atas,
+.adm-tirai {
   display: none;
 }
 
@@ -621,42 +652,40 @@ body.adm {
   min-width: 0;
 }
 
-/* Kepala halaman: judul, keterangan, aksi kanan; garis rambut di bawahnya seperti blok judul lembar peta. */
+/* Kepala halaman: pita judul biru muda seperti blok judul lembar peta. Kotak ikon navy di kiri menandai bagian
+   panel yang sedang dibuka (ikon yang sama dengan menunya), lalu judul, keterangan, dan aksi di kanan. */
 .adm-kepala {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--garis);
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.875rem 1.25rem;
+  border: 1px solid var(--pita-garis);
+  border-radius: var(--r-panel);
+  background: var(--pita);
 }
 
-/* Tanda registrasi di kedua ujung garis, seperti tepi lembar peta. */
-.adm-kepala::before,
-.adm-kepala::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  width: 1px;
-  height: 7px;
-  background: var(--garis-kuat);
+.adm-kepala__ikon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: var(--r-panel);
+  background: var(--bilah);
+  color: var(--bilah-teks);
 }
 
-.adm-kepala::before {
-  left: 0;
-}
-
-.adm-kepala::after {
-  right: 0;
+.adm-kepala__ikon .lucide {
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
 .adm-kepala__teks {
   display: grid;
-  gap: 0.3125rem;
+  flex: 1 1 16rem;
+  gap: 0.125rem;
   min-width: 0;
-  max-width: 46rem;
 }
 
 .adm-kepala h1 {
@@ -667,8 +696,10 @@ body.adm {
   text-wrap: balance;
 }
 
+/* Keterangan di atas pita biru: tinta biru-tua, bukan abu netral. */
 .adm-kepala p {
-  color: var(--redup);
+  max-width: 46rem;
+  color: var(--abu-9);
   font-size: 0.875rem;
   line-height: 1.5;
   text-wrap: pretty;
@@ -685,15 +716,15 @@ body.adm {
   align-items: center;
   gap: 0.375rem;
   justify-self: start;
-  margin-bottom: 0.375rem;
-  color: var(--redup) !important;
+  margin-bottom: 0.125rem;
+  color: var(--tautan) !important;
   font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .adm-kembali:hover {
-  color: var(--tautan) !important;
+  text-decoration: underline;
 }
 
 .adm-kembali .lucide {
@@ -757,8 +788,8 @@ a.adm-tombol--sekunder {
 }
 
 .adm-tombol--sekunder:hover {
-  border-color: var(--garis-isian);
-  background: var(--abu-1);
+  border-color: var(--pita-garis);
+  background: var(--basuh);
 }
 
 .adm-tombol--hantu,
@@ -768,7 +799,7 @@ a.adm-tombol--hantu {
 }
 
 .adm-tombol--hantu:hover {
-  background: var(--abu-2);
+  background: var(--basuh-kuat);
 }
 
 .adm-tombol--bahaya {
@@ -814,7 +845,7 @@ a.adm-tombol--hantu {
 }
 
 .adm-tombol-ikon:hover {
-  background: var(--abu-2);
+  background: var(--basuh-kuat);
   color: var(--tinta);
 }
 
@@ -878,6 +909,8 @@ a.adm-tombol--hantu {
   gap: 0.5rem 0.75rem;
   padding: 0.625rem 1.25rem;
   border-bottom: 1px solid var(--garis);
+  border-radius: calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px) 0 0;
+  background: var(--pita-panel);
 }
 
 .adm-kartu__judul {
@@ -951,10 +984,14 @@ a.adm-tombol--hantu {
   font-size: 0.8125rem;
 }
 
+/* inline-block, bukan flex: wire:dirty milik Livewire memasang display sendiri saat menampilkan salah satunya,
+   jadi jarak simbol ke teks diberi lewat margin agar sama di semua keadaan. */
 .adm-bilah-simpan__status > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+  display: inline-block;
+}
+
+.adm-bilah-simpan__status .adm-simbol {
+  margin-inline-end: 0.3125rem;
 }
 
 .adm-bilah-simpan__aksi {
@@ -1152,8 +1189,8 @@ a.adm-tombol--hantu {
 .adm-tabel th {
   padding: 0.5625rem 0.875rem;
   border-bottom: 1px solid var(--garis);
-  background: var(--permukaan-2);
-  color: var(--redup);
+  background: var(--basuh);
+  color: var(--abu-9);
   font-size: 0.75rem;
   font-weight: 650;
   text-align: start;
@@ -1213,7 +1250,7 @@ a.adm-tombol--hantu {
 /* Tabel berkelompok (kategori: menu utama dan "Lainnya"): satu <tbody> per kelompok, dibuka baris judul. */
 .adm-tabel .adm-tabel__kelompok th {
   padding-block: 0.4375rem;
-  background: var(--abu-1);
+  background: var(--pita-panel);
   color: var(--tinta);
   font-size: 0.8125rem;
   white-space: normal;
@@ -1261,9 +1298,9 @@ a.adm-tombol--hantu {
 }
 
 .adm-urut button:hover:not(:disabled) {
-  border-color: var(--garis-isian);
-  background: var(--abu-1);
-  color: var(--tinta);
+  border-color: var(--pita-garis);
+  background: var(--basuh);
+  color: var(--tautan);
 }
 
 .adm-urut button:disabled {
@@ -1308,6 +1345,12 @@ a.adm-tombol--hantu {
 .adm-sel-berita small {
   color: var(--redup);
   font-size: 0.75rem;
+}
+
+/* Lencana "Draf" di bawah judul: selebar teksnya, tidak membentang mengikuti kisi. */
+.adm-sel-berita__teks .adm-lencana {
+  justify-self: start;
+  margin-top: 0.125rem;
 }
 
 .adm-gambar-kecil {
@@ -1450,7 +1493,7 @@ a.adm-tombol--hantu {
   padding: 0 0.375rem;
   border: 1px solid var(--garis-isian);
   border-radius: var(--r-kendali);
-  background: var(--permukaan);
+  background: var(--isian);
   color: var(--tinta);
   font: inherit;
   font-weight: 600;
@@ -1506,10 +1549,10 @@ a.adm-tombol--hantu {
   width: 3rem;
   height: 3rem;
   margin-bottom: 0.5rem;
-  border: 1px dashed var(--garis-putus);
+  border: 1px dashed var(--pita-garis);
   border-radius: var(--r-kendali);
-  background: var(--abu-1);
-  color: var(--redup);
+  background: var(--basuh);
+  color: var(--tautan);
 }
 
 .adm-kosong__judul {
@@ -1681,7 +1724,7 @@ a.adm-tombol--hantu {
   padding: 0.375rem 0.625rem;
   border: 1px solid var(--garis-isian);
   border-radius: var(--r-kendali);
-  background: var(--permukaan);
+  background-color: var(--isian);
   color: var(--tinta);
   font-size: 0.875rem;
   line-height: 1.4;
@@ -1697,19 +1740,20 @@ a.adm-tombol--hantu {
 
 .adm-masukan:hover,
 .adm-pilihan:hover {
-  border-color: var(--garis-kuat);
+  border-color: var(--garis-isian-hover);
 }
 
 .adm-masukan:focus,
 .adm-pilihan:focus {
   outline: none;
   border-color: var(--fokus);
+  background-color: var(--permukaan);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fokus) 22%, transparent);
 }
 
 .adm-masukan:disabled,
 .adm-pilihan:disabled {
-  background: var(--permukaan-2);
+  background-color: var(--abu-2);
   color: var(--redup);
   border-style: dashed;
   cursor: not-allowed;
@@ -1733,7 +1777,7 @@ a.adm-tombol--hantu {
 .adm-pilihan {
   appearance: none;
   padding-inline-end: 2rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23697180' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6b85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.625rem center;
 }
@@ -1745,18 +1789,19 @@ a.adm-tombol--hantu {
   overflow: hidden;
   border: 1px solid var(--garis-isian);
   border-radius: var(--r-kendali);
-  background: var(--permukaan);
+  background: var(--isian);
   transition:
     border-color 150ms ease-out,
     box-shadow 150ms ease-out;
 }
 
 .adm-awalan:hover {
-  border-color: var(--garis-kuat);
+  border-color: var(--garis-isian-hover);
 }
 
 .adm-awalan:focus-within {
   border-color: var(--fokus);
+  background: var(--permukaan);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fokus) 22%, transparent);
 }
 
@@ -1764,9 +1809,9 @@ a.adm-tombol--hantu {
   display: flex;
   align-items: center;
   padding-inline: 0.625rem 0.5rem;
-  border-inline-end: 1px solid var(--garis);
-  background: var(--permukaan-2);
-  color: var(--samar);
+  border-inline-end: 1px solid var(--garis-isian);
+  background: var(--basuh);
+  color: var(--redup);
   font-size: 0.8125rem;
   white-space: nowrap;
 }
@@ -1866,7 +1911,8 @@ a.adm-tombol--hantu {
 }
 
 .adm-opsi label:hover {
-  border-color: var(--garis-kuat);
+  border-color: var(--pita-garis);
+  background: var(--basuh);
 }
 
 .adm-opsi label:has(input:checked) {
@@ -1884,9 +1930,9 @@ a.adm-tombol--hantu {
   display: grid;
   gap: 0.625rem;
   padding: 0.625rem;
-  border: 1px dashed var(--garis-putus);
+  border: 1px dashed var(--pita-garis);
   border-radius: var(--r-panel);
-  background: var(--abu-1);
+  background: var(--basuh);
 }
 
 .adm-unggah__pratinjau {
@@ -1898,7 +1944,7 @@ a.adm-tombol--hantu {
   border-radius: var(--r-kendali);
   background: var(--permukaan);
   box-shadow: 0 0 0 1px var(--garis);
-  color: var(--samar);
+  color: var(--tautan);
 }
 
 .adm-unggah__pratinjau img {
@@ -1960,8 +2006,12 @@ a.adm-tombol--hantu {
   transition: width 120ms linear;
 }
 
-/* Editor teks kaya */
+/* ---------- Editor isi berita ---------- */
+
+/* Kerangka: kepala (bilah alat, panel, bilah konteks) menempel di bawah bilah atas saat isi digulir, lalu isi,
+   lalu kaki berisi hitungan kata. Tepinya lembut seperti isian lain; fokus memberi cincin biru. */
 .adm-editor {
+  min-width: 0;
   overflow: clip;
   border: 1px solid var(--garis-isian);
   border-radius: var(--r-kendali);
@@ -1976,49 +2026,85 @@ a.adm-tombol--hantu {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fokus) 22%, transparent);
 }
 
-.adm-editor__alat {
+.adm-editor__kepala {
   position: sticky;
   top: var(--tinggi-bilah);
-  z-index: 2;
+  z-index: 3;
+  border-bottom: 1px solid var(--pita-garis);
+  background: var(--basuh);
+}
+
+.adm-editor__alat {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0;
-  padding: 0.25rem;
-  border-bottom: 1px solid var(--garis);
-  background: var(--permukaan-2);
+  gap: 0.125rem 0;
+  padding: 0.3125rem;
 }
 
-.adm-editor__alat button {
+.adm-editor__alat button,
+.adm-editor__pilih button {
   display: inline-grid;
   place-items: center;
-  width: 1.875rem;
-  height: 1.875rem;
+  min-width: 1.75rem;
+  height: 1.75rem;
   padding: 0;
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: var(--redup);
+  color: var(--abu-9);
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
 }
 
-.adm-editor__alat button:hover {
-  background: var(--abu-3);
-  color: var(--tinta);
-}
-
-.adm-editor__alat button[aria-pressed='true'] {
+.adm-editor__alat button:hover:not(:disabled),
+.adm-editor__pilih button:hover:not(:disabled) {
   background: var(--basuh-kuat);
   color: var(--tautan);
 }
 
-.adm-editor__alat button:disabled {
+.adm-editor__alat button[aria-pressed='true'],
+.adm-editor__pilih button[aria-pressed='true'] {
+  background: var(--aksi);
+  color: var(--aksi-teks);
+}
+
+.adm-editor__alat button[aria-pressed='true']:hover:not(:disabled),
+.adm-editor__pilih button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--aksi-hover);
+  color: var(--aksi-teks);
+}
+
+.adm-editor__alat button:disabled,
+.adm-editor__pilih button:disabled,
+.adm-editor__tk:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.adm-editor__alat .lucide {
+.adm-editor .lucide {
   width: 1rem;
   height: 1rem;
+}
+
+/* Pilihan gaya teks (paragraf, judul bagian, subjudul). */
+.adm-editor__gaya {
+  height: 1.75rem;
+  padding: 0 1.625rem 0 0.5rem;
+  border: 1px solid var(--pita-garis);
+  border-radius: 3px;
+  background: var(--permukaan)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b6b85' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 0.4375rem center;
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  appearance: none;
+}
+
+.adm-editor__gaya:disabled {
+  opacity: 0.5;
 }
 
 .adm-editor__grup {
@@ -2026,11 +2112,316 @@ a.adm-tombol--hantu {
   align-items: center;
 }
 
+.adm-editor__grup--ujung {
+  margin-inline-start: auto;
+}
+
 .adm-editor__pisah {
   width: 1px;
   height: 1.25rem;
   margin: 0 0.25rem;
-  background: var(--abu-4);
+  background: var(--pita-garis);
+}
+
+/* Panel isian (tautan, video) dan bilah konteks (benda yang sedang dipilih): baris kedua di bawah bilah alat.
+   Bilah konteks berdasar kuning sorot supaya jelas bahwa isinya mengatur benda terpilih, bukan teks. */
+.adm-editor__panel,
+.adm-editor__konteks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.625rem;
+  border-top: 1px solid var(--pita-garis);
+  background: var(--permukaan);
+}
+
+.adm-editor__konteks {
+  align-items: center;
+  border-top-color: var(--sorot-garis);
+  background: var(--sorot-basuh);
+}
+
+.adm-editor__benda {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.875rem;
+  padding: 0 0.5rem;
+  border-radius: 3px;
+  background: var(--sorot);
+  color: var(--sorot-teks);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adm-editor__isian {
+  display: grid;
+  gap: 0.1875rem;
+  min-width: 0;
+  color: var(--redup);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.adm-editor__isian--lebar {
+  flex: 1 1 13rem;
+}
+
+.adm-editor__isian input {
+  width: 100%;
+  height: 1.875rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--garis-isian);
+  border-radius: 3px;
+  background: var(--permukaan);
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+.adm-editor__isian input::placeholder {
+  color: var(--samar);
+  opacity: 1;
+}
+
+.adm-editor__isian input:focus {
+  border-color: var(--fokus);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fokus) 22%, transparent);
+}
+
+.adm-editor__isian input[aria-invalid='true'] {
+  border-color: var(--bahaya);
+}
+
+/* Isian angka sebaris: label, kotak angka, satuan. */
+.adm-editor__isian--angka {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.adm-editor__isian--angka input {
+  width: 3.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-editor__konteks .adm-editor__isian--lebar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.adm-editor__centang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 1.875rem;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.adm-editor__panel-aksi,
+.adm-editor__konteks-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.adm-editor__konteks-aksi {
+  margin-inline-start: auto;
+}
+
+.adm-editor__panel-galat,
+.adm-editor__panel-ket {
+  flex-basis: 100%;
+}
+
+.adm-editor__panel-ket strong {
+  color: var(--tinta);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Isian nama lampiran: akhiran berkas (.pdf) menempel di kanan kotak dan tidak bisa diubah. */
+.adm-editor__isian--berakhiran {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.375rem;
+}
+
+.adm-editor__isian--berakhiran > span:first-child {
+  grid-column: 1 / -1;
+}
+
+.adm-editor__isian--berakhiran > span:last-child {
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Kelompok tombol pilihan (perataan, lebar, kolom): satu bingkai, pilihan aktif berisi biru. */
+.adm-editor__pilih {
+  display: inline-flex;
+  gap: 1px;
+  padding: 1px;
+  border: 1px solid var(--garis-isian);
+  border-radius: var(--r-kendali);
+  background: var(--permukaan);
+}
+
+.adm-editor__pilih button {
+  display: inline-flex;
+  gap: 0.25rem;
+  height: 1.625rem;
+  padding: 0 0.4375rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.adm-editor__pilih .lucide {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Tombol teks kecil di bilah konteks. */
+.adm-editor__tk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  height: 1.875rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--garis-isian);
+  border-radius: var(--r-kendali);
+  background: var(--permukaan);
+  color: var(--tinta);
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.adm-editor__tk:hover:not(:disabled) {
+  border-color: var(--pita-garis);
+  background: var(--basuh);
+  color: var(--tautan);
+}
+
+.adm-editor__tk--bahaya {
+  color: var(--bahaya-teks);
+}
+
+.adm-editor__tk--bahaya:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--bahaya) 40%, transparent);
+  background: var(--bahaya-basuh);
+  color: var(--bahaya-teks);
+}
+
+.adm-editor__tk .lucide {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.adm-editor__ket {
+  color: var(--abu-9);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Label pendek yang tidak boleh terpisah baris dari kelompok tombolnya. */
+.adm-editor__berlabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.adm-editor__sekat {
+  align-self: stretch;
+  width: 1px;
+  background: var(--sorot-garis);
+}
+
+.adm-editor__alamat {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Unggahan berjalan dan galat unggahan. */
+.adm-editor__unggah,
+.adm-editor__galat {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.4375rem 0.625rem;
+  border-top: 1px solid var(--pita-garis);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.adm-editor__unggah {
+  background: var(--permukaan);
+  color: var(--abu-9);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-editor__unggah .adm-kemajuan {
+  flex: 1;
+  min-width: 4rem;
+}
+
+.adm-editor__galat {
+  border-top-color: color-mix(in oklab, var(--bahaya) 30%, transparent);
+  background: var(--bahaya-basuh);
+  color: var(--tinta);
+  line-height: 1.4;
+}
+
+.adm-editor__galat > .lucide {
+  flex: none;
+  color: var(--bahaya-teks);
+}
+
+.adm-editor__galat > span {
+  flex: 1;
+}
+
+.adm-editor__galat button {
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--redup);
+}
+
+.adm-editor__galat button:hover {
+  background: color-mix(in oklab, var(--bahaya) 14%, transparent);
+  color: var(--tinta);
 }
 
 .adm-editor__muat {
@@ -2038,7 +2429,65 @@ a.adm-tombol--hantu {
   color: var(--samar);
 }
 
+.adm-editor__kaki {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  padding: 0.375rem 0.75rem;
+  border-top: 1px solid var(--garis);
+  background: var(--permukaan-2);
+  color: var(--redup);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Layar penuh: editor menutupi panel, isi digulir di dalamnya dengan kolom tulis selebar halaman berita. */
+.adm-tanpa-gulir {
+  overflow: hidden;
+}
+
+.adm-editor--penuh {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+
+.adm-editor--penuh .adm-editor__kepala {
+  position: static;
+}
+
+/* Isi menjadi blok biasa yang digulir: sebagai butir flex (tata letak rentang) lembar tulisnya terkunci setinggi
+   layar dan isi yang panjang keluar dari lembar. */
+.adm-editor--penuh .adm-editor__isi {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--dasar);
+}
+
+.adm-editor.adm-editor--penuh .ProseMirror {
+  flex: none;
+  width: min(100%, 52rem);
+  min-height: 100%;
+  max-height: none;
+  margin-inline: auto;
+  overflow: visible;
+  padding: 2rem 2.5rem 4rem;
+  background: var(--permukaan);
+  box-shadow: 0 0 0 1px var(--garis);
+}
+
+/* Isi: tipografi mendekati halaman berita supaya lebar gambar dan pembungkusan teks terlihat seperti aslinya. */
 .adm-editor .ProseMirror {
+  display: flow-root;
   min-height: 22rem;
   max-height: 40rem;
   overflow-y: auto;
@@ -2058,9 +2507,18 @@ a.adm-tombol--hantu {
   line-height: 1.3;
 }
 
-.adm-editor .ProseMirror :where(h3, h4) {
+.adm-editor .ProseMirror :where(h3) {
   font-size: 1.0625rem;
   font-weight: 700;
+}
+
+.adm-editor .ProseMirror :where(h4) {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.adm-editor .ProseMirror :where(h2, h3, h4, hr, table, blockquote) {
+  clear: both;
 }
 
 .adm-editor .ProseMirror :where(ul, ol) {
@@ -2078,35 +2536,36 @@ a.adm-tombol--hantu {
 .adm-editor .ProseMirror blockquote {
   margin: 0;
   padding-inline-start: 1rem;
-  border-inline-start: 3px solid var(--garis-kuat);
+  border-inline-start: 3px solid var(--pita-garis);
   color: var(--redup);
 }
 
 .adm-editor .ProseMirror hr {
   border: 0;
-  border-top: 1px solid var(--garis);
+  border-top: 1px solid var(--abu-4);
 }
 
 .adm-editor .ProseMirror a {
   color: var(--tautan);
 }
 
-.adm-editor .ProseMirror img {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--r-kendali);
+.adm-editor .ProseMirror :where(code) {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--abu-2);
+  font-size: 0.875em;
 }
 
-.adm-editor .ProseMirror img.ProseMirror-selectednode {
-  outline: 2px solid var(--fokus);
+.adm-editor .ProseMirror :where(pre) {
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-kendali);
+  background: var(--abu-2);
 }
 
-.adm-editor .ProseMirror div[data-youtube-video] iframe {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border: 0;
-  border-radius: var(--r-kendali);
+.adm-editor .ProseMirror :where(pre code) {
+  padding: 0;
+  background: none;
 }
 
 .adm-editor .ProseMirror p.is-editor-empty:first-child::before {
@@ -2114,6 +2573,234 @@ a.adm-tombol--hantu {
   float: left;
   height: 0;
   color: var(--samar);
+  pointer-events: none;
+}
+
+/* Gambar dan video: bingkai selebar persen yang diatur. Rata kiri dan kanan mengapung dengan teks mengalir di
+   sisinya (seperti di portal); rata tengah berdiri sendiri. Benda terpilih bergaris biru dengan gagang tarik. */
+.adm-media {
+  position: relative;
+  max-width: 100%;
+  margin-inline: auto;
+  clear: both;
+}
+
+.adm-editor .ProseMirror > .adm-media[data-rata='kiri'] {
+  float: left;
+  margin: 0.25rem 1.25rem 0.75rem 0;
+}
+
+.adm-editor .ProseMirror > .adm-media[data-rata='kanan'] {
+  float: right;
+  margin: 0.25rem 0 0.75rem 1.25rem;
+}
+
+.adm-media__bingkai {
+  position: relative;
+  border-radius: var(--r-kendali);
+  cursor: pointer;
+}
+
+.adm-media__bingkai img,
+.adm-media__bingkai iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: var(--r-kendali);
+  background: var(--abu-2);
+}
+
+.adm-media__bingkai iframe {
+  aspect-ratio: 16 / 9;
+  /* Klik memilih videonya; pemutaran dicoba di halaman berita. */
+  pointer-events: none;
+}
+
+.adm-media__ket,
+.adm-galeri figcaption {
+  margin-top: 0.375rem;
+  color: var(--redup);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.adm-media.ProseMirror-selectednode .adm-media__bingkai,
+.adm-media.menarik .adm-media__bingkai {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* Gagang tarik di tengah tepi kiri dan kanan; yang tampil mengikuti perataan. */
+.adm-media__gagang {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: none;
+  width: 0.75rem;
+  height: 2.75rem;
+  max-height: 60%;
+  border: 2px solid var(--permukaan);
+  border-radius: 3px;
+  background: var(--fokus);
+  box-shadow: 0 1px 4px rgb(15 28 43 / 0.35);
+  transform: translateY(-50%);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.adm-media__gagang--kiri {
+  left: -0.4375rem;
+}
+
+.adm-media__gagang--kanan {
+  right: -0.4375rem;
+}
+
+.adm-media.ProseMirror-selectednode .adm-media__gagang,
+.adm-media.menarik .adm-media__gagang {
+  display: block;
+}
+
+.adm-media[data-rata='kiri'] .adm-media__gagang--kiri,
+.adm-media[data-rata='kanan'] .adm-media__gagang--kanan {
+  display: none;
+}
+
+/* Lebar saat ini, tampil selama benda dipilih atau ditarik. */
+.adm-media__ukur {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  display: none;
+  padding: 0.125rem 0.4375rem;
+  border-radius: 3px;
+  background: var(--sorot);
+  color: var(--sorot-teks);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.adm-media.ProseMirror-selectednode .adm-media__ukur,
+.adm-media.menarik .adm-media__ukur {
+  display: block;
+}
+
+/* Galeri: kisi berkolom tetap, gambar dipotong seragam 3:2 seperti di portal. */
+.adm-galeri {
+  --kolom: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--kolom), minmax(0, 1fr));
+  gap: 0.5rem;
+  clear: both;
+  padding: 0.375rem;
+  border: 1px dashed transparent;
+  border-radius: var(--r-panel);
+  cursor: pointer;
+}
+
+.adm-galeri:hover {
+  border-color: var(--pita-garis);
+}
+
+.adm-galeri.ProseMirror-selectednode {
+  border: 1px solid var(--fokus);
+  background: var(--basuh);
+}
+
+.adm-galeri__butir {
+  min-width: 0;
+}
+
+.adm-galeri__butir img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--r-kendali);
+  background: var(--abu-2);
+  object-fit: cover;
+}
+
+.adm-galeri.ProseMirror-selectednode .adm-galeri__butir.aktif img {
+  outline: 3px solid var(--sorot);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--sorot-teks);
+}
+
+/* Seret-urutkan: gambar bisa digenggam; saat diseret, tempat yang akan diisinya menjadi celah bergaris putus
+   dan bayangan gambarnya mengikuti pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .adm-galeri:not([data-jumlah='1']) .adm-galeri__butir img {
+    cursor: grab;
+  }
+}
+
+.adm-galeri.menyeret,
+.adm-galeri.menyeret .adm-galeri__butir img {
+  cursor: grabbing;
+}
+
+.adm-galeri.menyeret .adm-galeri__butir.diseret img {
+  opacity: 0.3;
+  outline: 2px dashed var(--fokus);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.adm-galeri.menyeret .adm-galeri__butir.diseret figcaption {
+  visibility: hidden;
+}
+
+.adm-galeri-bayang {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 95;
+  border-radius: var(--r-kendali);
+  object-fit: cover;
+  box-shadow: var(--bayang-melayang);
+  opacity: 0.92;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Tabel */
+.adm-editor .ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.875rem;
+}
+
+.adm-editor .ProseMirror :where(th, td) {
+  position: relative;
+  min-width: 2rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--abu-4);
+  line-height: 1.5;
+  text-align: start;
+  vertical-align: top;
+}
+
+.adm-editor .ProseMirror th {
+  background: var(--basuh);
+  font-weight: 700;
+}
+
+.adm-editor .ProseMirror :where(th, td) > * + * {
+  margin-top: 0.375em;
+}
+
+.adm-editor .ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--fokus) 16%, transparent);
   pointer-events: none;
 }
 
@@ -2169,6 +2856,13 @@ a.adm-tombol--hantu {
   border-radius: var(--r-kendali);
   background: var(--bahaya-basuh);
   color: var(--bahaya-teks);
+}
+
+/* Menarik berita menjadi draf bukan penghapusan: ikon berwarna peringatan, bukan merah. */
+.adm-konfirmasi--tarik .adm-konfirmasi__ikon {
+  border-color: color-mix(in oklab, var(--peringatan-teks) 30%, transparent);
+  background: var(--peringatan-basuh);
+  color: var(--peringatan-teks);
 }
 
 .adm-konfirmasi h2 {
@@ -2264,10 +2958,11 @@ a.adm-tombol--hantu {
 }
 
 .adm-angka__sel {
+  --aksen: var(--aksen-1);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 1rem;
+  gap: 0 0.875rem;
   padding: 0.875rem 1.25rem;
   color: inherit !important;
   text-decoration: none;
@@ -2283,6 +2978,34 @@ a.adm-angka__sel:hover {
 
 .adm-angka__sel:last-child {
   border-radius: 0 0 var(--r-panel) var(--r-panel);
+}
+
+.adm-angka__sel:has(.adm-angka__ikon) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/* Kotak ikon berwarna aksen: jenis angkanya (konten, pembaca, sebaran, orang), bukan status. */
+.adm-angka__ikon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid color-mix(in oklab, var(--aksen) 30%, transparent);
+  border-radius: var(--r-kendali);
+  background: color-mix(in oklab, var(--aksen) 13%, var(--permukaan));
+  color: var(--aksen);
+}
+
+.adm-angka__sel:nth-child(4n + 2) {
+  --aksen: var(--aksen-2);
+}
+
+.adm-angka__sel:nth-child(4n + 3) {
+  --aksen: var(--aksen-3);
+}
+
+.adm-angka__sel:nth-child(4n + 4) {
+  --aksen: var(--aksen-4);
 }
 
 .adm-angka__label {
@@ -2485,11 +3208,20 @@ li:last-child > .adm-daftar__baris {
   font-variant-numeric: tabular-nums;
 }
 
+/* Peringkat pertama disorot kuning; kedua dan ketiga bertint biru; sisanya netral. */
 li:first-child .adm-peringkat {
-  border-color: var(--garis-kuat);
-  color: var(--tinta);
+  border-color: var(--sorot-tekan);
+  background: var(--sorot);
+  color: var(--sorot-teks);
   font-size: 0.8125rem;
   font-weight: 800;
+}
+
+li:nth-child(2) .adm-peringkat,
+li:nth-child(3) .adm-peringkat {
+  border-color: var(--pita-garis);
+  background: var(--basuh);
+  color: var(--tautan);
 }
 
 /* ---------- Login: Panel Redaksi ---------- */
@@ -2525,9 +3257,10 @@ li:first-child .adm-peringkat {
   /* Tinggi siluet; posisi topeng dihitung darinya agar tugu (x 470 dari 640, viewBox setinggi 900) dan pilon
      kedua jembatan (250 dari tepi kanan) jatuh di tepi kiri dan kanan layar, tidak tertutup kartu. Pita
      bukit-laut (kendari-laut.svg) direntang selebar layar sehingga tidak ada celah di tengah.
-     Di HP kartu selebar layar dan rata atas, jadi siluet hanya mengisi sisa layar di bawah hak cipta (isi login
-     setinggi kira-kira 41rem) dan tidak menimpa teks; mulai 40rem kartu di tengah dengan siluet di belakangnya. */
-  --siluet-tinggi: clamp(0rem, 100dvh - 41rem, 12rem);
+     Kartu dan kakinya selalu di tengah layar. Di HP kartu selebar layar, jadi siluet hanya boleh mengisi sisa
+     layar di bawah hak cipta agar tidak menimpa teks; di HP pendek sisa itu terlalu tipis sehingga siluet tidak
+     ditampilkan (lihat media min-height di bawah). Mulai 40rem siluet lebih tinggi dan berada di belakang kartu. */
+  --siluet-tinggi: 0rem;
   --siluet-tepi: 2.5rem;
   position: relative;
   isolation: isolate;
@@ -2535,6 +3268,7 @@ li:first-child .adm-peringkat {
   flex: 1;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--redaksi-jarak);
   padding: clamp(0.75rem, 2.5dvh, 2.5rem) 0.75rem;
   background: linear-gradient(180deg, var(--redaksi-langit-atas), var(--redaksi-langit-bawah));
@@ -2712,11 +3446,19 @@ li:first-child .adm-peringkat {
   color: var(--bahaya-teks);
 }
 
+/* HP cukup tinggi: sisa layar di bawah hak cipta (separuh ruang kosong) kira-kira 0,34 x (tinggi layar - 38rem),
+   karena jarak dan tinggi kendali ikut membesar. Di bawah 47rem hasilnya kurang dari 3rem dan tampak seperti
+   serpihan, jadi dibiarkan nol. */
+@media (min-height: 47rem) {
+  .adm-redaksi__panel {
+    --siluet-tinggi: clamp(0rem, (100dvh - 38rem) * 0.34, 9rem);
+  }
+}
+
 @media (min-width: 40rem) {
   .adm-redaksi__panel {
     --siluet-tinggi: min(20rem, 42dvh);
     --siluet-tepi: 3.5rem;
-    justify-content: center;
     padding-inline: 2rem;
   }
 
@@ -2733,8 +3475,11 @@ li:first-child .adm-peringkat {
 }
 
 /* Layar sangat pendek (HP kecil, laptop dengan jendela rendah): hak cipta lalu keterangan kepala disembunyikan
-   lebih dulu agar form, bantuan, dan tautan kembali tetap muat satu layar. */
-@media (max-height: 34rem), (max-width: 39.9375rem) and (max-height: 39.5rem) {
+   lebih dulu agar form, bantuan, dan tautan kembali tetap muat satu layar. Di layar lebih sempit dari 360px hak cipta
+   turun jadi dua baris, jadi disembunyikan lebih awal. */
+@media (max-height: 34rem),
+  (max-width: 39.9375rem) and (max-height: 39.5rem),
+  (max-width: 22.4375rem) and (max-height: 42rem) {
   .adm-redaksi__hak {
     display: none;
   }
@@ -2776,9 +3521,7 @@ li:first-child .adm-peringkat {
   animation: adm-naik 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.adm-toast,
-.adm-akun__menu,
-.adm-laci {
+.adm-toast {
   animation: adm-turun 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -2987,89 +3730,91 @@ li:first-child .adm-peringkat {
 }
 
 @media (max-width: 64rem) {
-  .adm-atas__dalam {
-    gap: 0.75rem;
-    padding-inline: 1rem 0.5rem;
+  /* Layar sempit: bilah atas navy ringkas, sidebar menjadi laci yang masuk dari kiri di atas tirai gelap.
+     Mode mini tidak berlaku di sini; laci selalu selebar penuh. */
+  :root {
+    --tinggi-bilah: 3.5rem;
   }
 
-  .adm-atas .adm-nav,
-  .adm-akun {
-    display: none;
+  .adm-kerangka,
+  .adm-kerangka--mini {
+    padding-inline-start: 0;
   }
 
-  .adm-atas .adm-atas__menu {
-    display: inline-grid;
-  }
-
-  .adm-laci {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    display: block;
-    max-height: calc(100dvh - var(--tinggi-bilah));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-top: 1px solid var(--bilah-garis);
-    background: var(--bilah);
-    box-shadow: var(--bayang-melayang);
-  }
-
-  .adm-laci ul {
-    display: grid;
-    padding: 0.5rem;
-  }
-
-  .adm-laci .adm-nav__tautan {
-    gap: 0.75rem;
-    width: 100%;
-    min-height: 2.875rem;
-    padding-inline: 0.75rem;
-    border: 0;
-    border-radius: var(--r-kendali);
-    background: transparent;
-    font-size: 0.9375rem;
-    text-align: start;
-  }
-
-  .adm-laci .adm-nav__tautan .lucide {
-    display: block;
-  }
-
-  .adm-laci .adm-nav__tautan.aktif {
-    background: rgb(255 255 255 / 0.14);
-    box-shadow: none;
-    font-weight: 700;
-  }
-
-  .adm-laci__akun {
+  .adm-atas {
+    position: sticky;
+    top: 0;
+    z-index: 60;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.875rem 1.25rem;
-    border-top: 1px solid var(--bilah-garis);
-    line-height: 1.3;
+    height: var(--tinggi-bilah);
+    padding-inline: 1rem 0.5rem;
+    background: var(--bilah);
+    color: var(--bilah-teks);
+    box-shadow: var(--bayang-bilah);
   }
 
-  .adm-laci__akun span:last-child {
-    display: grid;
-    min-width: 0;
+  .adm-atas :focus-visible {
+    outline-color: #fff;
+    outline-offset: -2px;
   }
 
-  .adm-laci__akun strong {
+  .adm-atas__aksi {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .adm-atas__tulis {
+    height: 2.25rem;
+    padding-inline: 0.75rem 0.875rem;
+  }
+
+  .adm-atas .adm-tombol-ikon {
+    color: var(--bilah-teks);
+  }
+
+  .adm-atas .adm-tombol-ikon:hover {
+    background: var(--bilah-tekan);
+  }
+
+  .adm-tirai {
+    position: fixed;
+    inset: 0;
+    z-index: 64;
+    display: block;
+    background: rgb(10 20 34 / 0.55);
+  }
+
+  .adm-kerangka .adm-sisi {
+    z-index: 65;
+    width: min(17.5rem, 86vw);
+    box-shadow: none;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s 240ms;
+  }
+
+  .adm-kerangka--laci .adm-sisi {
+    box-shadow: var(--bayang-melayang);
+    transform: none;
+    visibility: visible;
+    transition:
+      transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s;
+  }
+
+  .adm-laci-terbuka {
     overflow: hidden;
-    font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
-  .adm-laci__akun small {
-    color: var(--bilah-redup);
-    font-size: 0.75rem;
-  }
-
-  .adm-laci__akun + ul {
-    padding-top: 0;
+  .adm-sisi__item {
+    height: 2.75rem;
+    font-size: 0.9375rem;
   }
 
   .adm-isi {
@@ -3083,11 +3828,35 @@ li:first-child .adm-peringkat {
   }
 }
 
+/* Ponsel sempit: tiga tombol bilah simpan (Batal, Jadikan draf, Simpan perubahan) muat sebaris tanpa ikon. */
+@media (max-width: 26rem) {
+  .adm-bilah-simpan__aksi {
+    gap: 0.375rem;
+  }
+
+  .adm-bilah-simpan__aksi .adm-tombol {
+    padding-inline: 0.625rem;
+  }
+
+  .adm-bilah-simpan__aksi .adm-tombol .lucide {
+    display: none;
+  }
+}
+
 @media (max-width: 40rem) {
-  /* Editor di ponsel: kelompok alat dipisah jarak (bukan garis), isi memanjang bersama halaman (tanpa gulir ganda),
-     tombol sedikit lebih besar untuk jari. */
+  /* Editor di ponsel: bilah alat satu baris yang digeser ke samping (supaya kepala yang menempel tidak memakan
+     layar), kelompok alat dipisah jarak, isi memanjang bersama halaman (tanpa gulir ganda), tombol sedikit lebih
+     besar untuk jari. Gambar yang mengapung berdiri sendiri, sama seperti di portal. */
   .adm-editor__alat {
-    gap: 0.25rem 0.5rem;
+    flex-wrap: nowrap;
+    gap: 0 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .adm-editor__alat > * {
+    flex: none;
   }
 
   .adm-editor__pisah {
@@ -3095,13 +3864,54 @@ li:first-child .adm-peringkat {
   }
 
   .adm-editor__alat button {
-    width: 2.25rem;
+    min-width: 2.25rem;
     height: 2.25rem;
+  }
+
+  /* Tombol layar penuh tetap di ujung kanan selagi alat lain digeser di bawahnya. */
+  .adm-editor__grup--ujung {
+    position: sticky;
+    inset-inline-end: -0.3125rem;
+    margin-inline-end: -0.3125rem;
+    padding-inline: 0.25rem 0.3125rem;
+    background: var(--basuh);
+    box-shadow: -0.5rem 0 0.5rem -0.25rem var(--basuh);
+  }
+
+  .adm-editor__gaya,
+  .adm-editor__isian input,
+  .adm-editor__tk,
+  .adm-editor__benda,
+  .adm-editor__centang {
+    height: 2.25rem;
+  }
+
+  .adm-editor__pilih button {
+    min-width: 2rem;
+    height: 2rem;
+  }
+
+  .adm-editor__petunjuk {
+    display: none;
   }
 
   .adm-editor .ProseMirror {
     max-height: none;
     min-height: 16rem;
+  }
+
+  .adm-editor .ProseMirror > .adm-media[data-rata] {
+    float: none;
+    min-width: min(100%, 16rem);
+    margin: 0 auto;
+  }
+
+  .adm-galeri:not([data-kolom='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adm-editor.adm-editor--penuh .ProseMirror {
+    padding: 1rem 1rem 3rem;
   }
 
   /* Ponsel: bilah simpan satu baris saja agar tidak memakan layar saat menulis. */
@@ -3118,20 +3928,18 @@ li:first-child .adm-peringkat {
 
   .adm-bilah-simpan__aksi {
     flex: 1;
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
 
-  .adm-merek__situs {
-    display: none;
-  }
-
-  .adm-atas .adm-tombol--bilah {
+  /* Ponsel: "Tulis berita" di bilah atas tinggal tanda tambah; labelnya tetap terbaca pembaca layar. */
+  .adm-atas__tulis {
+    justify-content: center;
     width: 2.25rem;
-    margin-inline-end: 0.25rem;
     padding: 0;
   }
 
-  .adm-atas .adm-tombol--bilah span {
+  .adm-atas__tulis span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -3150,7 +3958,17 @@ li:first-child .adm-peringkat {
   }
 
   .adm-kepala {
-    padding-bottom: 0.875rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .adm-kepala__ikon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .adm-kepala__ikon .lucide {
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
   .adm-kepala h1 {

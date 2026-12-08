@@ -37,7 +37,7 @@ class UnduhMediaBerita extends Command
         }
 
         $batas = $this->option('batas') === null ? null : max(1, (int) $this->option('batas'));
-        $query = $this->option('semua') ? Post::query()->fromSource(Post::SOURCE_WORDPRESS) : Post::query()->withPendingMedia();
+        $query = $this->option('semua') ? Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS) : Post::withDrafts()->withPendingMedia();
         $total = (clone $query)->count();
 
         if ($total === 0) {

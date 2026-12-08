@@ -32,7 +32,7 @@ Portal ini berhasil jika warga yang menerima tautan berita bisa membukanya cepat
 - **Halaman publik:** beranda (`/`), detail berita (`/{slug}`), kategori (`/category/{slug}`), pencarian dengan saran instan (`/search`, `/search/suggest`), RSS (`/feed`, `/category/{slug}/feed`), `sitemap.xml` dan `robots.txt`, serta REST API yang meniru WordPress (`/wp-json/wp/v2/...`) untuk situs Pemkot lain yang dulu membaca API situs berita lama.
 - **Kategori saat ini** (`database/seeders/CategorySeeder.php`): Berita, Pemerintahan, Penghargaan, Smart City, Event, Foto, Video. Menu kepala situs memuat paling banyak tujuh kategori pilihan admin dengan urutan yang diatur di halaman Kategori panel; kategori lain ada di bawah tombol "Lainnya".
 - **Statistik per berita:** jumlah dibaca dan dibagikan (`/posts/{post}/view`, `/posts/{post}/share`), ditampilkan di dasbor admin.
-- **Alur redaksi:** login admin dengan reCAPTCHA v2, lalu menulis lewat editor teks kaya (TipTap: gambar, perataan teks, embed YouTube). Isi berita dibersihkan oleh `app/Support/ContentSanitizer.php` sebelum tampil.
+- **Alur redaksi:** login admin dengan reCAPTCHA v2, lalu menulis lewat editor teks kaya (TipTap: tautan berlabel, gambar dan video YouTube dengan lebar dan perataan, galeri kisi, tabel, lampiran berkas, layar penuh). Isi berita dibersihkan oleh `app/Support/ContentSanitizer.php` sebelum tampil.
 - **Waktu:** zona WITA (Asia/Makassar). Bar atas menampilkan tanggal dan jam WITA.
 - **Kanal resmi yang ditautkan:** Facebook `kendarikota.goideme`, Instagram `@kendarikota`, dan kanal YouTube Pemkot (`resources/views/components/footer.blade.php`).
 

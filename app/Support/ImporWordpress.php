@@ -169,7 +169,7 @@ final class ImporWordpress
         }
 
         $semua = array_values(array_filter($semua, fn (array $wp) => (int) ($wp['id'] ?? 0) > 0));
-        $sudahAda = Post::query()->fromSource(Post::SOURCE_WORDPRESS)
+        $sudahAda = Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS)
             ->whereIn('source_id', array_map(fn (array $wp) => (int) $wp['id'], $semua))
             ->pluck('source_id')->flip();
 
@@ -185,7 +185,7 @@ final class ImporWordpress
         }
 
         $slugCalon = array_map(fn (array $wp) => $this->slug($wp, $this->teks((string) data_get($wp, 'title.rendered', '')), (int) $wp['id']), $calon);
-        $terpakai = Post::query()->whereIn('slug', $slugCalon)->pluck('slug')->flip();
+        $terpakai = Post::withDrafts()->whereIn('slug', $slugCalon)->pluck('slug')->flip();
         $idKategori = [];
 
         foreach ($calon as $i => $wp) {
@@ -254,7 +254,7 @@ final class ImporWordpress
         }
 
         if (! ($opsi['perbarui'] ?? false) && $tautan !== []) {
-            $sudahAda = Post::query()->fromSource(Post::SOURCE_WORDPRESS)
+            $sudahAda = Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS)
                 ->whereIn('source_id', array_keys($tautan))->pluck('source_id')->all();
             $tautan = array_diff_key($tautan, array_flip($sudahAda));
         }
@@ -374,7 +374,7 @@ final class ImporWordpress
             return $hasil(self::DILEWATI, 'Tanpa kategori dan tanpa gambar sampul, diduga pos sampah.');
         }
 
-        $post = Post::query()->fromSource(Post::SOURCE_WORDPRESS)->where('source_id', $id)->first();
+        $post = Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS)->where('source_id', $id)->first();
 
         if ($post && ! ($opsi['perbarui'] ?? false)) {
             return $hasil(self::DILEWATI, 'Sudah pernah diambil.', $post);
@@ -394,7 +394,7 @@ final class ImporWordpress
             'source_id' => $id,
         ]);
 
-        if ($baru && Post::where('slug', $post->slug)->exists()) {
+        if ($baru && Post::withDrafts()->where('slug', $post->slug)->exists()) {
             return $hasil(self::DILEWATI, "Alamat /{$post->slug} sudah dipakai berita lain di portal ini.");
         }
 

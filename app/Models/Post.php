@@ -26,6 +26,21 @@ class Post extends Model
         self::SOURCE_WORDPRESS => 'Sistem lama',
     ];
 
+    /** Tampil di portal: beranda, kategori, pencarian, RSS, sitemap, dan API. */
+    public const STATUS_PUBLISHED = 'published';
+
+    /** Disimpan di panel dan belum tampil di mana pun; alamatnya menjawab 404 sampai diterbitkan. */
+    public const STATUS_DRAFT = 'draft';
+
+    /** @var array<string, string> */
+    public const STATUSES = [
+        self::STATUS_PUBLISHED => 'Terbit',
+        self::STATUS_DRAFT => 'Draf',
+    ];
+
+    /** Nama global scope yang menyembunyikan draf. */
+    private const SCOPE_PUBLISHED = 'published';
+
     protected $fillable = [
         'user_id',
         'source',
@@ -35,6 +50,8 @@ class Post extends Model
         'image',
         'title',
         'slug',
+        'status',
+        'auto_date',
         'content',
         'views',
         'shares',
@@ -48,7 +65,29 @@ class Post extends Model
             'shares' => 'integer',
             'source_id' => 'integer',
             'pending_media' => 'integer',
+            'auto_date' => 'boolean',
         ];
+    }
+
+    /**
+     * Draf tersembunyi dari setiap query secara bawaan, supaya halaman publik, RSS, sitemap, dan API tidak bisa
+     * menampilkannya karena lupa menyaring. Panel dan perintah perawatan membukanya dengan Post::withDrafts().
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(self::SCOPE_PUBLISHED, function (Builder $query) {
+            $query->where($query->qualifyColumn('status'), self::STATUS_PUBLISHED);
+        });
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT;
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status] ?? self::STATUSES[self::STATUS_PUBLISHED];
     }
 
     /** Berita hasil pengambilan dari sistem lama, bukan tulisan langsung di panel. */
@@ -87,6 +126,18 @@ class Post extends Model
     public function scopeWithCardRelations(Builder $query): void
     {
         $query->with(['categories:id,name,slug', 'user:id,name']);
+    }
+
+    /** Semua berita termasuk draf: untuk panel admin, impor, dan perintah perawatan. */
+    public function scopeWithDrafts(Builder $query): void
+    {
+        $query->withoutGlobalScope(self::SCOPE_PUBLISHED);
+    }
+
+    /** Hanya draf. */
+    public function scopeDrafts(Builder $query): void
+    {
+        $query->withoutGlobalScope(self::SCOPE_PUBLISHED)->where($query->qualifyColumn('status'), self::STATUS_DRAFT);
     }
 
     public function scopeLatestFirst(Builder $query): void
@@ -160,5 +211,16 @@ class Post extends Model
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /**
+     * Rute panel mengikat berita lewat id ({post:id}) dan boleh membuka draf; rute publik mengikat lewat slug dan
+     * hanya menemukan berita yang sudah terbit.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $query = $field === 'id' ? static::withDrafts() : static::query();
+
+        return $query->where($field ?? $this->getRouteKeyName(), $value)->first();
     }
 }

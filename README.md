@@ -3,7 +3,9 @@
 Portal berita resmi Pemerintah Kota Kendari, dikelola Diskominfo Kota Kendari. Ada dua bagian:
 
 - **Situs publik**: beranda, detail berita (`/{slug}`), kategori (`/category/{slug}`), pencarian (`/search`), RSS (`/feed`), `sitemap.xml`, dan `robots.txt`. Halaman publik tidak memakai session atau cookie, jadi ringan dan bisa di-cache.
-- **Panel admin** (`/admin`): kelola berita, kategori, pengguna, dan profil. Login memakai reCAPTCHA v2. Ada dua peran: Admin dan Editor.
+- **Panel admin** (`/admin`): kelola berita, kategori, pengguna, dan profil. Login memakai reCAPTCHA v2. Ada dua peran: Admin dan Editor. Navigasinya sidebar di kiri; di halaman tulis dan sunting berita sidebar menciut menjadi rel ikon dan melebar lagi saat disorot, dan di layar sempit menjadi laci.
+- **Draf**: berita bisa disimpan sebagai draf ("Simpan draf") lalu diterbitkan kemudian ("Terbitkan"); berita yang sudah terbit bisa ditarik lagi ("Jadikan draf"). Draf hanya terlihat di panel: tidak muncul di beranda, kategori, pencarian, RSS, sitemap, maupun API, dan alamatnya menjawab 404. Draf boleh belum berisi. Tanggal terbit yang dikosongkan berarti memakai waktu saat berita diterbitkan; tanggal yang diisi dipakai apa adanya. Di kode, model `Post` menyembunyikan draf secara bawaan (global scope); panel dan perintah perawatan membukanya dengan `Post::withDrafts()`.
+- **Editor isi berita** (TipTap): tautan dengan alamat dan teks yang ditampilkan, gambar dan video YouTube yang lebar serta perataannya bisa diatur (tarik gagang atau pilih persen), galeri gambar berkisi 1 sampai 6 kolom yang urutan gambarnya bisa diseret, tabel, lampiran berkas (PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP, RAR) yang namanya bisa diganti atau memakai nama asli saat dilampirkan, layar penuh, dan hitungan kata. Baris kosong di awal dan akhir isi dibuang otomatis saat berita disimpan. Ukuran unggahan mengikuti halaman Pengaturan; gambar otomatis dikompres ke WebP. Lampiran disimpan di `storage/app/public/berkas`.
 - **Menu kategori** diatur admin di halaman Kategori: centang paling banyak 7 kategori untuk menu utama di kepala situs dan atur urutannya dengan tombol panah. Kategori lain tampil di bawah tombol "Lainnya"; menu utama yang tidak muat di lebar layar otomatis ikut ke sana.
 
 Teknologi: Laravel 13 (PHP 8.3+, image Docker memakai PHP 8.5.12), Livewire 4 untuk panel admin, Blade + Tailwind CSS v4 untuk situs publik, Alpine.js, Swiper, MySQL 8.4. Huruf Exo 2 di-host sendiri di `public/fonts`.
@@ -103,4 +105,4 @@ Lokasi kode yang sering diubah:
 | `php artisan berita:unduh-media` | Salin gambar dan dokumen berita hasil impor yang masih menaut ke situs lama ke portal ini (`--batas`, `--semua`, `--domain`) |
 | `php artisan app:gambar-bawaan` | Buat ulang gambar bawaan `public/image/bawaan.webp` (`--lebar`, `--kualitas`) dan gambar pratinjau tautan `public/image/bawaan.jpg` |
 | `php artisan app:sanitize-posts` | Bersihkan HTML isi berita lama dengan aturan sanitasi editor (`--dry-run`) |
-| `php artisan app:clean-media` | Hapus gambar di `storage/app/public/images` yang tidak dipakai berita mana pun (`--dry-run`) |
+| `php artisan app:clean-media` | Hapus gambar dan lampiran di `storage/app/public` (`images`, `berkas`) yang tidak dipakai berita mana pun (`--dry-run`) |

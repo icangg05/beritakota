@@ -148,6 +148,65 @@ class FrontendTest extends TestCase
         $this->assertTrue($updatedAt->equalTo($post->fresh()->updated_at));
     }
 
+    public function test_post_page_shows_reading_time_like_the_admin_editor(): void
+    {
+        // Rumus editor admin: 200 kata per menit, dibulatkan ke atas, paling sedikit 1 menit. Kata dihitung per
+        // paragraf, jadi kata terakhir dan pertama dua paragraf yang berdempetan tidak menyatu.
+        $isi = '<p>'.implode(' ', array_fill(0, 200, 'kata')).'</p><p>'.implode(' ', array_fill(0, 201, 'lagi')).'</p>';
+        Post::factory()->create(['slug' => 'berita-panjang', 'content' => $isi]);
+        Post::factory()->create(['slug' => 'berita-singkat', 'content' => '<p>Singkat saja.</p>']);
+
+        $this->get('/berita-panjang')->assertOk()
+            ->assertSeeInOrder(['fa-book-open', '3 menit baca'], false)
+            ->assertSee('Perkiraan waktu membaca, 401 kata', false);
+        $this->get('/berita-singkat')->assertOk()->assertSeeInOrder(['fa-book-open', '1 menit baca'], false);
+    }
+
+    public function test_post_page_marks_cover_and_content_for_the_image_viewer(): void
+    {
+        Post::factory()->create(['slug' => 'berita-bergambar', 'content' => '<p>Isi.</p>']);
+
+        // Sampul, isi berita, dan jendela penampil ditandai untuk resources/js/penampil.js.
+        $this->get('/berita-bergambar')->assertOk()
+            ->assertSee('data-penampil-lingkup', false)
+            ->assertSee('data-penampil-isi', false)
+            ->assertSee('<dialog data-penampil', false);
+
+        // Halaman tanpa berita tidak memuat jendela penampil.
+        $this->get('/')->assertOk()->assertDontSee('<dialog data-penampil', false);
+    }
+
+    public function test_bottom_bar_share_button_counts_shares_on_post_pages(): void
+    {
+        $post = Post::factory()->create([
+            'title' => 'Jalan Baru Diresmikan',
+            'slug' => 'jalan-baru-diresmikan',
+            'shares' => 3,
+        ]);
+        $menuBawah = function (string $alamat): string {
+            preg_match('/<nav aria-label="Menu bawah".*?<\/nav>/s', $this->get($alamat)->assertOk()->getContent(), $cocok);
+
+            return $cocok[0] ?? '';
+        };
+
+        // Halaman berita: tombol Bagikan memanggil penghitung (resources/js/app.js initPostStats) dan membagikan
+        // judul beserta tautannya, sama seperti tombol WhatsApp di bawah judul.
+        $diBerita = $menuBawah('/jalan-baru-diresmikan');
+        $this->assertStringContainsString('data-share-url="'.route('posts.share', $post).'"', $diBerita);
+        $this->assertStringContainsString(
+            'https://wa.me/?text='.rawurlencode("*Jalan Baru Diresmikan*\n\nBaca selengkapnya: ".$post->url()),
+            $diBerita,
+        );
+
+        // Halaman lain tidak punya berita untuk dihitung.
+        $diBeranda = $menuBawah('/');
+        $this->assertStringContainsString('https://wa.me/?text=', $diBeranda);
+        $this->assertStringNotContainsString('data-share-url', $diBeranda);
+
+        $this->postJson(route('posts.share', $post))->assertOk()->assertJson(['shares' => 4]);
+        $this->assertSame(4, $post->fresh()->shares);
+    }
+
     public function test_every_font_awesome_icon_used_in_views_is_bundled(): void
     {
         // Situs publik hanya membundel ikon yang didaftarkan di resources/js/ikon.js; yang belum terdaftar tidak tampil.

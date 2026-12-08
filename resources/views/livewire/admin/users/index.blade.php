@@ -1,7 +1,7 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Pengguna" keterangan="Akun yang boleh masuk ke panel. Admin mengelola semua isi; editor hanya berita miliknya.">
+  <x-admin.kepala ikon="users" judul="Pengguna" keterangan="Akun yang boleh masuk ke panel. Admin mengelola semua isi; editor hanya berita miliknya.">
     <x-slot:aksi>
       @can('create', App\Models\User::class)
         <a href="{{ route('admin.users.create') }}" wire:navigate class="adm-tombol"><x-ikon name="user-plus" /> Tambah

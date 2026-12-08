@@ -14,7 +14,7 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="{{ $salam }}, {{ $namaDepan }}"
+  <x-admin.kepala ikon="layout-dashboard" judul="{{ $salam }}, {{ $namaDepan }}"
     keterangan="{{ now()->translatedFormat('l, j F Y') }} · ringkasan Portal Berita Kota Kendari." />
 
   {{-- Gerak khas: sebaran berita per kategori sebagai pita guna lahan dan legenda zona, seperti lembar peta tata ruang. --}}
@@ -78,6 +78,10 @@
                   <span class="adm-daftar__teks">
                     <strong>{{ $post->title }}</strong>
                     <small>
+                      @if ($post->isDraft())
+                        <span class="adm-lencana adm-lencana--peringatan"><span class="adm-simbol adm-simbol--baru"></span>
+                          Draf</span>
+                      @endif
                       @foreach ($post->categories->take(2) as $cat)
                         <span class="adm-zona adm-zona--{{ $cat->zona() }}">{{ $cat->name }}</span>
                       @endforeach
@@ -128,6 +132,7 @@
           @foreach ($stats as $stat)
             @php($tag = $stat['rute'] ? 'a' : 'div')
             <{{ $tag }} class="adm-angka__sel" @if ($stat['rute']) href="{{ route($stat['rute']) }}" wire:navigate @endif>
+              <span class="adm-angka__ikon" aria-hidden="true"><x-ikon :name="$stat['ikon']" /></span>
               <span class="adm-angka__label">
                 <strong>{{ $stat['label'] }}</strong>
                 <span class="adm-angka__ket">{{ $stat['ket'] }}</span>

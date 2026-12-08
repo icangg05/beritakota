@@ -5,7 +5,7 @@
 
   <h1 class="sr-only">{{ config('app.name') }} — Berita Terbaru Kota Kendari</h1>
 
-  <x-kolom>
+  <x-kolom :tanggal-relatif="true">
     <x-home.ticker :posts="$latestNews->take(5)" />
 
     <x-home.terbaru :posts="$latestNews->take(4)" />
@@ -43,7 +43,7 @@
     @endforeach
 
     <x-slot:sidebar>
-      <x-berita.sidebar title="Terbaru" :posts="$latestNews->slice(4)->values()" />
+      <x-berita.sidebar title="Terbaru" :posts="$latestNews->slice(4)->values()" position="object-top" />
     </x-slot:sidebar>
   </x-kolom>
 </x-layouts.app>
