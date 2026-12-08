@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\ImporWordpress;
+use App\Support\PengaturanUnggah;
 use App\Support\SumberWordpress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -167,7 +168,18 @@ class ImporWordpressTest extends TestCase
         $hasil = app(ImporWordpress::class)->simpan($pos, $admin);
 
         $this->assertSame(ImporWordpress::BARU, $hasil['status']);
-        $this->assertSame(['lokal' => 0, 'hilang' => 2, 'gagal' => 1], $hasil['media']);
+        $this->assertSame([
+            'lokal' => 0,
+            'hilang' => 2,
+            'gagal' => 1,
+            'rincian' => [[
+                'jenis' => 'gambar',
+                'nama' => 'lambat.jpg',
+                'url' => self::SITUS.$unggahan.'/lambat.jpg',
+                'sebab' => 'Situs lama sedang galat (HTTP 500).',
+                'sementara' => true,
+            ]],
+        ], $hasil['media']);
 
         // Yang sudah tidak ada di situs lama dibuang bersama keterangannya; yang gagal diunduh tetap menaut ke sana.
         $post = Post::where('source_id', 1)->sole();
@@ -179,18 +191,82 @@ class ImporWordpressTest extends TestCase
         $this->assertSame(1, $post->pending_media);
         $this->assertSame([], Storage::disk('public')->allFiles());
 
-        // Halaman impor menawarkan untuk mencobanya lagi; begitu situs lama pulih, gambarnya ikut tersalin.
-        $this->berkas["{$unggahan}/lambat.jpg"] = self::jpeg();
-        Livewire::actingAs($admin)->test(Impor::class)
+        // Halaman impor menyebut berita mana yang masih menaut ke situs lama dan menawarkan untuk mencobanya lagi.
+        // Selama situs lama masih galat, berkas yang gagal dan sebabnya ditampilkan.
+        $halaman = Livewire::actingAs($admin)->test(Impor::class)
             ->assertSee('1 berita masih memuat gambar atau berkas dari berita.kendarikota.go.id.')
+            ->assertSee($post->title)
+            ->assertSee('Gambar atau berkasnya belum disalin ke portal ini.')
             ->call('unduhMedia')
             ->assertSet('statusMedia', Impor::SELESAI)
+            ->assertSet('media.gagal', 1)
+            ->assertSee($post->title)
+            ->assertSeeHtml('href="'.self::SITUS.$unggahan.'/lambat.jpg"')
+            ->assertSee('Situs lama sedang galat (HTTP 500).')
+            ->assertSee('karena situs lama sedang bermasalah. Coba lagi beberapa saat lagi.')
+            ->assertDontSee('tidak akan tersalin hanya dengan mencoba lagi');
+
+        // Begitu situs lama pulih, gambarnya ikut tersalin dan beritanya hilang dari daftar.
+        $this->berkas["{$unggahan}/lambat.jpg"] = self::jpeg();
+        $halaman->call('unduhMedia')
+            ->assertSet('statusMedia', Impor::SELESAI)
             ->assertSet('media.lokal', 1)
-            ->assertSee('Selesai. 1 berita diperiksa.');
+            ->assertSet('sebabMedia', [])
+            ->assertSee('Selesai. 1 berita diperiksa.')
+            ->assertDontSee($post->title)
+            ->assertDontSee('Situs lama sedang galat');
 
         $post->refresh();
         $this->assertSame(0, $post->pending_media);
         $this->assertStringContainsString('src="/storage/'.self::lokal("{$unggahan}/lambat.jpg", '.webp').'"', $post->content);
+        $this->assertStringNotContainsString('berita.kendarikota.go.id', $post->content);
+    }
+
+    public function test_failures_that_need_action_name_the_post_the_file_and_the_reason(): void
+    {
+        // Dokumen di atas batas unggah berkas: mengulang tidak akan menyalinnya, jadi pesannya tidak menyuruh menunggu.
+        PengaturanUnggah::simpan([PengaturanUnggah::BERKAS => 1]);
+        $unggahan = '/wp-content/uploads/2026/11';
+        $this->berkas = ["{$unggahan}/perwali-rdtr.pdf" => str_pad("%PDF-1.7\n", 1024 * 1024 + 512 * 1024, 'x')];
+        $admin = User::factory()->admin()->create();
+        $this->fakeApi([[$this->pos(1, [
+            'title' => ['rendered' => 'Rencana Detail Tata Ruang'],
+            'content' => ['rendered' => '<p><a href="'.self::SITUS.$unggahan.'/perwali-rdtr.pdf">Unduh perwali</a></p>'],
+        ])]]);
+        $sebab = 'Ukurannya 1,5 MB, melewati batas unggah berkas di Pengaturan (1 MB).';
+
+        // Saat diambil: sebabnya tertulis di riwayat dan di daftar berita yang masih menaut ke situs lama.
+        $halaman = Livewire::actingAs($admin)->test(Impor::class)
+            ->set('dari', '2026-11-01')
+            ->set('sampai', '2026-11-30')
+            ->call('mulai')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSet('hitungMedia.gagal', 1)
+            ->assertSet('log.0.sebab.0.nama', 'perwali-rdtr.pdf')
+            ->assertSee('Rencana Detail Tata Ruang')
+            ->assertSee($sebab)
+            ->assertSeeHtml('href="'.self::SITUS.$unggahan.'/perwali-rdtr.pdf"');
+
+        $post = Post::where('source_id', 1)->sole();
+        $this->assertSame(1, $post->pending_media);
+
+        $halaman->call('unduhMedia')
+            ->assertSet('statusMedia', Impor::SELESAI)
+            ->assertSet("sebabMedia.{$post->id}.0.sebab", $sebab)
+            ->assertSee('Sebagian tidak akan tersalin hanya dengan mencoba lagi.')
+            ->assertSee('naikkan batas unggah di')
+            ->assertDontSee('Coba lagi beberapa saat lagi');
+
+        // Setelah batasnya dinaikkan, dokumennya tersalin dan tautannya menunjuk portal ini.
+        PengaturanUnggah::simpan([PengaturanUnggah::BERKAS => 2]);
+        $halaman->call('unduhMedia')
+            ->assertSet('media.lokal', 1)
+            ->assertSet('sebabMedia', [])
+            ->assertDontSee('masih memuat gambar atau berkas dari situs lama');
+
+        $post->refresh();
+        $this->assertSame(0, $post->pending_media);
+        $this->assertStringContainsString('href="/storage/berkas/impor/2026/11/perwali-rdtr-', $post->content);
         $this->assertStringNotContainsString('berita.kendarikota.go.id', $post->content);
     }
 
@@ -253,7 +329,7 @@ class ImporWordpressTest extends TestCase
         ];
         $hasil = $impor->simpan($this->pos(1), $admin, ['perbarui' => true]);
 
-        $this->assertSame(['lokal' => 2, 'hilang' => 0, 'gagal' => 0], $hasil['media']);
+        $this->assertSame(['lokal' => 2, 'hilang' => 0, 'gagal' => 0, 'rincian' => []], $hasil['media']);
         $this->assertSame($sebelum, Post::where('source_id', 1)->sole()->only('image', 'content'));
         $this->assertSame($jumlah, $unduhan(), 'Gambar yang sudah di portal tidak diminta lagi ke situs lama.');
         Storage::disk('public')->assertExists($sebelum['image']);

@@ -82,6 +82,33 @@ class FrontendTest extends TestCase
         $this->get('/category/tidak-ada')->assertNotFound();
     }
 
+    public function test_header_menu_follows_admin_order_and_puts_the_rest_under_lainnya(): void
+    {
+        // Sengaja dibuat tidak berurutan: yang menentukan adalah in_menu dan position, bukan id atau nama.
+        Category::factory()->create(['name' => 'Arsip Lama', 'slug' => 'arsip-lama', 'position' => 1]);
+        Category::factory()->diMenu()->create(['name' => 'Video', 'slug' => 'video', 'position' => 3]);
+        Category::factory()->diMenu()->create(['name' => 'Berita', 'slug' => 'berita', 'position' => 2]);
+
+        $slugTautan = function (string $pola, string $html): array {
+            $this->assertSame(1, preg_match($pola, $html, $bagian), "Bagian {$pola} tidak ditemukan.");
+            preg_match_all('#/category/([a-z0-9-]+)"#', $bagian[0], $cocok);
+
+            return $cocok[1];
+        };
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Deret di bilah hanya menu utama; panel "Lainnya" memuat cadangan menu utama (untuk layar sempit) lalu sisanya.
+        $this->assertSame(['berita', 'video'], $slugTautan('#<ul x-ref="deret".*?</ul>#s', $html));
+        $this->assertSame(['berita', 'video', 'arsip-lama'], $slugTautan('#<div id="menu-lainnya".*?</div>#s', $html));
+        // Kaki halaman hanya menautkan menu utama.
+        $this->assertSame(['berita', 'video'], $slugTautan('#<footer.*?</footer>#s', $html));
+
+        // Kategori di dalam panel sedang dibuka: tombol "Lainnya" yang bertanda aktif.
+        $this->get('/category/arsip-lama')->assertOk()->assertSee('data-aktif="true"', false);
+        $this->get('/category/berita')->assertOk()->assertDontSee('data-aktif="true"', false);
+    }
+
     public function test_search_finds_posts_and_is_not_indexed(): void
     {
         $jembatan = Post::factory()->create(['title' => 'Pembangunan Jembatan Bahteramas']);

@@ -58,6 +58,11 @@ class AdminContentTest extends TestCase
         $this->get('/admin/categories')->assertForbidden();
         $this->get('/admin/users')->assertForbidden();
         $this->get('/admin/users/create')->assertForbidden();
+
+        $category = Category::factory()->create();
+        Livewire::test(CategoryIndex::class)->call('naik', $category->id)->assertForbidden();
+        Livewire::test(CategoryIndex::class)->call('aturMenu', $category->id, true)->assertForbidden();
+        $this->assertFalse($category->fresh()->in_menu);
     }
 
     public function test_editor_can_only_edit_own_posts(): void
@@ -184,18 +189,91 @@ class AdminContentTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->create());
 
+        // Menu utama masih lowong: centang "Tampilkan di menu utama" pada form tambah menyala sejak awal.
         Livewire::test(CategoryIndex::class)
+            ->assertSet('inMenu', true)
             ->set('name', 'Kesehatan Masyarakat')
             ->assertSet('slug', 'kesehatan-masyarakat')
             ->call('save')
             ->assertHasNoErrors();
 
         $category = Category::where('slug', 'kesehatan-masyarakat')->firstOrFail();
+        $this->assertTrue($category->in_menu);
+
+        Livewire::test(CategoryIndex::class)
+            ->call('edit', $category->id)
+            ->assertSet('inMenu', true)
+            ->set('inMenu', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertFalse($category->fresh()->in_menu);
 
         Livewire::test(CategoryIndex::class)
             ->call('delete', $category->id);
 
         $this->assertModelMissing($category);
+    }
+
+    public function test_admin_can_reorder_categories_and_choose_main_menu(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        [$berita, $event, $foto] = collect(['Berita', 'Event', 'Foto'])
+            ->map(fn (string $name) => Category::factory()->diMenu()->create(['name' => $name]))
+            ->all();
+        $video = Category::factory()->create(['name' => 'Video']);
+        $arsip = Category::factory()->create(['name' => 'Arsip']);
+
+        $urutan = fn () => Category::query()->urutMenu()->pluck('name')->all();
+        $this->assertSame(['Berita', 'Event', 'Foto', 'Video', 'Arsip'], $urutan());
+
+        Livewire::test(CategoryIndex::class)
+            ->assertSeeInOrder(['Menu utama', 'Berita', 'Event', 'Foto', 'Lainnya', 'Video', 'Arsip'])
+            ->call('naik', $foto->id)
+            ->call('turun', $berita->id)
+            // Di ujung kelompoknya, kategori tidak melompat ke kelompok sebelah.
+            ->call('naik', $foto->id)
+            ->call('naik', $video->id)
+            ->call('turun', $event->id);
+
+        $this->assertSame(['Foto', 'Berita', 'Event', 'Video', 'Arsip'], $urutan());
+
+        // Masuk menu utama di ujungnya; keluar ke puncak kelompok "Lainnya".
+        Livewire::test(CategoryIndex::class)
+            ->call('aturMenu', $arsip->id, true)
+            ->call('aturMenu', $foto->id, false);
+
+        $this->assertSame(['Berita', 'Event', 'Arsip', 'Foto', 'Video'], $urutan());
+        $this->assertSame(['Berita', 'Event', 'Arsip'], Category::where('in_menu', true)->urutMenu()->pluck('name')->all());
+        $this->assertSame([1, 2, 3, 4, 5], Category::query()->urutMenu()->pluck('position')->all());
+    }
+
+    public function test_main_menu_holds_at_most_seven_categories(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Category::factory()->diMenu()->count(Category::BATAS_MENU)->create();
+        $lain = Category::factory()->create();
+
+        Livewire::test(CategoryIndex::class)
+            ->assertSet('inMenu', false)
+            ->call('aturMenu', $lain->id, true)
+            ->set('name', 'Kesehatan')
+            ->set('inMenu', true)
+            ->call('save')
+            ->assertHasErrors('inMenu');
+
+        $this->assertFalse($lain->fresh()->in_menu);
+        $this->assertDatabaseMissing('categories', ['slug' => 'kesehatan']);
+        $this->assertSame(Category::BATAS_MENU, Category::where('in_menu', true)->count());
+
+        // Setelah satu dikeluarkan, kategori lain boleh masuk.
+        Livewire::test(CategoryIndex::class)
+            ->call('aturMenu', Category::where('in_menu', true)->value('id'), false)
+            ->call('aturMenu', $lain->id, true);
+
+        $this->assertTrue($lain->fresh()->in_menu);
     }
 
     public function test_admin_can_create_user_and_cannot_change_own_role_or_delete_self(): void

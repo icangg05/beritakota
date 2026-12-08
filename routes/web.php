@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\AlamatLamaController;
+use App\Http\Controllers\ApiWordpressController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PostController;
@@ -14,6 +15,7 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
@@ -34,7 +36,12 @@ Route::withoutMiddleware($publicMiddlewareExcept)->group(function () {
     Route::get('/search/suggest', [SearchController::class, 'suggest'])
         ->middleware('throttle:60,1')
         ->name('search.suggest');
-    Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
+    // Slug kategori situs lama yang berganti nama (mis. /category/berita-kendari) dialihkan ke kategori barunya.
+    $kategoriLama = fn (Request $request) => AlamatLamaController::kategoriLama($request);
+
+    Route::get('/category/{category}', [CategoryController::class, 'show'])
+        ->missing($kategoriLama)
+        ->name('categories.show');
 
     // Sitemap (indeks + pecahannya), RSS, dan robots.txt; lihat SeoController.
     Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -44,14 +51,42 @@ Route::withoutMiddleware($publicMiddlewareExcept)->group(function () {
         ->name('sitemap.berita');
     Route::get('/sitemap-news.xml', [SeoController::class, 'sitemapNews'])->name('sitemap.news');
     Route::get('/feed', [SeoController::class, 'feed'])->name('feed');
-    Route::get('/category/{category}/feed', [SeoController::class, 'feedKategori'])->name('categories.feed');
+    Route::get('/category/{category}/feed', [SeoController::class, 'feedKategori'])
+        ->missing($kategoriLama)
+        ->name('categories.feed');
     Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
     // Alamat situs lama (WordPress) yang bentuknya berbeda: dialihkan permanen ke alamat baru.
     Route::get('/category/{category}/page/{halaman}', [AlamatLamaController::class, 'halamanKategori'])
-        ->where('halaman', '[0-9]{1,6}');
+        ->where('halaman', '[0-9]{1,6}')
+        ->missing($kategoriLama);
     Route::get('/page/{halaman}', [AlamatLamaController::class, 'halaman'])->where('halaman', '[0-9]{1,6}');
     Route::get('/tag/{tag}', [AlamatLamaController::class, 'tag']);
+
+    /*
+    | REST API yang meniru WordPress (hanya membaca), untuk situs lain yang dulu mengambil berita dari API situs
+    | berita lama. Lihat ApiWordpressController dan App\Support\ApiWordpress.
+    */
+    Route::prefix('wp-json')->middleware('throttle:240,1')->group(function () {
+        Route::get('/', [ApiWordpressController::class, 'indeks']);
+
+        Route::prefix('wp/v2')->group(function () {
+            Route::get('/', [ApiWordpressController::class, 'ruang']);
+            Route::get('/posts', [ApiWordpressController::class, 'posts']);
+            Route::get('/posts/{id}', [ApiWordpressController::class, 'post'])->whereNumber('id');
+            Route::get('/categories', [ApiWordpressController::class, 'categories']);
+            Route::get('/categories/{id}', [ApiWordpressController::class, 'category'])->whereNumber('id');
+            Route::get('/tags', [ApiWordpressController::class, 'tags']);
+            Route::get('/tags/{id}', [ApiWordpressController::class, 'tag'])->whereNumber('id');
+            Route::get('/media', [ApiWordpressController::class, 'media']);
+            Route::get('/media/{id}', [ApiWordpressController::class, 'mediaItem'])->whereNumber('id');
+            Route::get('/users', [ApiWordpressController::class, 'users']);
+            Route::get('/users/{id}', [ApiWordpressController::class, 'user'])->whereNumber('id');
+        });
+
+        // Rute lain (termasuk selain GET) dijawab galat JSON ala WordPress, bukan halaman 404 HTML.
+        Route::any('/{apa}', [ApiWordpressController::class, 'tidakAda'])->where('apa', '.*');
+    });
 
     Route::middleware('throttle:60,1')->group(function () {
         Route::post('/posts/{post}/view', [PostStatController::class, 'view'])->name('posts.view');

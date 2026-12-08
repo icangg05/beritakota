@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -11,10 +12,43 @@ class Category extends Model
 {
     use HasFactory;
 
+    /** Jumlah kategori paling banyak yang berderet di menu kepala situs; sisanya masuk menu "Lainnya". */
+    public const BATAS_MENU = 7;
+
     protected $fillable = [
         'name',
         'slug',
+        'in_menu',
+        'position',
     ];
+
+    protected $attributes = [
+        'in_menu' => false,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'in_menu' => 'boolean',
+            'position' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // Kategori baru (form admin, seeder, impor WordPress) masuk di ujung urutan.
+        static::creating(function (Category $category) {
+            $category->position ??= (int) static::query()->max('position') + 1;
+        });
+    }
+
+    /**
+     * Urutan menu situs seperti diatur di panel admin: kategori menu utama dulu, lalu sisanya.
+     */
+    public function scopeUrutMenu(Builder $query): Builder
+    {
+        return $query->orderByDesc('in_menu')->orderBy('position')->orderBy('id');
+    }
 
     public function posts(): BelongsToMany
     {

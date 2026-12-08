@@ -2,15 +2,18 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Post;
+use App\Support\ApiWordpress;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Alamat berparameter situs berita lama (WordPress) di beranda, dialihkan permanen (301):
- * - /?p={id}: tautan pendek berita → alamat beritanya di portal ini (dicocokkan lewat posts.source_id).
+ * - /?p={id}: tautan pendek berita → alamat beritanya di portal ini. ID-nya ID WordPress lama (posts.source_id)
+ *   atau ID yang diberikan API portal ini (App\Support\ApiWordpress, kolom "guid").
  * - /?s={kata}: pencarian → /search?q={kata}.
+ * - /?rest_route=/wp/v2/posts: bentuk lain alamat REST API WordPress → /wp-json/wp/v2/posts.
  *
  * Lihat juga App\Http\Controllers\AlamatLamaController untuk bentuk alamat lama lainnya.
  */
@@ -20,15 +23,20 @@ class AlihkanParameterLama
     {
         $id = $request->query('p');
 
-        if (is_string($id) && ctype_digit($id) && strlen($id) <= 18) {
-            $post = Post::query()
-                ->fromSource(Post::SOURCE_WORDPRESS)
-                ->where('source_id', (int) $id)
-                ->first(['id', 'slug']);
+        if (is_string($id) && ctype_digit($id) && strlen($id) <= 12) {
+            $post = ApiWordpress::cariPos((int) $id);
 
             if ($post) {
                 return redirect()->to($post->url(), 301);
             }
+        }
+
+        $rute = $request->query('rest_route');
+
+        if (is_string($rute) && str_starts_with($rute, '/')) {
+            $lain = Arr::query(Arr::except($request->query->all(), 'rest_route'));
+
+            return redirect()->to(url(ApiWordpress::AWALAN.rtrim($rute, '/')).($lain === '' ? '' : '?'.$lain), 301);
         }
 
         $kata = $request->query('s');

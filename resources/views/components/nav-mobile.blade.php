@@ -1,5 +1,10 @@
 @props(['navLinks'])
 
+@php
+  // Urutan dari panel admin: kategori menu utama dulu, lalu sisanya dalam dua kolom yang lebih rapat.
+  [$utama, $lainnya] = $navLinks->partition('in_menu');
+@endphp
+
 <div class="lg:hidden" x-data="mobileSearch('{{ route('search.suggest') }}')">
   {{-- Lapisan gelap --}}
   <div x-show="isNavMobile" x-cloak x-on:click="isNavMobile = false" x-transition.opacity.duration.300ms
@@ -62,13 +67,29 @@
         <a href="{{ route('home') }}"
           class="block border-b border-garis py-3 text-base font-bold text-teks hover:text-aksi dark:border-dark-garis dark:text-gray-200">Beranda</a>
       </li>
-      @foreach ($navLinks as $item)
+      @foreach ($utama as $item)
         <li>
           <a href="{{ $item->url() }}"
             class="block border-b border-garis py-3 text-base font-bold text-teks hover:text-aksi dark:border-dark-garis dark:text-gray-200">{{ $item->name }}</a>
         </li>
       @endforeach
     </ul>
+
+    @if ($lainnya->isNotEmpty())
+      <div x-show="q.trim().length < 2" class="px-5 pt-5">
+        <h2 class="text-xs font-bold text-teks-2 dark:text-gray-400">
+          {{ $utama->isEmpty() ? 'Kategori' : 'Kategori lainnya' }}
+        </h2>
+        <ul class="grid grid-cols-2 gap-x-4">
+          @foreach ($lainnya as $item)
+            <li>
+              <a href="{{ $item->url() }}"
+                class="block h-full border-b border-garis py-2.5 text-sm leading-snug font-semibold text-teks hover:text-aksi dark:border-dark-garis dark:text-gray-200">{{ $item->name }}</a>
+            </li>
+          @endforeach
+        </ul>
+      </div>
+    @endif
 
     <p class="mt-auto px-5 pt-8 pb-6 text-[11px] text-teks-2 dark:text-gray-400">
       &#169; 2021-{{ now()->year }} <a href="https://diskominfo.kendarikota.go.id" target="_blank" rel="noopener" class="hover:underline">Dinas Komunikasi dan Informatika Kota Kendari</a>

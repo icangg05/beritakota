@@ -4,6 +4,7 @@ Portal berita resmi Pemerintah Kota Kendari, dikelola Diskominfo Kota Kendari. A
 
 - **Situs publik**: beranda, detail berita (`/{slug}`), kategori (`/category/{slug}`), pencarian (`/search`), RSS (`/feed`), `sitemap.xml`, dan `robots.txt`. Halaman publik tidak memakai session atau cookie, jadi ringan dan bisa di-cache.
 - **Panel admin** (`/admin`): kelola berita, kategori, pengguna, dan profil. Login memakai reCAPTCHA v2. Ada dua peran: Admin dan Editor.
+- **Menu kategori** diatur admin di halaman Kategori: centang paling banyak 7 kategori untuk menu utama di kepala situs dan atur urutannya dengan tombol panah. Kategori lain tampil di bawah tombol "Lainnya"; menu utama yang tidak muat di lebar layar otomatis ikut ke sana.
 
 Teknologi: Laravel 13 (PHP 8.3+, image Docker memakai PHP 8.5.12), Livewire 4 untuk panel admin, Blade + Tailwind CSS v4 untuk situs publik, Alpine.js, Swiper, MySQL 8.4. Huruf Exo 2 di-host sendiri di `public/fonts`.
 
@@ -17,10 +18,10 @@ Admin bisa menyalin berita dari situs WordPress lama lewat menu **Berita > Ambil
 - Alamat situs lama diatur di **Pengaturan > Sistem lama (WordPress)**, bawaannya `WORDPRESS_DOMAIN` di `.env`. Bila situs lama pindah domain, tautan ke situs lama di berita yang sudah diambil bisa ikut diganti sekaligus.
 - Berita hasil impor ditandai `source = wordpress` (lencana "Sistem lama" dan saringan "Sumber" di daftar berita). Berita yang ditulis di panel bertanda "Input langsung".
 - Gambar dan dokumen ikut disalin ke portal ini (`App\Support\MediaWordpress`), sehingga berita tidak bergantung pada situs lama: sampul, gambar di isi berita, dan dokumen yang ditautkan (PDF, Word, Excel, PowerPoint) diunduh dari situs lama. Gambar dikompres ke WebP dengan pengaturan unggahan admin, sama seperti unggahan di editor, dan disimpan di `storage/app/public/images/impor/{tahun}/{bulan}/`; dokumen disimpan apa adanya di `berkas/impor/`. Yang diunduh ukuran aslinya (untuk gambar di isi: yang terlebar di `srcset`), bukan varian kecilnya, dan `srcset` dibuang agar peramban tidak kembali memuat dari situs lama.
-- Gambar yang sudah tidak ada di situs lama (dijawab 404) dibuang dari berita: sampul dikosongkan sehingga tampil gambar bawaan, dan gambar di isi dibuang bersama keterangannya. Saat fitur ini dibuat, unggahan situs lama tahun 2023 ke bawah sudah tidak ada. Gambar yang gagal diunduh (situs lama galat atau lambat, ukuran melewati batas unggah gambar, jenis tidak didukung) tetap menaut ke situs lama dan beritanya ditandai (`posts.pending_media`); sebabnya tercatat di `storage/logs/laravel.log`.
+- Gambar yang sudah tidak ada di situs lama (dijawab 404) dibuang dari berita: sampul dikosongkan sehingga tampil gambar bawaan, dan gambar di isi dibuang bersama keterangannya. Saat fitur ini dibuat, unggahan situs lama tahun 2023 ke bawah sudah tidak ada. Gambar dan dokumen yang gagal diunduh (situs lama galat atau lambat, ukuran melewati batas unggah gambar atau berkas di Pengaturan, jenis tidak didukung) tetap menaut ke situs lama dan beritanya ditandai (`posts.pending_media`). Halaman itu mendaftar berita yang masih menaut ke situs lama beserta berkas yang gagal dan sebabnya, dan membedakan gangguan sementara (cukup dicoba lagi) dari yang perlu tindakan (menaikkan batas unggah, atau mengunggah sendiri berkasnya); sebabnya juga tercatat di `storage/logs/laravel.log`.
 - **Unduh gambar** di halaman yang sama (atau `php artisan berita:unduh-media`) menyalin gambar berita yang masih menaut ke situs lama: berita yang diambil sebelum gambar ikut diunduh, dan yang unduhannya gagal. Berkas yang sudah tersalin tidak diunduh lagi, juga saat berita diperbarui setelah berkasnya hilang dari situs lama.
 - Berita lama menulis alamat gambarnya dengan alamat situs itu sebelum pindah (`kendarikota.go.id` pada 2019, `www.kendarikota.go.id/berita` pada 2020 sampai 2022). Alamat-alamat itu didaftarkan di `WORDPRESS_ALIAS` (`.env`, dipisah koma) agar dikenali sebagai situs lama; berkasnya tetap diunduh dari alamat yang sekarang.
-- Unduhan hanya dari host situs lama (pengalihan ke host lain ditolak), dan dokumen dicek dari isi berkasnya, bukan dari ekstensinya, karena situs lama pernah disusupi.
+- Unduhan hanya dari host situs lama (pengalihan ke host lain ditolak), ukurannya dibatasi batas unggah gambar dan berkas di Pengaturan, dan dokumen dicek dari isi berkasnya, bukan dari ekstensinya, karena situs lama pernah disusupi. Dokumen dialirkan ke berkas sementara, tidak ditahan di memori, sehingga dokumen puluhan MB tetap bisa disalin.
 - Berita yang sudah pernah diambil (dikenali dari ID WordPress) dilewati, kecuali pilihan "Perbarui" dicentang. Pos tanpa kategori dan tanpa sampul (pola pos sampah judi daring di situs lama) dilewati secara bawaan.
 - Jumlah dibaca dan dibagikan ikut dibawa, jadi tidak mulai dari nol. REST API tidak menyediakannya, sehingga angkanya dibaca dari halaman berita di situs lama (penghitung tema JNews), 6 halaman sekaligus. Situs lama menampilkan angka di atas seribu dibulatkan ("8.7k"), jadi yang tersimpan perkiraan (8.700). Saat "Perbarui", dipakai angka terbesar antara portal dan situs lama. Halaman yang gagal dimuat tidak menghentikan pengambilan; angkanya saja yang tidak diisi.
 
@@ -40,6 +41,29 @@ Pengaturannya di `config/seo.php`; data terstruktur disusun `App\Support\Seo`, s
 - **Alamat situs lama (WordPress)** dialihkan permanen (301): `/?p={id}` ke beritanya, `/?s=` ke pencarian, `/category/{slug}/page/{n}`, `/page/{n}`, dan `/tag/{slug}`. Alamat berita (`/{slug}`) sudah sama dengan situs lama.
 - **Kecepatan**: `public/.htaccess` memberi cache peramban dan kompresi untuk berkas statis. Ikon Font Awesome dibundel dari `resources/js/ikon.js` dan hanya berisi ikon yang dipakai; ikon baru didaftarkan di sana dulu.
 - Tidak diindeks: panel admin, pencarian, halaman galat, dan kategori yang belum berisi berita.
+
+## API untuk situs lain (meniru WordPress)
+
+Situs lain milik Pemkot yang dulu membaca REST API situs berita lama (WordPress) tidak perlu diubah: portal ini menjawab alamat yang sama, `/wp-json/wp/v2/...`, dengan bentuk data yang sama. Hanya membaca (GET), tanpa login. Rutenya di `App\Http\Controllers\ApiWordpressController`, bentuk datanya di `App\Support\ApiWordpress`.
+
+| Alamat | Isi |
+| --- | --- |
+| `/wp-json/wp/v2/posts`, `/posts/{id}` | Berita |
+| `/wp-json/wp/v2/categories`, `/categories/{id}` | Kategori |
+| `/wp-json/wp/v2/media`, `/media/{id}` | Sampul berita |
+| `/wp-json/wp/v2/users`, `/users/{id}` | Penulis yang punya berita (hanya nama tampilan) |
+| `/wp-json/wp/v2/tags` | Selalu kosong, portal ini tidak memakai tag |
+| `/wp-json`, `/wp-json/wp/v2` | Indeks rute |
+
+- **Parameter** seperti WordPress: `page`, `per_page` (maksimal 100), `offset`, `search`, `search_columns`, `after`, `before`, `slug`, `include`, `exclude`, `categories`, `categories_exclude`, `author`, `order`, `orderby`, `_fields` (termasuk bentuk bersarang seperti `title.rendered`), dan `_embed` (`author`, `wp:featuredmedia`, `wp:term`).
+- **Header** `X-WP-Total`, `X-WP-TotalPages`, dan `Link`; galat berbentuk `{code, message, data: {status}}`, termasuk 400 `rest_post_invalid_page_number` untuk halaman di luar jumlah yang ada.
+- **Kolom plugin situs lama** ikut tersedia: `better_featured_image` dan `yoast_head_json` (tanpa `schema`).
+- **ID berita**: berita hasil impor memakai ID WordPress aslinya, sehingga situs lain tidak menganggapnya berita baru. Berita yang ditulis di portal ini memakai id lokal + 1.000.000; sampul memakai id lokal berita + 2.000.000. Angka ini tidak boleh diubah setelah API dipakai.
+- **Gambar**: ukuran `medium`, `medium_large`, dan `large` adalah versi kecil WebP milik portal (lebar 320, 640, 1280), bukan 300/768/1024 seperti WordPress. Sampul yang masih berada di situs lama hanya punya `source_url`.
+- **Isi berita** (`content.rendered`): alamat gambar dan tautan yang berawalan `/` dijadikan URL lengkap supaya tetap tampil di situs lain.
+- Alamat lama `/?rest_route=/wp/v2/posts` dialihkan ke `/wp-json/wp/v2/posts`, dan slug kategori lama `/category/berita-kendari` ke `/category/berita`.
+
+Dipakai oleh, antara lain: kdi-kendarikota ("Kendari Kini"), kdi-kominfo (sinkron berita), simakkdi (penarik arsip), dan slides-berita. Permintaan persis ketiga yang pertama dijadikan uji di `tests/Feature/ApiWordpressTest.php`.
 
 ## Menjalankan dengan Docker
 

@@ -61,7 +61,7 @@ class MediaWordpressTest extends TestCase
 
         $sampul = self::lokal('sampul.jpg', '-s12.webp');
         $foto = self::lokal('foto.jpg', '.webp');
-        $this->assertSame(['sampul' => $sampul, 'lokal' => 2, 'hilang' => 0, 'gagal' => 0], array_diff_key($hasil, ['isi' => 0]));
+        $this->assertSame(['sampul' => $sampul, 'lokal' => 2, 'hilang' => 0, 'gagal' => 0, 'rincian' => []], array_diff_key($hasil, ['isi' => 0]));
 
         // Yang terlebar di srcset yang diunduh; srcset dan sizes dibuang agar peramban tidak kembali ke situs lama.
         $this->assertSame(
@@ -127,6 +127,13 @@ class MediaWordpressTest extends TestCase
         $this->assertSame($isi, $hasil['isi']);
         $this->assertSame([0, 0, 4], [$hasil['lokal'], $hasil['hilang'], $hasil['gagal']]);
         $this->assertSame([], Storage::disk('public')->allFiles());
+        // Tiap yang gagal dirinci: berkas mana, kenapa, dan apakah mencoba lagi nanti bisa berhasil.
+        $this->assertSame([
+            ['jenis' => 'sampul', 'nama' => 'sampul.jpg', 'url' => self::url('sampul.jpg'), 'sebab' => 'Situs lama sedang galat (HTTP 500).', 'sementara' => true],
+            ['jenis' => 'gambar', 'nama' => 'galat.jpg', 'url' => self::url('galat.jpg'), 'sebab' => 'Situs lama sedang galat (HTTP 500).', 'sementara' => true],
+            ['jenis' => 'gambar', 'nama' => 'bukan-gambar.jpg', 'url' => self::url('bukan-gambar.jpg'), 'sebab' => 'Isinya bukan gambar JPEG, PNG, WebP, atau GIF.', 'sementara' => false],
+            ['jenis' => 'gambar', 'nama' => 'vektor.svg', 'url' => self::url('vektor.svg'), 'sebab' => 'Isinya bukan gambar JPEG, PNG, WebP, atau GIF.', 'sementara' => false],
+        ], $hasil['rincian']);
         // Situs lama yang sedang galat tidak dicoba lagi lewat alamat cadangan.
         Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'sampul-1024x683'));
     }
@@ -164,6 +171,10 @@ class MediaWordpressTest extends TestCase
         );
         $this->assertSame('https://situs-lain.test/sampul.jpg', $hasil['sampul']);
         $this->assertSame([2, 1, 1], [$hasil['lokal'], $hasil['hilang'], $hasil['gagal']]);
+        $this->assertSame(
+            [['jenis' => 'berkas', 'nama' => 'palsu.pdf', 'url' => self::url('palsu.pdf'), 'sebab' => 'Isinya tidak sesuai jenis berkasnya (.pdf).', 'sementara' => false]],
+            $hasil['rincian'],
+        );
         $this->assertEqualsCanonicalizing([$surat, $foto], Storage::disk('public')->allFiles());
         Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'skrip.php') || str_contains($request->url(), 'berita-lain'));
     }
@@ -248,6 +259,57 @@ class MediaWordpressTest extends TestCase
 
         $this->assertSame(self::lokal('besar.jpg', '-s9.webp'), $hasil['sampul']);
         $this->assertSame(1024, getimagesizefromstring(Storage::disk('public')->get($hasil['sampul']))[0]);
+    }
+
+    public function test_documents_up_to_the_upload_limit_in_settings_are_copied_and_larger_ones_are_explained(): void
+    {
+        // Dokumen 1,5 MB: melewati batas 1 MB, dan tersalin begitu batasnya dinaikkan di Pengaturan.
+        $pdf = str_pad("%PDF-1.7\n", 1024 * 1024 + 512 * 1024, 'x');
+        $this->berkas = [self::UNGGAHAN.'/Perwali RDTR.pdf' => $pdf];
+        $isi = '<p><a href="'.self::SITUS.self::UNGGAHAN.'/Perwali%20RDTR.pdf">Unduh perwali</a></p>';
+        $sementara = fn () => glob(sys_get_temp_dir().'/impor-*') ?: [];
+        $sebelum = $sementara();
+
+        PengaturanUnggah::simpan([PengaturanUnggah::BERKAS => 1]);
+        $hasil = app(MediaWordpress::class)->lokalkan([], $isi, 11);
+
+        $this->assertSame($isi, $hasil['isi']);
+        $this->assertSame([0, 0, 1], [$hasil['lokal'], $hasil['hilang'], $hasil['gagal']]);
+        $this->assertSame([[
+            'jenis' => 'berkas',
+            'nama' => 'Perwali RDTR.pdf',
+            'url' => self::SITUS.self::UNGGAHAN.'/Perwali%20RDTR.pdf',
+            'sebab' => 'Ukurannya 1,5 MB, melewati batas unggah berkas di Pengaturan (1 MB).',
+            'sementara' => false,
+        ]], $hasil['rincian']);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        PengaturanUnggah::simpan([PengaturanUnggah::BERKAS => 2]);
+        $hasil = app(MediaWordpress::class)->lokalkan([], $isi, 11);
+
+        $tersimpan = 'berkas/impor/2026/11/Perwali-RDTR-'.substr(sha1(self::UNGGAHAN.'/Perwali RDTR.pdf'), 0, 8).'.pdf';
+        $this->assertSame('<p><a href="/storage/'.$tersimpan.'">Unduh perwali</a></p>', $hasil['isi']);
+        $this->assertSame([1, 0, 0, []], [$hasil['lokal'], $hasil['hilang'], $hasil['gagal'], $hasil['rincian']]);
+        $this->assertSame($pdf, Storage::disk('public')->get($tersimpan));
+        $this->assertSame($sebelum, $sementara(), 'Berkas sementara unduhan dihapus lagi.');
+    }
+
+    public function test_oversized_image_without_a_smaller_variant_reports_the_size_limit(): void
+    {
+        PengaturanUnggah::simpan([PengaturanUnggah::GAMBAR => 1]);
+        $this->berkas = [self::UNGGAHAN.'/besar.jpg' => str_pad(self::jpeg(), 1024 * 1024 + 1, "\0")];
+
+        // Varian "large"-nya sudah tidak ada: sebab yang dilaporkan tetap ukuran aslinya, bukan 404 variannya.
+        $hasil = app(MediaWordpress::class)->lokalkan([self::url('besar.jpg'), self::url('besar-1024x640.jpg')], '', 9);
+
+        $this->assertSame(self::url('besar-1024x640.jpg'), $hasil['sampul']);
+        $this->assertSame([[
+            'jenis' => 'sampul',
+            'nama' => 'besar.jpg',
+            'url' => self::url('besar.jpg'),
+            'sebab' => 'Ukurannya 1,1 MB, melewati batas unggah gambar di Pengaturan (1 MB).',
+            'sementara' => false,
+        ]], $hasil['rincian']);
     }
 
     private static function url(string $nama): string

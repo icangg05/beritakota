@@ -20,4 +20,10 @@ class CategoryFactory extends Factory
             'slug' => Str::slug($name),
         ];
     }
+
+    /** Kategori yang berderet di menu kepala situs. */
+    public function diMenu(): static
+    {
+        return $this->state(['in_menu' => true]);
+    }
 }

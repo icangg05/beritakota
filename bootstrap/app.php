@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            // wp-json: REST API yang meniru WordPress (ApiWordpressController); galatnya selalu JSON.
+            fn (Request $request) => $request->is('api/*', 'wp-json', 'wp-json/*') || $request->expectsJson(),
         );
     })->create();

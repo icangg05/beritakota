@@ -33,7 +33,8 @@ use Throwable;
  *   gambar di isi dibuang, supaya pembaca tidak memuat gambar mati dari situs lama; tautan ke berkas yang hilang
  *   dilepas dan teksnya tetap.
  * - GAGAL: belum bisa diunduh (situs lama galat atau lambat, ukuran melewati batas, jenis tidak didukung). Alamat
- *   lamanya dibiarkan dan beritanya ditandai (posts.pending_media) untuk dicoba lagi.
+ *   lamanya dibiarkan dan beritanya ditandai (posts.pending_media) untuk dicoba lagi. Sebabnya ikut dikembalikan
+ *   (`rincian`) agar pengelola tahu berkas mana yang gagal dan apakah mencoba lagi bisa berhasil.
  *
  * Berita lama menulis alamat gambarnya dengan alamat situs itu sebelum pindah (SumberWordpress::alias(), mis.
  * www.kendarikota.go.id/berita/wp-content/…), sedangkan berkasnya kini hanya ada di alamat sekarang. Alamat seperti
@@ -41,8 +42,9 @@ use Throwable;
  * alamat sekarang.
  *
  * Situs lama pernah disusupi, jadi unduhan dibatasi: hanya dari host situs lama (pengalihan ke host lain ditolak),
- * ukuran dibatasi, gambar harus dikenali GD dan sebisanya di-encode ulang, dan dokumen hanya jenis yang diizinkan
- * yang dicek dari isi berkasnya, bukan dari ekstensinya.
+ * ukuran dibatasi batas unggah gambar dan berkas di Pengaturan (sama dengan unggahan di editor), gambar harus
+ * dikenali GD dan sebisanya di-encode ulang, dan dokumen hanya jenis yang diizinkan yang dicek dari isi berkasnya,
+ * bukan dari ekstensinya.
  */
 final class MediaWordpress
 {
@@ -56,14 +58,16 @@ final class MediaWordpress
 
     public const FOLDER_BERKAS = 'berkas/impor';
 
-    /** Unduhan bersamaan; sekaligus jumlah berkas terbanyak yang ditahan di memori. */
+    /** Unduhan bersamaan; sekaligus jumlah gambar terbanyak yang ditahan di memori. */
     private const KONKUREN = 8;
+
+    /** Batas waktu satu unduhan (detik). Dokumen bisa puluhan MB, jadi diberi waktu lebih lama. */
+    private const WAKTU_GAMBAR = 60;
+
+    private const WAKTU_BERKAS = 300;
 
     /** Gambar di atas ini tidak dibuka GD (±4 byte per piksel di memori); dicoba varian yang lebih kecil. */
     private const MAKS_PIKSEL = 30_000_000;
-
-    /** Dokumen diunduh ke memori, jadi batasnya di bawah batas unggah berkas di Pengaturan. */
-    private const MAKS_BERKAS_MB = 20;
 
     /** Kolom TEXT MySQL (posts.content) menampung 65.535 byte. */
     private const MAKS_ISI = 65535;
@@ -99,6 +103,8 @@ final class MediaWordpress
     /** Terunduh tetapi tidak bisa dipakai (terlalu besar, bukan jenis yang diizinkan): coba alamat berikutnya. */
     private const TAK_TERPAKAI = 'tak_terpakai';
 
+    private const PESAN_ALIH = 'Dialihkan ke luar situs lama.';
+
     private ?string $domain = null;
 
     /** @var list<array{0: string, 1: bool}>|null lihat awalan() */
@@ -129,10 +135,13 @@ final class MediaWordpress
      *
      * Hasil `sampul`: path di disk public (LOKAL), null (HILANG atau tanpa sampul), atau alamat lamanya (GAGAL,
      * atau sampul yang bukan di situs lama). `lokal`, `hilang`, dan `gagal` = jumlah gambar dan berkas menurut
-     * keadaannya; `gagal` adalah nilai untuk posts.pending_media.
+     * keadaannya; `gagal` adalah nilai untuk posts.pending_media. `rincian` = yang gagal satu per satu: jenisnya
+     * (sampul, gambar, berkas), nama berkas dan alamatnya di situs lama, sebabnya sebagai kalimat untuk pengelola,
+     * dan `sementara` (true bila mencoba lagi nanti bisa berhasil; false bila perlu tindakan, mis. berkas melewati
+     * batas ukuran).
      *
      * @param  list<string>  $sampul
-     * @return array{sampul: ?string, isi: string, lokal: int, hilang: int, gagal: int}
+     * @return array{sampul: ?string, isi: string, lokal: int, hilang: int, gagal: int, rincian: list<array{jenis: string, nama: string, url: string, sebab: string, sementara: bool}>}
      */
     public function lokalkan(array $sampul, string $isi, int $id): array
     {
@@ -160,6 +169,7 @@ final class MediaWordpress
             'lokal' => $hitung[self::LOKAL] ?? 0,
             'hilang' => $hitung[self::HILANG] ?? 0,
             'gagal' => $hitung[self::GAGAL] ?? 0,
+            'rincian' => $this->rincian($butir, $kunciSampul),
         ];
     }
 
@@ -168,7 +178,7 @@ final class MediaWordpress
      * sampul, isi, dan pending_media diperbarui tanpa menyentuh updated_at, karena ini perbaikan alamat, bukan
      * suntingan. Sampul yang tersimpan berupa varian "large"; ukuran aslinya dicoba dulu.
      *
-     * @return array{sampul: ?string, isi: string, lokal: int, hilang: int, gagal: int}
+     * @return array{sampul: ?string, isi: string, lokal: int, hilang: int, gagal: int, rincian: list<array{jenis: string, nama: string, url: string, sebab: string, sementara: bool}>}
      */
     public function lokalkanBerita(Post $post): array
     {
@@ -368,6 +378,7 @@ final class MediaWordpress
             'ekstensi' => $ekstensi,
             'status' => null,
             'path' => null,
+            'gagal' => null,
         ];
 
         return $dasar;
@@ -394,7 +405,7 @@ final class MediaWordpress
     }
 
     /**
-     * Unduh semua butir yang belum ada di portal ini dan catat keadaannya (status, path).
+     * Unduh semua butir yang belum ada di portal ini dan catat keadaannya (status, path, dan sebab bila gagal).
      *
      * @param  array<string, array<string, mixed>>  $butir
      */
@@ -415,40 +426,95 @@ final class MediaWordpress
         }
 
         while ($antre !== []) {
-            // Per kelompok, supaya paling banyak KONKUREN berkas yang ditahan di memori.
-            $kelompok = array_slice($antre, 0, self::KONKUREN, true);
-            $jawaban = $this->minta(
-                array_map(fn (string $kunci, int $i) => $butir[$kunci]['kandidat'][$i], array_keys($kelompok), $kelompok),
-                array_keys($kelompok),
-                array_map(fn (string $kunci) => $this->batas($butir[$kunci]['jenis']), array_keys($kelompok)),
-            );
+            // Per kelompok, supaya paling banyak KONKUREN gambar yang ditahan di memori.
+            $permintaan = [];
 
-            foreach ($kelompok as $kunci => $i) {
-                [$putusan, $path, $sebab] = $this->terima($disk, $butir[$kunci], $jawaban[$kunci] ?? null);
-                unset($jawaban[$kunci]);
+            foreach (array_slice($antre, 0, self::KONKUREN, true) as $kunci => $i) {
+                $permintaan[$kunci] = [
+                    'url' => $butir[$kunci]['kandidat'][$i],
+                    'batas' => $this->batas($butir[$kunci]['jenis']),
+                    // Dokumen dialirkan ke berkas sementara, tidak ditahan di memori: ukurannya bisa puluhan MB.
+                    'wadah' => $butir[$kunci]['jenis'] === 'berkas' ? (tempnam(sys_get_temp_dir(), 'impor-') ?: null) : null,
+                    'indeks' => $i,
+                ];
+            }
 
-                if ($putusan === self::TAK_ADA || $putusan === self::TAK_TERPAKAI) {
-                    $semuaTakAda[$kunci] = $semuaTakAda[$kunci] && $putusan === self::TAK_ADA;
+            try {
+                $jawaban = $this->minta($permintaan);
 
-                    if (isset($butir[$kunci]['kandidat'][$i + 1])) {
-                        $antre[$kunci] = $i + 1;
+                foreach ($permintaan as $kunci => $minta) {
+                    [$putusan, $path, $sebab] = $this->terima($disk, $butir[$kunci], $jawaban[$kunci] ?? null, $minta['wadah']);
+                    unset($jawaban[$kunci]);
 
-                        continue;
+                    if ($putusan === self::TAK_ADA || $putusan === self::TAK_TERPAKAI) {
+                        $semuaTakAda[$kunci] = $semuaTakAda[$kunci] && $putusan === self::TAK_ADA;
+
+                        // Sebab yang dilaporkan: alamat pertama yang ada tetapi tidak terpakai (mis. ukuran aslinya
+                        // melewati batas), bukan 404 dari varian yang dicoba sesudahnya.
+                        if ($putusan === self::TAK_TERPAKAI) {
+                            $butir[$kunci]['gagal'] ??= ['url' => $minta['url']] + $sebab;
+                        }
+
+                        if (isset($butir[$kunci]['kandidat'][$minta['indeks'] + 1])) {
+                            $antre[$kunci] = $minta['indeks'] + 1;
+
+                            continue;
+                        }
+
+                        $putusan = $semuaTakAda[$kunci] ? self::HILANG : self::GAGAL;
+                    } elseif ($putusan === self::GAGAL) {
+                        $butir[$kunci]['gagal'] = ['url' => $minta['url']] + $sebab;
                     }
 
-                    $putusan = $semuaTakAda[$kunci] ? self::HILANG : self::GAGAL;
+                    $butir[$kunci]['status'] = $putusan;
+                    $butir[$kunci]['path'] = $path;
+                    unset($antre[$kunci]);
+
+                    if ($putusan === self::GAGAL) {
+                        Log::warning('Gambar atau berkas situs lama gagal diunduh.', array_filter([
+                            'url' => $butir[$kunci]['gagal']['url'],
+                            'sebab' => $butir[$kunci]['gagal']['teks'],
+                            'galat' => $butir[$kunci]['gagal']['galat'] ?? null,
+                        ]));
+                    }
                 }
-
-                $butir[$kunci]['status'] = $putusan;
-                $butir[$kunci]['path'] = $path;
-                unset($antre[$kunci]);
-
-                // Sebabnya dicatat: di panel hanya terlihat jumlah yang gagal.
-                if ($putusan === self::GAGAL) {
-                    Log::warning('Gambar atau berkas situs lama gagal diunduh.', ['url' => $butir[$kunci]['kandidat'][$i], 'sebab' => $sebab]);
+            } finally {
+                foreach ($permintaan as $minta) {
+                    if ($minta['wadah'] !== null) {
+                        @unlink($minta['wadah']);
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * Yang gagal diunduh beserta sebabnya, untuk ditampilkan ke pengelola (lihat lokalkan()).
+     *
+     * @param  array<string, array<string, mixed>>  $butir
+     * @return list<array{jenis: string, nama: string, url: string, sebab: string, sementara: bool}>
+     */
+    private function rincian(array $butir, ?string $kunciSampul): array
+    {
+        $rincian = [];
+
+        foreach ($butir as $kunci => $satu) {
+            if ($satu['status'] !== self::GAGAL) {
+                continue;
+            }
+
+            $url = $satu['gagal']['url'] ?? $satu['kandidat'][0];
+
+            $rincian[] = [
+                'jenis' => $kunci === $kunciSampul ? 'sampul' : $satu['jenis'],
+                'nama' => basename(rawurldecode((string) parse_url($url, PHP_URL_PATH))),
+                'url' => $url,
+                'sebab' => $satu['gagal']['teks'] ?? 'Belum bisa diunduh.',
+                'sementara' => $satu['gagal']['sementara'] ?? true,
+            ];
+        }
+
+        return $rincian;
     }
 
     /** Path berkas yang sudah tersimpan dari pengambilan sebelumnya, atau null. */
@@ -470,19 +536,18 @@ final class MediaWordpress
     /**
      * GET bersamaan ke situs lama. Yang gagal terhubung muncul sebagai exception, bukan Response.
      *
-     * @param  list<string>  $url
-     * @param  list<string>  $kunci
-     * @param  list<int>  $batas  ukuran terbesar (byte) per permintaan
-     * @return array<string, mixed> kunci => Response atau exception
+     * @param  array<string, array{url: string, batas: int, wadah: ?string}>  $permintaan  kunci butir => alamat,
+     *                                                                                     ukuran terbesar (byte), dan berkas sementara penampung isinya (null: ditahan di memori)
+     * @return array<string, mixed> kunci butir => Response atau exception
      */
-    private function minta(array $url, array $kunci, array $batas): array
+    private function minta(array $permintaan): array
     {
         $host = SumberWordpress::host($this->domain());
         $alih = [
             'max' => 3,
             'on_redirect' => static function (RequestInterface $permintaan, ResponseInterface $jawaban, UriInterface $tujuan) use ($host) {
                 if (strcasecmp($tujuan->getHost(), $host) !== 0) {
-                    throw new RequestException('Dialihkan ke luar situs lama.', $permintaan);
+                    throw new RequestException(self::PESAN_ALIH, $permintaan);
                 }
             },
         ];
@@ -496,15 +561,21 @@ final class MediaWordpress
         };
 
         try {
-            return Http::pool(fn (Pool $pool) => array_map(
-                fn (string $url, string $kunci, int $batas) => $pool->as($kunci)
-                    ->withUserAgent('PortalBeritaKotaKendari/1.0')
-                    ->connectTimeout(10)
-                    ->timeout(60)
-                    ->withOptions(['allow_redirects' => $alih, 'on_headers' => $tolakBesar($batas)])
-                    ->get($url),
-                $url, $kunci, $batas,
-            ), self::KONKUREN);
+            return Http::pool(function (Pool $pool) use ($permintaan, $alih, $tolakBesar) {
+                foreach ($permintaan as $kunci => $minta) {
+                    $kirim = $pool->as($kunci)
+                        ->withUserAgent('PortalBeritaKotaKendari/1.0')
+                        ->connectTimeout(10)
+                        ->timeout($minta['wadah'] === null ? self::WAKTU_GAMBAR : self::WAKTU_BERKAS)
+                        ->withOptions(['allow_redirects' => $alih, 'on_headers' => $tolakBesar($minta['batas'])]);
+
+                    if ($minta['wadah'] !== null) {
+                        $kirim->sink($minta['wadah']);
+                    }
+
+                    $kirim->get($minta['url']);
+                }
+            }, self::KONKUREN);
         } catch (Throwable $e) {
             report($e);
 
@@ -513,84 +584,186 @@ final class MediaWordpress
     }
 
     /**
-     * Periksa satu jawaban dan simpan berkasnya.
+     * Periksa satu jawaban dan simpan berkasnya. $wadah = berkas sementara yang menampung isinya (dokumen), atau
+     * null bila isinya ada di jawaban.
      *
-     * @return array{0: string, 1: ?string, 2: ?string} [LOKAL, path, null], atau [TAK_ADA|TAK_TERPAKAI|GAGAL, null, sebab]
+     * @return array{0: string, 1: ?string, 2: ?array{teks: string, sementara: bool, galat?: string}} [LOKAL, path, null],
+     *                                                                                                atau [TAK_ADA|TAK_TERPAKAI|GAGAL, null, sebab]
      */
-    private function terima(Filesystem $disk, array $satu, mixed $jawaban): array
+    private function terima(Filesystem $disk, array $satu, mixed $jawaban, ?string $wadah): array
     {
         if (! $jawaban instanceof Response) {
-            return [self::GAGAL, null, $jawaban instanceof Throwable ? $jawaban->getMessage() : 'Tidak ada jawaban.'];
+            return [self::GAGAL, null, self::sebabGalat($jawaban)];
         }
 
-        if (in_array($jawaban->status(), [404, 410], true)) {
-            return [self::TAK_ADA, null, 'HTTP '.$jawaban->status()];
+        $kode = $jawaban->status();
+
+        if (in_array($kode, [404, 410], true)) {
+            return [self::TAK_ADA, null, self::sebab("Sudah tidak ada di situs lama (HTTP {$kode}).", false)];
         }
 
         if (! $jawaban->successful()) {
-            return [self::GAGAL, null, 'HTTP '.$jawaban->status()];
+            return [self::GAGAL, null, self::sebab(match (true) {
+                $kode >= 500 => "Situs lama sedang galat (HTTP {$kode}).",
+                $kode === 429 => 'Situs lama membatasi jumlah permintaan (HTTP 429).',
+                default => "Situs lama menolak permintaan (HTTP {$kode}).",
+            })];
         }
 
-        $data = $jawaban->body();
-        $panjang = $jawaban->header('Content-Length');
+        $batas = $this->batas($satu['jenis']);
+        $dinyatakan = $jawaban->header('Content-Length');
 
-        if ($data === '' || strlen($data) > $this->batas($satu['jenis'])) {
-            return [self::TAK_TERPAKAI, null, 'Kosong atau melewati batas ukuran unduhan.'];
+        // Ditolak on_headers karena melewati batas: jawabannya 200 tanpa isi, ukurannya terbaca dari header.
+        if ((int) $dinyatakan > $batas) {
+            return [self::TAK_TERPAKAI, null, self::terlaluBesar($satu['jenis'], (int) $dinyatakan, $batas)];
+        }
+
+        if ($wadah !== null) {
+            // Aliran jawabannya ditutup dulu supaya seluruh isinya sudah tertulis ke berkas sementara.
+            $jawaban->toPsrResponse()->getBody()->close();
+            clearstatcache(true, $wadah);
+            $data = null;
+            $ukuran = (int) @filesize($wadah);
+        } else {
+            $data = $jawaban->body();
+            $ukuran = strlen($data);
+        }
+
+        if ($ukuran === 0) {
+            return [self::TAK_TERPAKAI, null, self::sebab('Situs lama mengirim berkas kosong.')];
+        }
+
+        if ($ukuran > $batas) {
+            return [self::TAK_TERPAKAI, null, self::terlaluBesar($satu['jenis'], $ukuran, $batas)];
         }
 
         // Unduhan yang terputus di tengah jalan tetap sampai sebagai jawaban 200 dengan isi terpotong.
-        if ($panjang !== '' && (int) $panjang !== strlen($data)) {
-            return [self::GAGAL, null, 'Unduhan terpotong.'];
+        if ($dinyatakan !== '' && (int) $dinyatakan !== $ukuran) {
+            return [self::GAGAL, null, self::sebab('Unduhan terputus sebelum selesai.')];
         }
 
-        $path = $satu['jenis'] === 'gambar' ? $this->pathGambar($data, $satu['dasar']) : $this->pathBerkas($data, $satu);
-
-        if ($path === null) {
-            return [self::TAK_TERPAKAI, null, $satu['jenis'] === 'gambar' ? 'Bukan gambar JPEG, PNG, WebP, atau GIF yang bisa dibuka.' : 'Isi berkas tidak sesuai jenis dokumennya.'];
-        }
-
-        return $disk->put($path[0], $path[1])
-            ? [self::LOKAL, $path[0], null]
-            : [self::GAGAL, null, 'Gagal ditulis ke disk public.'];
+        return $satu['jenis'] === 'gambar'
+            ? $this->simpanGambar($disk, (string) $data, $satu['dasar'])
+            : $this->simpanBerkas($disk, $satu, $wadah, $data);
     }
 
     /**
-     * Path dan data gambar yang akan disimpan: WebP terkompres bila bisa (aturan sama dengan unggahan di editor),
-     * kalau tidak data aslinya. Null bila bukan gambar JPEG/PNG/WebP/GIF atau terlalu besar untuk dibuka.
+     * Simpan gambar: WebP terkompres bila bisa (aturan sama dengan unggahan di editor), kalau tidak data aslinya.
+     * Tidak terpakai bila bukan gambar JPEG/PNG/WebP/GIF atau terlalu besar untuk dibuka.
      *
-     * @return array{0: string, 1: string}|null
+     * @return array{0: string, 1: ?string, 2: ?array} lihat terima()
      */
-    private function pathGambar(string $data, string $dasar): ?array
+    private function simpanGambar(Filesystem $disk, string $data, string $dasar): array
     {
         $info = @getimagesizefromstring($data);
         $ekstensi = $info === false ? null : (self::JENIS_GAMBAR[$info[2]] ?? null);
 
-        if ($ekstensi === null || $info[0] * $info[1] > self::MAKS_PIKSEL) {
-            return null;
+        if ($ekstensi === null) {
+            return [self::TAK_TERPAKAI, null, self::sebab('Isinya bukan gambar JPEG, PNG, WebP, atau GIF.', false)];
+        }
+
+        if ($info[0] * $info[1] > self::MAKS_PIKSEL) {
+            return [self::TAK_TERPAKAI, null, self::sebab("Dimensinya terlalu besar untuk diproses ({$info[0]} × {$info[1]} piksel).", false)];
         }
 
         $webp = KompresGambar::kompres($data, $info['mime']);
+        $path = $dasar.'.'.($webp !== null ? 'webp' : $ekstensi);
 
-        return $webp !== null ? [$dasar.'.webp', $webp] : [$dasar.'.'.$ekstensi, $data];
+        return $disk->put($path, $webp ?? $data) ? [self::LOKAL, $path, null] : [self::GAGAL, null, self::sebabTulis()];
     }
 
-    /** @return array{0: string, 1: string}|null */
-    private function pathBerkas(string $data, array $satu): ?array
+    /**
+     * Simpan dokumen apa adanya setelah isinya dicek sesuai jenisnya.
+     *
+     * @return array{0: string, 1: ?string, 2: ?array} lihat terima()
+     */
+    private function simpanBerkas(Filesystem $disk, array $satu, ?string $wadah, ?string $data): array
     {
         $tanda = self::TANDA_BERKAS[$satu['ekstensi']];
+        $pembuka = $wadah !== null ? (string) @file_get_contents($wadah, false, null, 0, 1024) : substr((string) $data, 0, 1024);
 
         // PDF boleh diawali beberapa byte lain sebelum tandanya.
-        $cocok = $satu['ekstensi'] === 'pdf' ? str_contains(substr($data, 0, 1024), $tanda) : str_starts_with($data, $tanda);
+        if (! ($satu['ekstensi'] === 'pdf' ? str_contains($pembuka, $tanda) : str_starts_with($pembuka, $tanda))) {
+            return [self::TAK_TERPAKAI, null, self::sebab("Isinya tidak sesuai jenis berkasnya (.{$satu['ekstensi']}).", false)];
+        }
 
-        return $cocok ? [$satu['dasar'], $data] : null;
+        if ($wadah === null) {
+            $tersimpan = $disk->put($satu['dasar'], (string) $data);
+        } else {
+            $aliran = @fopen($wadah, 'rb');
+
+            try {
+                $tersimpan = $aliran !== false && $disk->put($satu['dasar'], $aliran);
+            } finally {
+                if (is_resource($aliran)) {
+                    fclose($aliran);
+                }
+            }
+        }
+
+        return $tersimpan ? [self::LOKAL, $satu['dasar'], null] : [self::GAGAL, null, self::sebabTulis()];
     }
 
-    /** Ukuran terbesar (byte) yang diunduh. */
+    /** Ukuran terbesar (byte) yang diunduh: batas unggah gambar dan berkas di Pengaturan. */
     private function batas(string $jenis): int
     {
-        return $jenis === 'gambar'
-            ? PengaturanUnggah::gambarKb() * 1024
-            : min(self::MAKS_BERKAS_MB, PengaturanUnggah::berkasMb()) * 1024 * 1024;
+        return ($jenis === 'gambar' ? PengaturanUnggah::gambarMb() : PengaturanUnggah::berkasMb()) * 1024 * 1024;
+    }
+
+    /**
+     * Sebab gagal untuk pengelola: kalimatnya, dan apakah mencoba lagi nanti bisa berhasil ($sementara) atau perlu
+     * tindakan dulu (menaikkan batas unggah, mengganti berkasnya).
+     *
+     * @return array{teks: string, sementara: bool}
+     */
+    private static function sebab(string $teks, bool $sementara = true): array
+    {
+        return ['teks' => $teks, 'sementara' => $sementara];
+    }
+
+    /** @return array{teks: string, sementara: bool} */
+    private static function terlaluBesar(string $jenis, int $ukuran, int $batas): array
+    {
+        $mb = fn (float $nilai) => rtrim(rtrim(number_format($nilai, 1, ',', '.'), '0'), ',');
+        $batasMb = $batas / 1048576;
+
+        return self::sebab(sprintf(
+            'Ukurannya %s MB, melewati batas unggah %s di Pengaturan (%s MB).',
+            // Berkas yang hanya sedikit di atas batas tidak boleh tertulis sama dengan batasnya.
+            $mb(max(round($ukuran / 1048576, 1), $batasMb + 0.1)),
+            $jenis === 'gambar' ? 'gambar' : 'berkas',
+            $mb($batasMb),
+        ), false);
+    }
+
+    /** @return array{teks: string, sementara: bool} */
+    private static function sebabTulis(): array
+    {
+        return self::sebab('Tidak bisa disimpan di penyimpanan portal ini.');
+    }
+
+    /**
+     * Sebab untuk permintaan yang tidak menghasilkan jawaban (gagal terhubung, kehabisan waktu, dialihkan keluar).
+     *
+     * @return array{teks: string, sementara: bool, galat?: string}
+     */
+    private static function sebabGalat(mixed $galat): array
+    {
+        if (! $galat instanceof Throwable) {
+            return self::sebab('Situs lama tidak bisa dihubungi.');
+        }
+
+        $pesan = '';
+
+        for ($e = $galat; $e !== null; $e = $e->getPrevious()) {
+            $pesan .= ' '.$e->getMessage();
+        }
+
+        return match (true) {
+            str_contains($pesan, self::PESAN_ALIH) => self::sebab('Alamatnya dialihkan ke luar situs lama, jadi tidak diunduh.', false),
+            (bool) preg_match('/timed out|cURL error 28\b/i', $pesan) => self::sebab('Situs lama terlalu lama menjawab.'),
+            default => self::sebab('Situs lama tidak bisa dihubungi.'),
+        } + ['galat' => $galat->getMessage()];
     }
 
     /**

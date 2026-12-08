@@ -1210,6 +1210,72 @@ a.adm-tombol--hantu {
   opacity: 0.55;
 }
 
+/* Tabel berkelompok (kategori: menu utama dan "Lainnya"): satu <tbody> per kelompok, dibuka baris judul. */
+.adm-tabel .adm-tabel__kelompok th {
+  padding-block: 0.4375rem;
+  background: var(--abu-1);
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  white-space: normal;
+}
+
+.adm-tabel tbody + tbody .adm-tabel__kelompok th {
+  border-top: 1px solid var(--garis);
+}
+
+.adm-tabel__kelompok small {
+  margin-inline-start: 0.375rem;
+  color: var(--redup);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.adm-tabel__catatan td {
+  color: var(--redup);
+}
+
+.adm-tabel tbody tr.adm-tabel__catatan:hover {
+  background: none;
+}
+
+/* Tombol naik dan turun untuk urutan baris. */
+.adm-urut {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.adm-urut button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tinggi-kendali-kecil);
+  height: var(--tinggi-kendali-kecil);
+  padding: 0;
+  border: 1px solid var(--garis-tombol);
+  border-radius: var(--r-kendali);
+  background: var(--permukaan);
+  color: var(--redup);
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.adm-urut button:hover:not(:disabled) {
+  border-color: var(--garis-isian);
+  background: var(--abu-1);
+  color: var(--tinta);
+}
+
+.adm-urut button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.adm-urut .lucide {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 /* Sel judul berita: gambar kecil + judul dua baris. */
 .adm-sel-berita {
   display: flex;
@@ -1755,6 +1821,10 @@ a.adm-tombol--hantu {
   accent-color: var(--aksi);
   cursor: pointer;
   vertical-align: middle;
+}
+
+.adm-centang:disabled {
+  cursor: not-allowed;
 }
 
 .adm-centang-baris {
@@ -2878,6 +2948,13 @@ li:first-child .adm-peringkat {
 
 .adm-impor-riwayat .adm-daftar__teks small {
   display: block;
+  overflow-wrap: anywhere;
+}
+
+/* Nama berkas yang gagal diunduh: tautan ke berkasnya di situs lama. */
+.adm-impor-riwayat .adm-daftar__teks a.adm-impor-berkas {
+  color: var(--tautan);
+  text-decoration: underline;
 }
 
 .adm-impor-riwayat .adm-daftar__baris {
@@ -3138,6 +3215,23 @@ li:first-child .adm-peringkat {
     border-bottom: 0;
   }
 
+  /* Tabel berkelompok: baris terakhir kelompok tetap bergaris, judul kelompok menjadi pita selebar kartu. */
+  .adm-tabel--tumpuk tbody:not(:last-child) tr:last-child {
+    border-bottom: 1px solid var(--garis);
+  }
+
+  .adm-tabel--tumpuk tbody tr.adm-tabel__kelompok {
+    display: block;
+    padding: 0;
+  }
+
+  .adm-tabel--tumpuk .adm-tabel__kelompok th {
+    display: block;
+    padding-inline: 1rem;
+    border-top: 0;
+    border-bottom: 0;
+  }
+
   .adm-tabel--tumpuk td {
     display: flex;
     align-items: baseline;
@@ -3149,6 +3243,11 @@ li:first-child .adm-peringkat {
 
   .adm-tabel--tumpuk td.angka {
     text-align: start;
+  }
+
+  /* Sel berisi kendali (centang, tombol urutan): judul kolom sejajar tengah kendalinya. */
+  .adm-tabel--tumpuk td.kolom-kendali {
+    align-items: center;
   }
 
   .adm-tabel--tumpuk td[data-label]::before {

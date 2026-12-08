@@ -27,6 +27,7 @@ use Throwable;
  * Sampul, gambar di isi, dan dokumen tiap berita ikut diunduh ke portal ini saat beritanya diambil. "Unduh gambar"
  * adalah proses kedua dengan cara kerja yang sama (beberapa berita per langkah) untuk berita yang masih menaut ke
  * situs lama: yang diambil sebelum gambar ikut diunduh, atau yang unduhannya gagal (App\Support\MediaWordpress).
+ * Berita yang masih menaut ke situs lama didaftar di kartu itu, lengkap dengan berkas yang gagal dan sebabnya.
  */
 #[Layout('layouts::admin')]
 #[Title('Ambil dari sistem lama')]
@@ -43,6 +44,14 @@ class Impor extends Component
 
     /** Berita per langkah "Unduh gambar"; kecil karena gambar yang sudah hilang dijawab lambat oleh situs lama. */
     private const MEDIA_PER_LANGKAH = 3;
+
+    /** Berita yang masih menaut ke situs lama yang didaftar di kartu "Unduh gambar"; sisanya diringkas. */
+    public const MAKS_TERTUNDA = 25;
+
+    /** Berkas gagal yang dirinci per berita, dan berita yang sebabnya diingat (ikut di snapshot Livewire). */
+    private const MAKS_SEBAB = 5;
+
+    private const MAKS_BERITA_SEBAB = 200;
 
     public string $dari = '';
 
@@ -86,7 +95,7 @@ class Impor extends Component
     #[Locked]
     public array $hitung = [];
 
-    /** @var list<array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string, statistik: ?array, media: ?array}> terbaru dulu */
+    /** @var list<array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string, statistik: ?array, media: ?array, sebab: list<array>}> terbaru dulu */
     #[Locked]
     public array $log = [];
 
@@ -113,6 +122,15 @@ class Impor extends Component
      */
     #[Locked]
     public array $media = [];
+
+    /**
+     * Sebab gagal terakhir yang diketahui per berita (kunci: ID berita), dari pengambilan maupun "Unduh gambar" pada
+     * kunjungan ini; lihat ringkas(). Hanya dipakai untuk berita yang masih ditandai pending_media.
+     *
+     * @var array<int, list<array{jenis: ?string, nama: ?string, url: ?string, sebab: string, sementara: bool}>>
+     */
+    #[Locked]
+    public array $sebabMedia = [];
 
     public function mount(): void
     {
@@ -281,6 +299,8 @@ class Impor extends Component
             'domain' => SumberWordpress::domain(),
             'jumlahImpor' => Post::query()->fromSource(Post::SOURCE_WORDPRESS)->count(),
             'jumlahTertunda' => Post::query()->withPendingMedia()->count(),
+            // Menurut ID, sama dengan urutan "Unduh gambar" memprosesnya.
+            'tertunda' => Post::query()->withPendingMedia()->orderBy('id')->limit(self::MAKS_TERTUNDA)->get(['id', 'title', 'source_url']),
             'persen' => $this->total > 0 ? min(100, (int) floor($this->diproses / $this->total * 100)) : ($this->status === self::SELESAI ? 100 : 0),
         ]);
     }
@@ -365,6 +385,10 @@ class Impor extends Component
                 $hasil = $media->lokalkanBerita($post);
             } catch (Throwable $e) {
                 report($e);
+                $this->ingatSebab($post->id, [[
+                    'jenis' => null, 'nama' => null, 'url' => null, 'sementara' => true,
+                    'sebab' => 'Berita ini gagal diproses karena galat di server (tercatat di log).',
+                ]]);
 
                 continue;
             }
@@ -372,6 +396,8 @@ class Impor extends Component
             foreach (array_keys($this->mediaKosong()) as $keadaan) {
                 $this->media[$keadaan] += $hasil[$keadaan];
             }
+
+            $this->ingatSebab($post->id, $hasil['rincian']);
         }
 
         $this->media['total'] = max($this->media['total'], $this->media['diproses']);
@@ -390,15 +416,60 @@ class Impor extends Component
         $this->diproses++;
         $this->hitung[$hasil['status']] = ($this->hitung[$hasil['status']] ?? 0) + 1;
 
-        foreach ($hasil['media'] ?? [] as $keadaan => $jumlah) {
-            $this->hitungMedia[$keadaan] += $jumlah;
+        foreach (array_keys($this->mediaKosong()) as $keadaan) {
+            $this->hitungMedia[$keadaan] += $hasil['media'][$keadaan] ?? 0;
+        }
+
+        // Yang gagal diunduh dirinci di riwayat dan di kartu "Unduh gambar".
+        $hasil['sebab'] = self::ringkas($hasil['media']['rincian'] ?? []);
+
+        if ($hasil['post_id'] && $hasil['media'] !== null) {
+            $this->ingatSebab($hasil['post_id'], $hasil['media']['rincian'] ?? []);
         }
 
         $this->kategoriBaru = array_values(array_unique([...$this->kategoriBaru, ...$hasil['kategori_baru']]));
 
-        unset($hasil['kategori_baru']);
+        unset($hasil['kategori_baru'], $hasil['media']['rincian']);
         array_unshift($this->log, $hasil);
         $this->log = array_slice($this->log, 0, self::MAKS_LOG);
+    }
+
+    /**
+     * Catat (atau hapus, bila tidak ada lagi yang gagal) sebab gagal satu berita untuk daftar di kartu "Unduh gambar".
+     *
+     * @param  list<array{jenis: ?string, nama: ?string, url: ?string, sebab: string, sementara: bool}>  $rincian
+     */
+    private function ingatSebab(int $id, array $rincian): void
+    {
+        unset($this->sebabMedia[$id]);
+
+        if ($rincian !== []) {
+            $this->sebabMedia[$id] = self::ringkas($rincian);
+            $this->sebabMedia = array_slice($this->sebabMedia, -self::MAKS_BERITA_SEBAB, null, true);
+        }
+    }
+
+    /**
+     * Paling banyak MAKS_SEBAB berkas dirinci; sisanya diringkas menjadi satu baris yang mewarisi apakah masih ada
+     * yang perlu tindakan (sementara = false).
+     *
+     * @param  list<array{jenis: ?string, nama: ?string, url: ?string, sebab: string, sementara: bool}>  $rincian
+     * @return list<array{jenis: ?string, nama: ?string, url: ?string, sebab: string, sementara: bool}>
+     */
+    private static function ringkas(array $rincian): array
+    {
+        $tampil = array_slice($rincian, 0, self::MAKS_SEBAB);
+        $sisa = array_slice($rincian, self::MAKS_SEBAB);
+
+        if ($sisa !== []) {
+            $tampil[] = [
+                'jenis' => null, 'nama' => null, 'url' => null,
+                'sebab' => 'Dan '.count($sisa).' gambar atau berkas lainnya.',
+                'sementara' => ! in_array(false, array_column($sisa, 'sementara'), true),
+            ];
+        }
+
+        return $tampil;
     }
 
     /** Validasi tanggal dan batas 1 bulan; galat ditempel ke isian. */

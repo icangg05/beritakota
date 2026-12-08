@@ -49,6 +49,56 @@ Alpine.data('mobileSearch', (endpoint) => ({
 }));
 
 /* ------------------------------------------------------------------
+ | Menu kategori di kepala (components/site-header.blade.php)
+ |
+ | Kategori menu utama berderet satu baris. Yang tidak muat (nama panjang, layar lebih sempit, teks hasil
+ | terjemahan) turun ke baris kedua dan terpotong oleh CSS; di sini dihitung berapa yang masih muat supaya
+ | sisanya muncul di panel "Lainnya" bersama kategori di luar menu utama.
+ * ------------------------------------------------------------------ */
+Alpine.data('menuKategori', ({ jumlah, aktif, aktifLain, adaLain }) => ({
+    buka: false,
+    jumlah,
+    adaLain,
+    muat: jumlah,
+
+    // Tombol "Lainnya" ikut bertanda aktif bila kategori yang sedang dibuka ada di dalam panelnya.
+    get lainAktif() {
+        return aktifLain || (aktif >= 0 && aktif >= this.muat);
+    },
+
+    tutup() {
+        if (this.buka) {
+            this.buka = false;
+            this.$refs.tombol.focus();
+        }
+    },
+
+    init() {
+        const deret = this.$refs.deret;
+        const butir = [...deret.children];
+
+        if (butir.length === 0 || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        const ukur = () => {
+            const barisPertama = butir[0].offsetTop;
+            const luber = butir.findIndex((el) => el.offsetTop > barisPertama);
+
+            this.muat = luber === -1 ? jumlah : luber;
+
+            if (!adaLain && this.muat === jumlah) {
+                this.buka = false;
+            }
+        };
+
+        // Lebar deret berubah saat layar diubah; lebar butir berubah saat huruf selesai dimuat atau diterjemahkan.
+        const pengamat = new ResizeObserver(ukur);
+        [deret, ...butir].forEach((el) => pengamat.observe(el));
+    },
+}));
+
+/* ------------------------------------------------------------------
  | Pilihan bahasa ID / EN / AR (components/pilih-bahasa.blade.php)
  |
  | Terjemahan memakai Google Translate seperti kdi-kendarikota. Pilihan disimpan Google sendiri

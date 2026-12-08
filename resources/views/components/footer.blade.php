@@ -3,6 +3,10 @@
 @php
   $heading = 'mb-5 text-lg font-bold text-white';
   $link = 'mb-2.5 inline-flex text-sm font-medium text-white hover:underline';
+
+  // Kolom Kategori hanya memuat menu utama (pilihan admin) supaya kaki tetap pendek walau kategorinya banyak.
+  $kategori = $navLinks->where('in_menu', true);
+  $kategori = $kategori->isEmpty() ? $navLinks->take(\App\Models\Category::BATAS_MENU) : $kategori;
 @endphp
 
 <footer class="permukaan-gelap relative mt-[5px] bg-kota pb-[60px] lg:mt-[60px] lg:pb-0">
@@ -27,7 +31,7 @@
 
     <div class="flex flex-col md:w-[47%] lg:w-[20%]">
       <h2 class="{{ $heading }}">Kategori</h2>
-      @foreach ($navLinks as $item)
+      @foreach ($kategori as $item)
         <a href="{{ $item->url() }}" class="{{ $link }}">{{ $item->name }}</a>
       @endforeach
     </div>

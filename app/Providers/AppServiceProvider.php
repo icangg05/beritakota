@@ -32,9 +32,10 @@ class AppServiceProvider extends ServiceProvider
         // Halaman Pengaturan (batas dan kompres unggahan) hanya untuk admin.
         Gate::define('manageSettings', fn (User $user) => $user->isAdmin());
 
-        // Menu kategori dipakai di header, menu mobile, dan footer.
+        // Menu kategori dipakai di header, menu mobile, dan footer, urut seperti diatur di panel admin:
+        // kategori menu utama (in_menu) dulu, lalu sisanya yang tampil di bawah "Lainnya".
         View::composer('components.layouts.app', function ($view) {
-            $view->with('navLinks', Category::query()->orderBy('id')->get(['id', 'name', 'slug']));
+            $view->with('navLinks', Category::query()->urutMenu()->get(['id', 'name', 'slug', 'in_menu']));
         });
     }
 }

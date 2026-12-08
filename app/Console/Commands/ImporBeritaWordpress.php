@@ -75,6 +75,7 @@ class ImporBeritaWordpress extends Command
         $kategoriBaru = [];
         $hitung = [ImporWordpress::BARU => 0, ImporWordpress::DIPERBARUI => 0, ImporWordpress::DILEWATI => 0];
         $media = ['lokal' => 0, 'hilang' => 0, 'gagal' => 0];
+        $perluTindakan = false;
 
         $this->info("Mengambil berita {$dari->toDateString()} sampai {$sampai->toDateString()} dari {$impor->domain()}");
 
@@ -97,14 +98,19 @@ class ImporBeritaWordpress extends Command
                     $hasil['statistik']
                         ? number_format($hasil['statistik']['views'], 0, ',', '.').' dibaca, '.number_format($hasil['statistik']['shares'], 0, ',', '.').' dibagikan'
                         : null,
-                    $hasil['media'] && array_sum($hasil['media']) > 0
+                    $hasil['media'] && $hasil['media']['lokal'] + $hasil['media']['hilang'] + $hasil['media']['gagal'] > 0
                         ? "gambar dan berkas: {$hasil['media']['lokal']} disalin, {$hasil['media']['hilang']} hilang, {$hasil['media']['gagal']} gagal"
                         : null,
                 ]));
                 $this->line(sprintf('  %-10s %s%s', $hasil['status'], $hasil['judul'], $keterangan ? " ({$keterangan})" : ''));
 
-                foreach ($hasil['media'] ?? [] as $keadaan => $jumlah) {
-                    $media[$keadaan] += $jumlah;
+                foreach ($hasil['media']['rincian'] ?? [] as $gagal) {
+                    $this->line("             gagal: {$gagal['nama']}: {$gagal['sebab']}");
+                    $perluTindakan = $perluTindakan || ! $gagal['sementara'];
+                }
+
+                foreach (array_keys($media) as $keadaan) {
+                    $media[$keadaan] += $hasil['media'][$keadaan] ?? 0;
                 }
             }
 
@@ -128,7 +134,11 @@ class ImporBeritaWordpress extends Command
         }
 
         if ($media['gagal'] > 0) {
-            $this->warn('Yang gagal diunduh masih menaut ke situs lama. Coba lagi dengan php artisan berita:unduh-media.');
+            $this->warn('Yang gagal diunduh masih menaut ke situs lama; sebabnya tertulis di bawah tiap berita. Coba lagi dengan php artisan berita:unduh-media.');
+        }
+
+        if ($perluTindakan) {
+            $this->warn(UnduhMediaBerita::PERLU_TINDAKAN);
         }
 
         return self::SUCCESS;

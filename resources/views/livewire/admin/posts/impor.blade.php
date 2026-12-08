@@ -13,6 +13,10 @@
       ImporWordpress::DIPERBARUI => ['adm-lencana--info', 'Diperbarui'],
       ImporWordpress::DILEWATI => ['', 'Dilewati'],
   ];
+  $jenisMedia = ['sampul' => 'Sampul', 'gambar' => 'Gambar', 'berkas' => 'Dokumen'];
+  // Ada yang gagal bukan karena gangguan situs lama (melewati batas ukuran, jenis tidak dikenali): mencoba lagi saja
+  // tidak akan menyalinnya.
+  $perluTindakan = $tertunda->contains(fn ($post) => in_array(false, array_column($sebabMedia[$post->id] ?? [], 'sementara'), true));
 @endphp
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
@@ -147,7 +151,7 @@
       x-effect="kotor = $wire.statusMedia === @js(Impor::BERJALAN)">
       <div class="adm-kartu__kepala">
         <h2 class="adm-kartu__judul" id="judul-media">Gambar yang masih di situs lama
-          <small>Berita yang diambil sebelum gambar ikut diunduh, atau yang unduhannya gagal. Gambar dan dokumennya disalin ke portal ini.</small>
+          <small>Berita yang diambil sebelum gambar ikut diunduh, atau yang unduhannya gagal. Unduh gambar menyalin gambar dan dokumennya ke portal ini.</small>
         </h2>
       </div>
 
@@ -194,10 +198,57 @@
         @if ($statusMedia === Impor::SELESAI && $jumlahTertunda > 0)
           <div class="adm-pemberitahuan" role="status">
             <x-ikon name="circle-alert" />
-            <span>{{ $angka($jumlahTertunda) }} berita masih memuat gambar atau berkas dari situs lama karena unduhannya gagal. Coba lagi nanti; bila situs lama sedang lambat, biasanya berhasil pada percobaan berikutnya.</span>
+            @if ($perluTindakan)
+              <span>{{ $angka($jumlahTertunda) }} berita di bawah ini masih memuat gambar atau berkas dari situs lama; sebabnya tertulis di tiap berita. Sebagian tidak akan tersalin hanya dengan mencoba lagi. Bila ukurannya melewati batas, naikkan batas unggah di
+                @can('manageSettings')
+                  <a href="{{ route('admin.settings') }}" wire:navigate>Pengaturan</a>
+                @else
+                  Pengaturan
+                @endcan
+                lalu coba lagi. Untuk sebab lain, buka beritanya dan unggah sendiri gambar atau berkasnya.</span>
+            @else
+              <span>{{ $angka($jumlahTertunda) }} berita di bawah ini masih memuat gambar atau berkas dari situs lama karena situs lama sedang bermasalah. Coba lagi beberapa saat lagi.</span>
+            @endif
           </div>
         @endif
       </div>
+
+      @if ($tertunda->isNotEmpty())
+        <ul class="adm-daftar adm-impor-riwayat" aria-label="Berita yang masih memuat gambar atau berkas dari situs lama">
+          @foreach ($tertunda as $post)
+            <li wire:key="tertunda-{{ $post->id }}">
+              <div class="adm-daftar__baris">
+                <span class="adm-daftar__teks">
+                  <a href="{{ route('admin.posts.edit', $post->id) }}" wire:navigate><strong>{{ $post->title }}</strong></a>
+                  @forelse ($sebabMedia[$post->id] ?? [] as $gagal)
+                    <small>
+                      @if ($gagal['nama'])
+                        {{ $jenisMedia[$gagal['jenis']] ?? 'Berkas' }}
+                        <a href="{{ $gagal['url'] }}" target="_blank" rel="noopener noreferrer" class="adm-impor-berkas">{{ $gagal['nama'] }}</a>:
+                      @endif
+                      {{ $gagal['sebab'] }}
+                    </small>
+                  @empty
+                    <small>{{ $mediaBerjalan ? 'Menunggu giliran.' : 'Gambar atau berkasnya belum disalin ke portal ini.' }}</small>
+                  @endforelse
+                </span>
+                @if ($post->source_url)
+                  <a href="{{ $post->source_url }}" target="_blank" rel="noopener noreferrer" class="adm-daftar__nilai adm-kartu__tautan"
+                    aria-label="Buka berita asli &quot;{{ $post->title }}&quot; di situs lama (tab baru)">Asli <x-ikon
+                      name="external-link" /></a>
+                @endif
+              </div>
+            </li>
+          @endforeach
+          @if ($jumlahTertunda > $tertunda->count())
+            <li>
+              <div class="adm-daftar__baris">
+                <span class="adm-daftar__teks"><small>Dan {{ $angka($jumlahTertunda - $tertunda->count()) }} berita lainnya.</small></span>
+              </div>
+            </li>
+          @endif
+        </ul>
+      @endif
 
       @if ($mediaBerjalan || $jumlahTertunda > 0)
         <div class="adm-kartu__kaki">
@@ -303,6 +354,15 @@
                     @elseif ($rincian)
                       <small>{{ implode(' · ', $rincian) }}</small>
                     @endif
+                    @foreach ($baris['sebab'] ?? [] as $gagal)
+                      <small>
+                        @if ($gagal['nama'])
+                          {{ $jenisMedia[$gagal['jenis']] ?? 'Berkas' }}
+                          <a href="{{ $gagal['url'] }}" target="_blank" rel="noopener noreferrer" class="adm-impor-berkas">{{ $gagal['nama'] }}</a>:
+                        @endif
+                        {{ $gagal['sebab'] }}
+                      </small>
+                    @endforeach
                   </span>
                   @if ($baris['tautan'])
                     <a href="{{ $baris['tautan'] }}" target="_blank" rel="noopener noreferrer" class="adm-daftar__nilai adm-kartu__tautan"

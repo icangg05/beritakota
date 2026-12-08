@@ -72,6 +72,7 @@
   --shadow-kartu: 0 0 5px 0 rgb(0 0 0 / 0.1);
   --shadow-kepala: 0 1px 4px rgb(0 0 0 / 0.16);
   --shadow-bilah-bawah: 0 -7px 10px rgb(0 0 0 / 0.1);
+  --shadow-menu: 0 12px 22px -10px rgb(0 0 0 / 0.28);
 
   --animate-ticker: ticker 50s linear infinite;
 

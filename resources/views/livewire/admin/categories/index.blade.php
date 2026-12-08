@@ -1,54 +1,92 @@
-@php($awalanKategori = preg_replace('#^https?://#', '', rtrim(url('/'), '/')) . '/category/')
+@php
+  $awalanKategori = preg_replace('#^https?://#', '', rtrim(url('/'), '/')) . '/category/';
+  [$menu, $lainnya] = $kelompok;
+  // Tabel dibagi dua seperti di situs: menu utama (berderet di kepala) lalu sisanya (di bawah "Lainnya").
+  $bagian = [
+      ['judul' => 'Menu utama', 'ket' => $menu->count() . ' dari ' . $batasMenu . ', berderet di kepala situs', 'daftar' => $menu,
+          'kosong' => 'Belum ada kategori di menu utama. Centang kolom Menu utama pada kategori di bawah.'],
+      ['judul' => 'Lainnya', 'ket' => 'tampil di bawah tombol “Lainnya”', 'daftar' => $lainnya, 'kosong' => null],
+  ];
+@endphp
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala judul="Kategori" keterangan="Rubrik untuk mengelompokkan berita di portal dan menu situs." />
+  <x-admin.kepala judul="Kategori"
+    keterangan="Rubrik untuk mengelompokkan berita. Centang sampai {{ $batasMenu }} kategori untuk menu utama situs, lalu atur urutannya dengan tombol panah." />
 
   <div class="adm-kisi adm-kisi--utama">
     <section class="adm-kartu" aria-label="Daftar kategori">
       <div class="adm-alat">
-        <span class="adm-alat__jumlah">{{ $categories->count() }} kategori</span>
+        <span class="adm-alat__jumlah">{{ $jumlah }} kategori</span>
       </div>
 
-      @if ($categories->isEmpty())
+      @if ($jumlah === 0)
         <x-admin.kosong ikon="tag" judul="Belum ada kategori"
           keterangan="Tambahkan kategori pertama lewat form di samping." />
       @else
         <div class="adm-tabel-wadah">
           <table class="adm-tabel adm-tabel--tumpuk" wire:loading.class="adm-sedang-memuat"
-            wire:target="save, delete">
+            wire:target="save, delete, naik, turun, aturMenu">
             <thead>
               <tr>
                 <th scope="col">Nama</th>
                 <th scope="col">Alamat</th>
                 <th scope="col" class="angka">Berita</th>
+                <th scope="col">Menu utama</th>
+                <th scope="col">Urutan</th>
                 <th scope="col" class="kolom-aksi"><span class="adm-sr">Aksi</span></th>
               </tr>
             </thead>
-            <tbody>
-              @foreach ($categories as $category)
-                <tr wire:key="category-{{ $category->id }}" @class(['terpilih' => $editingId === $category->id])>
-                  <td class="kolom-utama"><strong @class(['adm-zona', 'adm-zona--' . $category->zona(), 'adm-zona--arsir' => $category->posts_count === 0])>{{ $category->name }}</strong></td>
-                  <td data-label="Alamat" class="redup">
-                    <a href="{{ $category->url() }}" target="_blank" rel="noopener">/category/{{ $category->slug }}</a>
-                  </td>
-                  <td data-label="Berita" class="angka">{{ number_format($category->posts_count, 0, ',', '.') }}</td>
-                  <td class="kolom-aksi">
-                    <div class="adm-aksi">
-                      <button type="button" wire:click="edit({{ $category->id }})"
-                        aria-label="Sunting kategori {{ $category->name }}"><x-ikon name="pencil" /> Sunting</button>
-                      <button type="button" class="bahaya" aria-label="Hapus kategori {{ $category->name }}"
-                        x-on:click="$dispatch('konfirmasi', {
-                          judul: 'Hapus kategori ini?',
-                          pesan: @js('Kategori “' . $category->name . '” akan dihapus. ' . ($category->posts_count > 0 ? $category->posts_count . ' berita di dalamnya tetap ada, hanya kehilangan kategori ini.' : 'Belum ada berita di kategori ini.')),
-                          tombol: 'Ya, hapus kategori',
-                          aksi: () => $wire.delete({{ $category->id }}),
-                        })"><x-ikon name="trash-2" /> Hapus</button>
-                    </div>
-                  </td>
+            @foreach ($bagian as $b)
+              @continue($b['daftar']->isEmpty() && ! $b['kosong'])
+              <tbody>
+                <tr class="adm-tabel__kelompok">
+                  <th scope="rowgroup" colspan="6">{{ $b['judul'] }} <small>{{ $b['ket'] }}</small></th>
                 </tr>
-              @endforeach
-            </tbody>
+                @if ($b['daftar']->isEmpty())
+                  <tr class="adm-tabel__catatan">
+                    <td colspan="6">{{ $b['kosong'] }}</td>
+                  </tr>
+                @endif
+                @foreach ($b['daftar'] as $category)
+                  <tr wire:key="category-{{ $category->id }}" @class(['terpilih' => $editingId === $category->id])>
+                    <td class="kolom-utama"><strong @class(['adm-zona', 'adm-zona--' . $category->zona(), 'adm-zona--arsir' => $category->posts_count === 0])>{{ $category->name }}</strong></td>
+                    <td data-label="Alamat" class="redup">
+                      <a href="{{ $category->url() }}" target="_blank" rel="noopener">/category/{{ $category->slug }}</a>
+                    </td>
+                    <td data-label="Berita" class="angka">{{ number_format($category->posts_count, 0, ',', '.') }}</td>
+                    <td data-label="Menu utama" class="kolom-kendali">
+                      <input type="checkbox" class="adm-centang" wire:key="menu-{{ $category->id }}-{{ (int) $category->in_menu }}"
+                        aria-label="Tampilkan {{ $category->name }} di menu utama" @checked($category->in_menu)
+                        @disabled(! $category->in_menu && $menuPenuh)
+                        @if (! $category->in_menu && $menuPenuh) title="Menu utama sudah berisi {{ $batasMenu }} kategori" @endif
+                        wire:change="aturMenu({{ $category->id }}, $event.target.checked)">
+                    </td>
+                    <td data-label="Urutan" class="kolom-kendali">
+                      <div class="adm-urut">
+                        <button type="button" wire:click="naik({{ $category->id }})" @disabled($loop->first)
+                          aria-label="Naikkan urutan {{ $category->name }}" title="Naikkan"><x-ikon name="arrow-up" /></button>
+                        <button type="button" wire:click="turun({{ $category->id }})" @disabled($loop->last)
+                          aria-label="Turunkan urutan {{ $category->name }}" title="Turunkan"><x-ikon name="arrow-down" /></button>
+                      </div>
+                    </td>
+                    <td class="kolom-aksi">
+                      <div class="adm-aksi">
+                        <button type="button" wire:click="edit({{ $category->id }})"
+                          aria-label="Sunting kategori {{ $category->name }}"><x-ikon name="pencil" /> Sunting</button>
+                        <button type="button" class="bahaya" aria-label="Hapus kategori {{ $category->name }}"
+                          x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Hapus kategori ini?',
+                            pesan: @js('Kategori “' . $category->name . '” akan dihapus. ' . ($category->posts_count > 0 ? $category->posts_count . ' berita di dalamnya tetap ada, hanya kehilangan kategori ini.' : 'Belum ada berita di kategori ini.')),
+                            tombol: 'Ya, hapus kategori',
+                            aksi: () => $wire.delete({{ $category->id }}),
+                          })"><x-ikon name="trash-2" /> Hapus</button>
+                      </div>
+                    </td>
+                  </tr>
+                @endforeach
+              </tbody>
+            @endforeach
           </table>
         </div>
       @endif
@@ -71,6 +109,17 @@
               <input wire:model.live.blur="slug" id="slug" type="text" placeholder="pendidikan" autocomplete="off"
                 spellcheck="false" @error('slug') aria-invalid="true" aria-describedby="slug-galat" @enderror>
             </div>
+          </x-admin.isian>
+
+          <x-admin.isian label="Menu situs" galat="inMenu"
+            :bantuan="$bolehMasukMenu
+                ? 'Tanpa centang, kategori tampil di bawah tombol “Lainnya”.'
+                : 'Menu utama sudah berisi ' . $batasMenu . ' kategori. Keluarkan salah satu dulu untuk menambahkan yang ini.'">
+            <label class="adm-centang-baris">
+              <input type="checkbox" class="adm-centang" wire:model="inMenu" @disabled(! $bolehMasukMenu)
+                @error('inMenu') aria-invalid="true" aria-describedby="inMenu-galat" @enderror>
+              Tampilkan di menu utama
+            </label>
           </x-admin.isian>
         </div>
         <div class="adm-kartu__kaki">

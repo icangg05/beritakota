@@ -347,7 +347,7 @@ final class ImporWordpress
      * @param  array<string, mixed>  $wp
      * @param  array{perbarui?: bool, lewati_sampah?: bool}  $opsi
      * @param  array{views: int, shares: int}|null  $statistik
-     * @return array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string, statistik: array{views: int, shares: int}|null, media: array{lokal: int, hilang: int, gagal: int}|null, kategori_baru: list<string>}
+     * @return array{status: string, judul: string, alasan: ?string, post_id: ?int, tautan: ?string, statistik: array{views: int, shares: int}|null, media: array{lokal: int, hilang: int, gagal: int, rincian: list<array{jenis: string, nama: string, url: string, sebab: string, sementara: bool}>}|null, kategori_baru: list<string>}
      */
     public function simpan(array $wp, User $penulis, array $opsi = [], ?array $statistik = null): array
     {
@@ -433,7 +433,7 @@ final class ImporWordpress
             return $hasil(self::DILEWATI, 'Sudah tersimpan oleh proses pengambilan lain.');
         }
 
-        return $hasil($baru ? self::BARU : self::DIPERBARUI, null, $post, $kategoriBaru, Arr::only($media, ['lokal', 'hilang', 'gagal']));
+        return $hasil($baru ? self::BARU : self::DIPERBARUI, null, $post, $kategoriBaru, Arr::only($media, ['lokal', 'hilang', 'gagal', 'rincian']));
     }
 
     /** Parameter rentang tanggal terbit; after dan before WordPress tidak inklusif. */

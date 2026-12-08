@@ -3,6 +3,30 @@
 @php
   $iconButton =
       'flex h-full items-center justify-center px-3 text-lg text-white/85 transition-colors duration-300 hover:bg-white/10 hover:text-white';
+
+  // Menu utama: kategori pilihan admin (paling banyak Category::BATAS_MENU) berderet di bilah, urut seperti di panel
+  // admin. Kategori lain, dan menu utama yang tidak muat di lebar layar, ada di bawah tombol "Lainnya".
+  [$utama, $lainnya] = $navLinks->partition('in_menu');
+  $utama = $utama->values();
+  $slugAktif = $navLinks->first(fn ($item) => request()->is('category/' . $item->slug))?->slug;
+  $aktifUtama = $utama->search(fn ($item) => $item->slug === $slugAktif);
+  $aktifLain = $slugAktif !== null && $aktifUtama === false;
+
+  // Dengan tombol "Lainnya" deretnya berisi satu butir lebih banyak, jadi jarak antarbutir di layar lebar dirapatkan.
+  $menuItem =
+      'flex h-full items-center px-3 text-sm font-bold whitespace-nowrap -outline-offset-2 transition-colors duration-300 xl:text-[15px] ' .
+      ($lainnya->isEmpty() ? 'xl:px-5' : 'xl:px-4');
+  $menuAktif = 'bg-kota-tekan text-white shadow-[inset_0_-3px_0_#fff]';
+  $menuDiam = 'text-white/90 hover:bg-white/10 hover:text-white';
+
+  // Panel "Lainnya" melebar jadi dua atau tiga kolom saat kategorinya banyak.
+  $panel = match (true) {
+      $lainnya->count() > 20 => ['lebar' => 'w-[600px]', 'kolom' => 'columns-3'],
+      $lainnya->count() > 8 => ['lebar' => 'w-[420px]', 'kolom' => 'columns-2'],
+      default => ['lebar' => 'w-max min-w-[220px]', 'kolom' => ''],
+  };
+  $panelItem =
+      'block px-4 py-2 text-sm font-bold -outline-offset-2 outline-aksi transition-colors duration-200 hover:bg-bilah hover:text-aksi dark:outline-aksi-terang dark:hover:bg-white/5 dark:hover:text-aksi-terang';
 @endphp
 
 {{-- Bilah kepala navy web kota (kota, #173454 seperti kdi-kendarikota); menu aktif berlatar navy lebih gelap bergaris
@@ -15,24 +39,56 @@
         class="h-9 w-auto lg:h-10">
     </a>
 
-    {{-- Menu kategori --}}
-    <nav aria-label="Kategori" class="hidden h-full lg:block">
-      <ul class="flex h-full">
-        @foreach ($navLinks as $item)
-          @php $current = request()->is('category/' . $item->slug); @endphp
-          <li class="h-full">
-            <a href="{{ $item->url() }}" @if ($current) aria-current="page" @endif
-              @class([
-                  'flex h-full items-center px-3 text-sm font-bold whitespace-nowrap transition-colors duration-300 xl:px-5 xl:text-[15px]',
-                  'bg-kota-tekan text-white shadow-[inset_0_-3px_0_#fff]' => $current,
-                  'text-white/90 hover:bg-white/10 hover:text-white' => !$current,
-              ])>
-              {{ $item->name }}
-            </a>
-          </li>
-        @endforeach
-      </ul>
-    </nav>
+    {{-- Menu kategori. Deretnya satu baris: yang tidak muat turun ke baris kedua dan terpotong, lalu menuKategori
+         (resources/js/app.js) menghitungnya dan memunculkannya di panel "Lainnya". --}}
+    @if ($navLinks->isNotEmpty())
+      <nav aria-label="Kategori" class="hidden h-full min-w-0 flex-1 justify-end lg:flex"
+        x-data="menuKategori(@js(['jumlah' => $utama->count(), 'aktif' => $aktifUtama === false ? -1 : $aktifUtama, 'aktifLain' => $aktifLain, 'adaLain' => $lainnya->isNotEmpty()]))"
+        x-on:click.outside="buka = false" x-on:focusout="$el.contains($event.relatedTarget) || (buka = false)"
+        x-on:keydown.escape="tutup()">
+        <ul x-ref="deret" class="flex h-full min-w-0 flex-1 flex-wrap justify-end overflow-hidden">
+          @foreach ($utama as $item)
+            @php $current = $item->slug === $slugAktif; @endphp
+            <li class="h-full" x-bind:class="{{ $loop->index }} >= muat && 'invisible'">
+              <a href="{{ $item->url() }}" @if ($current) aria-current="page" @endif
+                @class([$menuItem, $menuAktif => $current, $menuDiam => !$current])>
+                {{ $item->name }}
+              </a>
+            </li>
+          @endforeach
+        </ul>
+
+        <div class="relative h-full shrink-0" x-show="adaLain || muat < jumlah" @if ($lainnya->isEmpty()) x-cloak @endif>
+          <button type="button" x-ref="tombol" x-on:click="buka = !buka" aria-haspopup="true"
+            aria-controls="menu-lainnya" aria-expanded="false" x-bind:aria-expanded="buka.toString()"
+            x-bind:data-aktif="lainAktif" @if ($aktifLain) data-aktif="true" @endif
+            class="group {{ $menuItem }} {{ $menuDiam }} gap-1.5 aria-expanded:bg-kota-tekan aria-expanded:text-white data-aktif:bg-kota-tekan data-aktif:text-white data-aktif:shadow-[inset_0_-3px_0_#fff]">
+            {{ $utama->isEmpty() ? 'Kategori' : 'Lainnya' }}
+            <span class="text-[10px] transition-transform duration-200 group-aria-expanded:rotate-180">
+              <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            </span>
+          </button>
+
+          <div id="menu-lainnya" x-show="buka" x-cloak x-transition.opacity.duration.150ms tabindex="-1"
+            class="absolute end-0 top-full max-h-[calc(100dvh-90px)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-b-[5px] border border-t-0 border-garis bg-white py-1.5 text-teks shadow-menu outline-none dark:border-dark-garis dark:bg-dark-secondary dark:text-gray-200 {{ $panel['lebar'] }}">
+            <ul class="gap-0 {{ $panel['kolom'] }}">
+              @foreach ($utama as $item)
+                <li class="break-inside-avoid" x-show="{{ $loop->index }} >= muat" x-cloak>
+                  <a href="{{ $item->url() }}" @if ($item->slug === $slugAktif) aria-current="page" @endif
+                    @class([$panelItem, 'text-aksi dark:text-aksi-terang' => $item->slug === $slugAktif])>{{ $item->name }}</a>
+                </li>
+              @endforeach
+              @foreach ($lainnya as $item)
+                <li class="break-inside-avoid">
+                  <a href="{{ $item->url() }}" @if ($item->slug === $slugAktif) aria-current="page" @endif
+                    @class([$panelItem, 'text-aksi dark:text-aksi-terang' => $item->slug === $slugAktif])>{{ $item->name }}</a>
+                </li>
+              @endforeach
+            </ul>
+          </div>
+        </div>
+      </nav>
+    @endif
 
     {{-- Tema & cari --}}
     <div class="flex h-full items-center lg:ml-2">
