@@ -1,4 +1,4 @@
-{{-- "Berita Terbaru": satu kartu bergambar besar (55%) dan tiga baris (45%). Judul di blok ini maksimal 2 baris. --}}
+{{-- "Berita Terbaru": satu kartu bergambar besar (55%) dan tiga baris (45%). Judul di blok ini maksimal 3 baris. --}}
 @props(['posts'])
 
 @php
@@ -16,13 +16,13 @@
     <div class="flex flex-col gap-5 md:flex-row md:gap-2.5">
       <div class="md:w-[55%]">
         <x-berita.overlay :news="$lead" :eager="true" titleClass="text-lg font-bold" position="object-top"
-          clamp="line-clamp-2" />
+          clamp="line-clamp-3" />
       </div>
 
       @if ($rest->isNotEmpty())
         <div class="grid content-start gap-2.5 md:w-[45%]">
           @foreach ($rest as $item)
-            <x-berita.baris :news="$item" :slide="true" clamp="line-clamp-2" />
+            <x-berita.baris :news="$item" :slide="true" clamp="line-clamp-3" />
           @endforeach
         </div>
       @endif

@@ -3,9 +3,13 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Post;
+use App\Support\CadanganDatabase;
 use App\Support\ImporWordpress;
 use App\Support\PengaturanUnggah;
 use App\Support\SumberWordpress;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -16,11 +20,17 @@ use RuntimeException;
  * Pengaturan panel (khusus admin): batas ukuran gambar dan berkas, kompres gambar ke WebP (seperti bagian
  * "Batas unggahan" di halaman Pengaturan kdi-kendarikota; App\Support\PengaturanUnggah), serta alamat situs
  * berita lama untuk fitur Ambil dari sistem lama (App\Support\SumberWordpress). Disimpan di tabel `pengaturan`.
+ * Di sini juga admin mengunduh cadangan database (App\Support\CadanganDatabase) setelah mengisi kata sandinya.
  */
 #[Layout('layouts::admin')]
 #[Title('Pengaturan')]
 class Pengaturan extends Component
 {
+    /** Salah kata sandi sebanyak ini menutup unduhan cadangan selama KUNCI_CADANGAN_DETIK. */
+    public const MAKS_SALAH_SANDI = 5;
+
+    public const KUNCI_CADANGAN_DETIK = 60;
+
     public int $gambarMb = 10;
 
     public int $berkasMb = PengaturanUnggah::PLAFON_BERKAS_MB;
@@ -40,6 +50,9 @@ class Pengaturan extends Component
     /** Hasil "Cek koneksi": [berhasil, pesan]. */
     #[Locked]
     public ?array $hasilCek = null;
+
+    /** Kata sandi admin yang sedang masuk, diminta setiap kali mengunduh cadangan database. */
+    public string $sandiCadangan = '';
 
     public function mount(): void
     {
@@ -117,13 +130,62 @@ class Pengaturan extends Component
         }
     }
 
+    /**
+     * Periksa kata sandi admin, lalu beri izin sekali pakai dan minta peramban membuka alamat unduhan
+     * (App\Http\Controllers\Admin\CadanganController). Berkasnya dialirkan dari sana, bukan lewat Livewire,
+     * supaya tidak ditahan di memori.
+     */
+    public function unduhCadangan(): void
+    {
+        $this->authorize('manageSettings');
+
+        $kunci = 'cadangan-database:'.auth()->id();
+
+        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_SALAH_SANDI)) {
+            $this->reset('sandiCadangan');
+
+            throw ValidationException::withMessages([
+                'sandiCadangan' => 'Terlalu banyak kata sandi salah. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.',
+            ]);
+        }
+
+        $this->validate(['sandiCadangan' => ['required', 'string']], [], ['sandiCadangan' => 'kata sandi']);
+
+        if (! Hash::check($this->sandiCadangan, auth()->user()->password)) {
+            RateLimiter::hit($kunci, self::KUNCI_CADANGAN_DETIK);
+            $this->reset('sandiCadangan');
+
+            throw ValidationException::withMessages(['sandiCadangan' => 'Kata sandi salah.']);
+        }
+
+        RateLimiter::clear($kunci);
+        $this->reset('sandiCadangan');
+
+        if (! CadanganDatabase::bawaan()->didukung()) {
+            session()->flash('error', 'Cadangan dari panel hanya tersedia untuk database MySQL, MariaDB, atau SQLite.');
+
+            return;
+        }
+
+        session()->put(CadanganDatabase::IZIN_SESI, now()->addSeconds(CadanganDatabase::IZIN_DETIK)->getTimestamp());
+        session()->flash('status', 'Cadangan sedang disiapkan. Unduhan dimulai sebentar lagi.');
+
+        $this->dispatch('unduh-cadangan', url: route('admin.settings.backup'));
+    }
+
     public function render()
     {
+        $cadangan = CadanganDatabase::bawaan();
+
         return view('livewire.admin.pengaturan', [
             'plafonGambar' => PengaturanUnggah::plafonGambarMb(),
             'plafonBerkas' => PengaturanUnggah::plafonBerkasMb(),
             'domainTersimpan' => SumberWordpress::domain(),
             'jumlahImpor' => Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS)->count(),
+            'cadanganDidukung' => $cadangan->didukung(),
+            // Ringkasan dan catatan terakhir hanya keterangan: bila gagal dibaca, kartunya tetap tampil tanpa keduanya.
+            'cadanganRingkasan' => rescue(fn () => $cadangan->ringkasan(), null, false),
+            'cadanganTerakhir' => rescue(fn () => CadanganDatabase::terakhir(), null, false),
         ]);
     }
 

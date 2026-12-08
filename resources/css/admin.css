@@ -1389,6 +1389,31 @@ a.adm-tombol--hantu {
   font-weight: 400;
 }
 
+/* Rincian: pasangan label dan nilai di dalam panel (isi database dan unduhan terakhir di kartu Cadangan
+   database). Label berderet di kolom kiri selebar teksnya, nilainya tepat di sebelahnya. */
+.adm-rincian {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.375rem 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.adm-rincian > div {
+  display: contents;
+}
+
+.adm-rincian dt {
+  color: var(--redup);
+}
+
+.adm-rincian dd {
+  color: var(--tinta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* Paginasi ringkas: ringkasan di kiri; panah + halaman aktif + lompat halaman di kanan. */
 .adm-hal {
   display: flex;

@@ -114,12 +114,15 @@
   @endif
 
   {{-- Tema dipasang sebelum halaman tampil (hindari kedipan). Bawaan selalu terang, tidak mengikuti
-       pengaturan perangkat; mode gelap hanya aktif bila pengunjung memilihnya lewat tombol tema. --}}
+       pengaturan perangkat; mode gelap hanya aktif bila pengunjung memilihnya lewat tombol tema.
+       Peramban yang sedang masuk Panel Redaksi (tanda "beritakota:admin-masuk" dari kerangka panel) mendapat kelas
+       panel-masuk, yang memunculkan tautan panel di bar tanggal (components/top-nav). --}}
   <script>
     (function() {
       var theme = 'light';
       try {
         theme = localStorage.getItem('currentTheme') === 'dark' ? 'dark' : 'light';
+        document.documentElement.classList.toggle('panel-masuk', localStorage.getItem('beritakota:admin-masuk') === '1');
       } catch (e) {}
       document.documentElement.classList.remove('light', 'dark');
       document.documentElement.classList.add(theme);

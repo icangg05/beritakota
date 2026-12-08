@@ -5,7 +5,7 @@
 
   <h1 class="sr-only">{{ config('app.name') }} — Berita Terbaru Kota Kendari</h1>
 
-  <x-kolom :tanggal-relatif="true">
+  <x-kolom>
     <x-home.ticker :posts="$latestNews->take(5)" />
 
     <x-home.terbaru :posts="$latestNews->take(4)" />

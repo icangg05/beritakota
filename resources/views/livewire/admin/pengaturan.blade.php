@@ -1,9 +1,9 @@
 <div class="adm-tumpuk">
   @include('livewire.admin.partials.flash')
 
-  <x-admin.kepala ikon="settings" judul="Pengaturan" keterangan="Batas ukuran dan kompres gambar untuk semua unggahan di panel, serta alamat situs berita lama." />
+  <x-admin.kepala ikon="settings" judul="Pengaturan" keterangan="Batas ukuran dan kompres gambar untuk semua unggahan di panel, alamat situs berita lama, dan cadangan database." />
 
-  {{-- Batas unggahan di kiri, sumber sistem lama di kanan; turun jadi satu kolom di layar sempit. --}}
+  {{-- Batas unggahan di kiri; sumber sistem lama dan cadangan database di kanan. Satu kolom di layar sempit. --}}
   <div class="adm-kisi adm-kisi--dua">
     <form wire:submit="save" class="adm-tumpuk" novalidate>
       <section class="adm-kartu">
@@ -65,48 +65,108 @@
       </section>
     </form>
 
-    <form wire:submit="simpanSumber" id="sumber-lama" class="adm-kartu" novalidate>
-      <div class="adm-kartu__kepala">
-        <h2 class="adm-kartu__judul">Sistem lama (WordPress) <small>Sumber berita untuk menu Berita, Ambil dari sistem lama.</small></h2>
-      </div>
-      <div class="adm-kartu__isi adm-form">
-        <x-admin.isian label="Alamat situs lama" untuk="domainLama" wajib
-          bantuan="Alamat utama situs WordPress lama. Berita diambil dari alamat ini ditambah /wp-json/wp/v2. Bila situs lama pindah domain, cukup ganti di sini.">
-          <input id="domainLama" type="url" class="adm-masukan" wire:model.blur="domainLama"
-            placeholder="https://berita.kendarikota.go.id" inputmode="url" autocomplete="off" spellcheck="false"
-            @error('domainLama') aria-invalid="true" aria-describedby="domainLama-galat" @enderror>
-        </x-admin.isian>
-
-        @if ($hasilCek)
-          <div @class(['adm-info' => $hasilCek[0], 'adm-pemberitahuan' => ! $hasilCek[0]]) role="status">
-            <x-ikon :name="$hasilCek[0] ? 'circle-check' : 'circle-alert'" />
-            <span>{{ $hasilCek[1] }}</span>
-          </div>
-        @endif
-
-        @if ($jumlahImpor > 0)
-          <x-admin.isian label="Berita yang sudah diambil" :galat="false"
-            bantuan="Gambar berita hasil impor disalin ke portal ini. Tautan ke berita aslinya, dan gambar yang belum berhasil disalin, masih memakai alamat situs lama. Saat ini {{ \App\Support\SumberWordpress::host($domainTersimpan) }}.">
-            <label class="adm-centang-baris">
-              <input type="checkbox" class="adm-centang" wire:model="gantiTautan">
-              Bila alamat diubah, ganti juga alamat gambar dan tautan pada {{ number_format($jumlahImpor, 0, ',', '.') }} berita hasil impor
-            </label>
+    <div class="adm-tumpuk">
+      <form wire:submit="simpanSumber" id="sumber-lama" class="adm-kartu" novalidate>
+        <div class="adm-kartu__kepala">
+          <h2 class="adm-kartu__judul">Sistem lama (WordPress) <small>Sumber berita untuk menu Berita, Ambil dari sistem lama.</small></h2>
+        </div>
+        <div class="adm-kartu__isi adm-form">
+          <x-admin.isian label="Alamat situs lama" untuk="domainLama" wajib
+            bantuan="Alamat utama situs WordPress lama. Berita diambil dari alamat ini ditambah /wp-json/wp/v2. Bila situs lama pindah domain, cukup ganti di sini.">
+            <input id="domainLama" type="url" class="adm-masukan" wire:model.blur="domainLama"
+              placeholder="https://berita.kendarikota.go.id" inputmode="url" autocomplete="off" spellcheck="false"
+              @error('domainLama') aria-invalid="true" aria-describedby="domainLama-galat" @enderror>
           </x-admin.isian>
-        @endif
-      </div>
-      <div class="adm-kartu__kaki">
-        <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="cekSumber" wire:loading.attr="disabled"
-          wire:target="cekSumber">
-          <x-ikon name="link" />
-          <span wire:loading.remove wire:target="cekSumber">Cek koneksi</span>
-          <span wire:loading wire:target="cekSumber">Memeriksa…</span>
-        </button>
-        <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="simpanSumber">
-          <x-ikon name="save" />
-          <span wire:loading.remove wire:target="simpanSumber">Simpan alamat</span>
-          <span wire:loading wire:target="simpanSumber">Menyimpan…</span>
-        </button>
-      </div>
-    </form>
+
+          @if ($hasilCek)
+            <div @class(['adm-info' => $hasilCek[0], 'adm-pemberitahuan' => ! $hasilCek[0]]) role="status">
+              <x-ikon :name="$hasilCek[0] ? 'circle-check' : 'circle-alert'" />
+              <span>{{ $hasilCek[1] }}</span>
+            </div>
+          @endif
+
+          @if ($jumlahImpor > 0)
+            <x-admin.isian label="Berita yang sudah diambil" :galat="false"
+              bantuan="Gambar berita hasil impor disalin ke portal ini. Tautan ke berita aslinya, dan gambar yang belum berhasil disalin, masih memakai alamat situs lama. Saat ini {{ \App\Support\SumberWordpress::host($domainTersimpan) }}.">
+              <label class="adm-centang-baris">
+                <input type="checkbox" class="adm-centang" wire:model="gantiTautan">
+                Bila alamat diubah, ganti juga alamat gambar dan tautan pada {{ number_format($jumlahImpor, 0, ',', '.') }} berita hasil impor
+              </label>
+            </x-admin.isian>
+          @endif
+        </div>
+        <div class="adm-kartu__kaki">
+          <button type="button" class="adm-tombol adm-tombol--sekunder" wire:click="cekSumber" wire:loading.attr="disabled"
+            wire:target="cekSumber">
+            <x-ikon name="link" />
+            <span wire:loading.remove wire:target="cekSumber">Cek koneksi</span>
+            <span wire:loading wire:target="cekSumber">Memeriksa…</span>
+          </button>
+          <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="simpanSumber">
+            <x-ikon name="save" />
+            <span wire:loading.remove wire:target="simpanSumber">Simpan alamat</span>
+            <span wire:loading wire:target="simpanSumber">Menyimpan…</span>
+          </button>
+        </div>
+      </form>
+
+      {{-- Cadangan database: kata sandi diperiksa di sini, berkasnya dialirkan Admin\CadanganController. Peramban
+           dibawa ke alamat unduhan lewat peristiwa "unduh-cadangan"; karena jawabannya lampiran, halaman ini tetap
+           terbuka, lalu disegarkan sekali supaya baris "Terakhir diunduh" ikut berganti. --}}
+      @if ($cadanganDidukung)
+        <form wire:submit="unduhCadangan" id="cadangan" class="adm-kartu" novalidate
+          x-on:unduh-cadangan.window="window.location.assign($event.detail.url); setTimeout(() => $el.isConnected && $wire.$refresh(), 6000)">
+          <div class="adm-kartu__kepala">
+            <h2 class="adm-kartu__judul">Cadangan database <small>Salinan semua berita, kategori, pengguna, dan pengaturan dalam satu berkas.</small></h2>
+          </div>
+          <div class="adm-kartu__isi adm-form">
+            <dl class="adm-rincian">
+              @if ($cadanganRingkasan)
+                <div>
+                  <dt>Isi database</dt>
+                  <dd>{{ number_format($cadanganRingkasan['tabel'], 0, ',', '.') }} tabel, sekitar {{ \App\Support\CadanganDatabase::ukuranTeks($cadanganRingkasan['bita']) }}</dd>
+                </div>
+              @endif
+              <div>
+                <dt>Terakhir diunduh</dt>
+                <dd>
+                  @if ($cadanganTerakhir)
+                    <time datetime="{{ $cadanganTerakhir['waktu']->toIso8601String() }}">{{ $cadanganTerakhir['waktu']->translatedFormat('j M Y, H.i') }}</time>@if ($cadanganTerakhir['oleh'] !== '') oleh {{ $cadanganTerakhir['oleh'] }}@endif
+                  @else
+                    Belum pernah
+                  @endif
+                </dd>
+              </div>
+            </dl>
+
+            <x-admin.isian label="Kata sandi Anda" untuk="sandiCadangan" wajib
+              bantuan="Diminta setiap kali mengunduh, karena berkas cadangan memuat data akun semua pengguna.">
+              <x-admin.sandi id="sandiCadangan" wire:model="sandiCadangan" autocomplete="current-password" />
+            </x-admin.isian>
+
+            <p class="adm-bantuan">Gambar dan berkas unggahan tidak ikut dicadangkan. Berkas cadangan dipulihkan lewat menu Import di phpMyAdmin dan menimpa tabel yang sama di database tujuan.</p>
+          </div>
+          <div class="adm-kartu__kaki">
+            <button type="submit" class="adm-tombol" wire:loading.attr="disabled" wire:target="unduhCadangan">
+              <x-ikon name="download" />
+              <span wire:loading.remove wire:target="unduhCadangan">Unduh cadangan</span>
+              <span wire:loading wire:target="unduhCadangan">Memeriksa…</span>
+            </button>
+          </div>
+        </form>
+      @else
+        <section id="cadangan" class="adm-kartu">
+          <div class="adm-kartu__kepala">
+            <h2 class="adm-kartu__judul">Cadangan database <small>Salinan semua berita, kategori, pengguna, dan pengaturan dalam satu berkas.</small></h2>
+          </div>
+          <div class="adm-kartu__isi">
+            <div class="adm-pemberitahuan" role="status">
+              <x-ikon name="circle-alert" />
+              <span>Cadangan dari panel hanya tersedia untuk database MySQL, MariaDB, atau SQLite. Cadangkan database ini dengan alat bawaan servernya.</span>
+            </div>
+          </div>
+        </section>
+      @endif
+    </div>
   </div>
 </div>

@@ -126,6 +126,34 @@ class FrontendTest extends TestCase
             ->assertJsonPath('data.0.title', 'Lomba Perahu Naga');
     }
 
+    public function test_news_dates_are_relative_on_every_public_page_except_the_article_dateline(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 8)->setTime(15, 0));
+
+        $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
+        $festival = Post::factory()->create(['title' => 'Festival Teluk Kendari', 'created_at' => now()->subHours(3)]);
+        $festival->categories()->attach($event);
+        $lomba = Post::factory()->create(['title' => 'Lomba Perahu Naga', 'created_at' => now()->subMinutes(20)]);
+
+        // Di daftar dan sidebar: tulisan relatif, tanggal lengkapnya di title.
+        $lengkap = fn (Post $post) => $post->created_at->translatedFormat('j F Y, H:i').' WITA';
+        $relatif = fn (Post $post) => 'title="'.$lengkap($post).'">'.$post->created_at->diffForHumans().'</time>';
+        $biasa = '>'.$festival->created_at->translatedFormat('j F Y').'</time>';
+
+        $this->assertNotSame($festival->created_at->diffForHumans(), $lomba->created_at->diffForHumans());
+
+        foreach (['/', '/category/event', '/search?q=Festival'] as $alamat) {
+            $this->get($alamat)->assertOk()->assertSee($relatif($festival), false)->assertDontSee($biasa, false);
+        }
+
+        // Halaman berita: sidebar relatif, garis tanggal beritanya sendiri tetap tanggal dan jam lengkap.
+        $this->get($lomba->url())
+            ->assertOk()
+            ->assertSee($relatif($festival), false)
+            ->assertSee('>'.$lengkap($lomba).'</time>', false)
+            ->assertDontSee($relatif($lomba), false);
+    }
+
     public function test_view_counter_counts_once_per_visitor_and_keeps_updated_at(): void
     {
         $post = Post::factory()->create(['views' => 10]);
@@ -174,6 +202,24 @@ class FrontendTest extends TestCase
 
         // Halaman tanpa berita tidak memuat jendela penampil.
         $this->get('/')->assertOk()->assertDontSee('<dialog data-penampil', false);
+    }
+
+    public function test_panel_link_in_top_bar_is_static_and_revealed_by_a_browser_flag(): void
+    {
+        $tanda = 'beritakota:admin-masuk';
+
+        // Halaman publik tanpa sesi: tautan panel selalu ada di HTML, tersembunyi, dan muncul lewat kelas
+        // panel-masuk yang dipasang skrip awal dari tanda di localStorage. Isinya sama untuk semua pengunjung.
+        $beranda = $this->get('/')->assertOk()
+            ->assertSee('href="'.route('admin.dashboard').'" rel="nofollow"', false)
+            ->assertSee('[.panel-masuk_&]:inline-flex', false)
+            ->assertSee("localStorage.getItem('{$tanda}') === '1'", false);
+        $this->assertSame([], $beranda->headers->getCookies());
+
+        // Halaman login menghapus tanda itu, kerangka panel memasangnya.
+        $this->get(route('admin.login'))->assertOk()->assertSee("localStorage.removeItem('{$tanda}')", false);
+        $this->actingAs(\App\Models\User::factory()->create())->get(route('admin.dashboard'))->assertOk()
+            ->assertSee("localStorage.setItem('{$tanda}', '1')", false);
     }
 
     public function test_bottom_bar_share_button_counts_shares_on_post_pages(): void

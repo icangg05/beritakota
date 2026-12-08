@@ -1,7 +1,7 @@
 {{-- Kotak sidebar berbingkai: judul pil di atas garis, satu kartu bergambar, lalu daftar ringkas.
      icon: ikon pil judul (jam penuh bawaan untuk "Terbaru", urut waktu terbit; api untuk "Terpopuler").
      clamp: batas baris judul berita (line-clamp-2 di semua halaman).
-     position: titik potong sampul (object-center bawaan; object-top di beranda dan halaman kategori). --}}
+     position: titik potong sampul (object-center bawaan; object-top di beranda, halaman kategori, dan halaman berita). --}}
 @props(['title', 'posts', 'icon' => 'fa-solid fa-clock', 'clamp' => 'line-clamp-2', 'position' => 'object-center'])
 
 @php

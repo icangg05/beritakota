@@ -8,7 +8,7 @@
  | supaya bisa dibuka dengan keyboard.
  |
  | Jendelanya <dialog> modal: fokus terkurung di dalamnya dan Esc ditangani peramban. Keadaan dikirim ke CSS lewat
- | atribut di <dialog> (data-muat, data-tunggal, data-status; lihat .penampil di resources/css/app.css).
+ | atribut di <dialog> (data-muat, data-tunggal, data-zum, data-status; lihat .penampil di resources/css/app.css).
  */
 const BERKAS_GAMBAR = /\.(avif|gif|jpe?g|png|webp)(?:[?#].*)?$/i;
 const BUKAN_FOTO = /\b(emoji|wp-smiley)\b/;
@@ -170,9 +170,18 @@ export default function initPenampil() {
         akar.style.paddingInlineEnd = kunci && lebarBilah > 0 ? `${lebarBilah}px` : '';
     };
 
+    /* Layar sedang diperbesar dengan cubitan: panah kiri-kanan disembunyikan (data-zum) supaya tidak menutupi
+       gambar yang sedang diamati, dan muncul lagi begitu perbesaran kembali normal. Berpindah gambar tetap bisa
+       lewat deret gambar kecil dan keyboard. */
+    const diperbesar = () => (window.visualViewport?.scale ?? 1) > 1.01;
+    const pantauZum = () => dialog.toggleAttribute('data-zum', diperbesar());
+
+    window.visualViewport?.addEventListener('resize', pantauZum);
+
     const buka = (i) => {
         isiDeret();
         kunciGulir(true);
+        pantauZum();
         dialog.showModal();
         tampil(i);
     };
@@ -250,7 +259,7 @@ export default function initPenampil() {
 
             awal = null;
 
-            if (!mulai || (window.visualViewport?.scale ?? 1) > 1.01) {
+            if (!mulai || diperbesar()) {
                 return;
             }
 

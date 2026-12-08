@@ -11,8 +11,11 @@
   <x-ikon-situs />
   <link rel="preload" href="/fonts/exo-2/exo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script>
+    // Sampai di halaman login berarti tidak sedang masuk: tanda untuk tautan panel di situs publik dihapus
+    // (dipasang layouts/admin, dibaca components/top-nav).
     try {
       document.documentElement.dataset.tema = localStorage.getItem('beritakota:admin-tema') === 'gelap' ? 'gelap' : 'terang';
+      localStorage.removeItem('beritakota:admin-masuk');
     } catch (e) {}
   </script>
 

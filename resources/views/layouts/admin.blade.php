@@ -30,8 +30,11 @@
   <link rel="preload" href="/fonts/exo-2/exo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     // Tema dipasang sebelum halaman dilukis supaya tidak berkedip. Bawaan terang.
+    // Tanda "sedang masuk panel" untuk situs publik: bar tanggalnya menampilkan tautan ke panel di peramban ini
+    // (components/top-nav). Halaman login menghapus tanda itu lagi (layouts/admin-guest).
     try {
       document.documentElement.dataset.tema = localStorage.getItem('beritakota:admin-tema') === 'gelap' ? 'gelap' : 'terang';
+      localStorage.setItem('beritakota:admin-masuk', '1');
     } catch (e) {}
   </script>
 

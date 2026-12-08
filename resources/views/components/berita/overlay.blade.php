@@ -1,5 +1,5 @@
 {{-- Kartu bergambar: judul dan tanggal putih di atas gradien gelap dari bawah.
-     clamp: batas baris judul (line-clamp-4 bawaan; line-clamp-2 di blok Berita Terbaru; di sidebar mengikuti sidebar).
+     clamp: batas baris judul (line-clamp-4 bawaan; line-clamp-3 di blok Berita Terbaru; di sidebar mengikuti sidebar).
      Garis tepi sampul (tepi-sampul) dipasang di tirai, karena tirai menutupi foto.
      position: titik potong sampul (object-center bawaan; object-top di beranda dan halaman kategori). --}}
 @props([

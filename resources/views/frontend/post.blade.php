@@ -184,7 +184,7 @@
     <x-berita.penampil />
 
     <x-slot:sidebar>
-      <x-berita.sidebar title="Terbaru" :posts="$latestNews" />
+      <x-berita.sidebar title="Terbaru" :posts="$latestNews" position="object-top" />
     </x-slot:sidebar>
   </x-kolom>
 </x-layouts.app>

@@ -1,7 +1,7 @@
 {{--
   Berita satu baris: gambar 40% di kiri, judul + tanggal di kanan.
   boxed: kartu berbayang tipis (blok kategori). slide: bergeser 4px saat disorot (blok terbaru).
-  clamp: batas baris judul (line-clamp-4 bawaan; line-clamp-2 di blok Berita Terbaru).
+  clamp: batas baris judul (line-clamp-4 bawaan; line-clamp-3 di blok Berita Terbaru).
 --}}
 @props(['news', 'boxed' => false, 'slide' => false, 'clock' => true, 'radius' => 'rounded-[3px]', 'tone' => 'teks-2', 'clamp' => 'line-clamp-4'])
 

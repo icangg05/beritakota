@@ -5,7 +5,8 @@
   Atas: nomor urut gambar dan tombol tutup. Tengah: gambar utuh (tidak dipotong) dengan panah sebelum/sesudah.
   Bawah: keterangan gambar (figcaption atau teks alt) dan deret gambar kecil untuk melompat. Keyboard: panah kiri/
   kanan, Home, End, Esc; layar sentuh: geser ke samping untuk berpindah, geser ke bawah untuk menutup; klik di luar
-  gambar menutup. Deret gambar kecil diisi JavaScript dari <template> di bawah.
+  gambar menutup. Selama layar diperbesar dengan cubitan, panah kiri/kanan disembunyikan supaya tidak menutupi
+  gambar. Deret gambar kecil diisi JavaScript dari <template> di bawah.
 --}}
 @php
   // Tombol bulat di atas foto: hitam tembus pandang supaya tetap terbaca di atas gambar terang maupun gelap.

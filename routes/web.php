@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CadanganController;
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\AlamatLamaController;
 use App\Http\Controllers\ApiWordpressController;
@@ -123,6 +124,8 @@ Route::prefix('admin')->name('admin.')->middleware('noindex')->group(function ()
 
         Route::livewire('/profile', Admin\Profile::class)->name('profile');
         Route::livewire('/pengaturan', Admin\Pengaturan::class)->can('manageSettings')->name('settings');
+        // Unduhan cadangan database; butuh izin sekali pakai dari kartu Cadangan database di halaman Pengaturan.
+        Route::get('/pengaturan/cadangan', CadanganController::class)->can('manageSettings')->name('settings.backup');
 
         Route::post('/logout', LogoutController::class)->name('logout');
     });

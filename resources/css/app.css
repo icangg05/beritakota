@@ -295,7 +295,8 @@
   Penampil gambar halaman berita (components/berita/penampil.blade.php, resources/js/penampil.js): <dialog> selayar
   penuh. Gambar yang bisa dibuka berkursor kaca pembesar. Saat gambar berganti (data-muat) gambar lama memudar dan
   pemutar baru muncul bila pemuatan lebih lama dari 200ms; data-tunggal (hanya satu gambar) menyembunyikan panah dan
-  deret gambar kecil; data-status="keluar" memudarkan penampil sebelum ditutup.
+  deret gambar kecil; data-zum (layar sedang diperbesar) menyembunyikan panah; data-status="keluar" memudarkan
+  penampil sebelum ditutup.
 */
 [data-penampil-pemicu] {
   cursor: zoom-in;
@@ -321,6 +322,19 @@
 
 .penampil[data-tunggal] :is([data-penampil-sebelum], [data-penampil-sesudah], [data-penampil-deret]) {
   display: none;
+}
+
+/* Layar diperbesar dengan cubitan (data-zum): panah kiri-kanan menghilang supaya tidak menutupi gambar. */
+.penampil :is([data-penampil-sebelum], [data-penampil-sesudah]) {
+  transition:
+    opacity 150ms ease-out,
+    visibility 150ms,
+    background-color 300ms;
+}
+
+.penampil[data-zum] :is([data-penampil-sebelum], [data-penampil-sesudah]) {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .penampil[data-status='keluar'] {

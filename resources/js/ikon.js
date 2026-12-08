@@ -44,6 +44,7 @@ import {
     faRotateRight,
     faSpinner,
     faSun,
+    faTableColumns,
     faTowerBroadcast,
     faXmark,
 } from '@fortawesome/free-solid-svg-icons';
@@ -84,6 +85,7 @@ library.add(
     faRotateRight,
     faSpinner,
     faSun,
+    faTableColumns,
     faTowerBroadcast,
     faXmark,
 );
