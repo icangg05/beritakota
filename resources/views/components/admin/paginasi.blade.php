@@ -6,8 +6,17 @@
   Sengaja tanpa deretan nomor halaman (hanya panah + halaman aktif). Kolom "Halaman" bisa diketik lalu
   Enter (atau keluar dari kolom) untuk lompat; angka di luar rentang dijepit ke 1..terakhir.
   Pakai: {{ $data->links('components.admin.paginasi') }}
+
+  Pilihan jumlah baris (daftar berita): {{ $data->links('components.admin.paginasi', ['pilihanTampil' => [15, 25, 50]]) }}
+  menambah "Per halaman [ 15 ]" di samping ringkasan. Komponen Livewire-nya harus punya properti publik $tampil
+  yang dipakai sebagai jumlah per halaman. Pilihan itu tetap tampil walau datanya hanya satu halaman (supaya bisa
+  dikecilkan lagi), selama datanya lebih banyak dari pilihan terkecil.
 --}}
-@if ($paginator->hasPages())
+@php
+  $pilihanTampil = $pilihanTampil ?? [];
+  $adaTampil = $pilihanTampil && $paginator->total() > min($pilihanTampil);
+@endphp
+@if ($paginator->hasPages() || $adaTampil)
   @php
     $halaman = $paginator->getPageName();
     $sekarang = $paginator->currentPage();
@@ -22,6 +31,18 @@
       dari <strong>{{ number_format($paginator->total(), 0, ',', '.') }}</strong> data
     </p>
 
+    @if ($adaTampil)
+      <label class="adm-hal__tampil">
+        Per halaman
+        <select wire:model.live="tampil" class="adm-pilihan" x-on:change="gulir()">
+          @foreach ($pilihanTampil as $jumlah)
+            <option value="{{ $jumlah }}" @selected($jumlah === $paginator->perPage())>{{ $jumlah }}</option>
+          @endforeach
+        </select>
+      </label>
+    @endif
+
+    @if ($paginator->hasPages())
     <div class="adm-hal__kendali">
       <div class="adm-hal__nomor">
         <button type="button" wire:click="previousPage('{{ $halaman }}')" x-on:click="gulir()"
@@ -60,5 +81,6 @@
         <span>dari <strong>{{ number_format($terakhir, 0, ',', '.') }}</strong></span>
       </div>
     </div>
+    @endif
   </nav>
 @endif

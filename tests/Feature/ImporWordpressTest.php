@@ -650,33 +650,64 @@ class ImporWordpressTest extends TestCase
         $this->get("/admin/posts/{$manual->id}/edit")->assertOk()->assertDontSee('Asal berita');
     }
 
-    public function test_settings_change_domain_and_rewrite_imported_urls(): void
+    public function test_settings_save_a_new_domain_only_after_a_successful_connection_check(): void
     {
+        $arsip = 'https://arsip.kendarikota.go.id';
+        Http::fake([
+            $arsip.'/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => 0, 'X-WP-TotalPages' => 0]),
+            'https://bukan-wordpress.test/*' => Http::response('<html></html>', 404),
+        ]);
         $lama = Post::factory()->create([
             'source' => Post::SOURCE_WORDPRESS,
             'source_id' => 1,
             'source_url' => self::SITUS.'/berita-a/',
-            'image' => self::SITUS.'/wp-content/uploads/a.jpg',
-            'content' => '<p><img src="http://berita.kendarikota.go.id/wp-content/uploads/b.jpg"> <a href="https://berita.kendarikota.go.id.lain.com/x">x</a></p>',
+            'content' => '<p><a href="'.self::SITUS.'/berita-b/">lihat juga</a></p>',
         ]);
-        $manual = Post::factory()->create(['content' => '<p><a href="'.self::SITUS.'/berita-a/">sumber</a></p>']);
 
-        Livewire::actingAs(User::factory()->admin()->create())->test(Pengaturan::class)
+        $halaman = Livewire::actingAs(User::factory()->admin()->create())->test(Pengaturan::class)
             ->assertSet('domainLama', self::SITUS)
-            ->set('domainLama', 'Arsip.KendariKota.go.id/wp-json/wp/v2/')
-            ->call('simpanSumber')
-            ->assertHasNoErrors();
+            ->assertSet('domainTercek', null);
 
-        $this->assertSame('https://arsip.kendarikota.go.id', SumberWordpress::domain());
-        $lama->refresh();
-        $this->assertSame('https://arsip.kendarikota.go.id/wp-content/uploads/a.jpg', $lama->image);
-        $this->assertSame('https://arsip.kendarikota.go.id/berita-a/', $lama->source_url);
-        $this->assertStringContainsString('src="https://arsip.kendarikota.go.id/wp-content/uploads/b.jpg"', $lama->content);
-        $this->assertStringContainsString('berita.kendarikota.go.id.lain.com', $lama->content);
-        $this->assertStringContainsString(self::SITUS, $manual->fresh()->content);
+        // Belum dicek: tidak tersimpan.
+        $halaman->set('domainLama', 'Arsip.KendariKota.go.id/wp-json/wp/v2/')
+            ->call('simpanSumber')
+            ->assertHasErrors('domainLama')
+            ->assertSee('Tekan Cek koneksi dulu');
+        $this->assertSame(self::SITUS, SumberWordpress::domain());
+
+        // Cek gagal: tetap tidak bisa disimpan.
+        $halaman->set('domainLama', 'https://bukan-wordpress.test')
+            ->call('cekSumber')
+            ->assertSet('domainTercek', null)
+            ->call('simpanSumber')
+            ->assertHasErrors('domainLama');
+        $this->assertSame(self::SITUS, SumberWordpress::domain());
+
+        // Cek berhasil, lalu alamatnya diubah lagi: hasil cek tadi tidak berlaku untuk alamat lain.
+        $halaman->set('domainLama', 'Arsip.KendariKota.go.id/wp-json/wp/v2/')
+            ->call('cekSumber')
+            ->assertSet('domainTercek', $arsip)
+            ->assertDispatched('sumber-dicek')
+            ->set('domainLama', 'https://bukan-wordpress.test')
+            ->assertSet('domainTercek', null)
+            ->call('simpanSumber')
+            ->assertHasErrors('domainLama');
+        $this->assertSame(self::SITUS, SumberWordpress::domain());
+
+        // Cek berhasil dan alamatnya tidak diubah lagi: tersimpan.
+        $halaman->set('domainLama', 'Arsip.KendariKota.go.id/wp-json/wp/v2/')
+            ->call('cekSumber')
+            ->assertSee('Alamat ini bisa disimpan.')
+            ->call('simpanSumber')
+            ->assertHasNoErrors()
+            ->assertSet('domainLama', $arsip);
+        $this->assertSame($arsip, SumberWordpress::domain());
+
+        // Berita yang sudah diambil tidak disentuh: gambarnya sudah disalin ke portal ini.
+        $this->assertSame(self::SITUS.'/berita-a/', $lama->fresh()->source_url);
+        $this->assertStringContainsString(self::SITUS.'/berita-b/', $lama->fresh()->content);
 
         // Impor berikutnya memakai alamat baru.
-        Http::fake(['https://arsip.kendarikota.go.id/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => 0, 'X-WP-TotalPages' => 0])]);
         Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class)
             ->call('mulai')
             ->assertSet('status', Impor::SELESAI)

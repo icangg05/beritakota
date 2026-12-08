@@ -107,8 +107,7 @@
           <ol class="adm-daftar">
             @foreach ($popularPosts as $post)
               <li>
-                <a href="{{ $post->url() }}" target="_blank" rel="noopener" class="adm-daftar__baris"
-                  aria-label="{{ $post->title }} (buka di situs, tab baru)">
+                <a href="{{ $post->url() }}" class="adm-daftar__baris" aria-label="{{ $post->title }} (buka di situs)">
                   <span class="adm-peringkat" aria-hidden="true">{{ $loop->iteration }}</span>
                   <span class="adm-daftar__teks">
                     <strong>{{ $post->title }}</strong>

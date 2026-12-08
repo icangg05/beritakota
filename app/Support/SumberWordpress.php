@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Pengaturan;
-use App\Models\Post;
 
 /**
  * Alamat situs berita lama (WordPress) tempat berita diambil lewat REST API (App\Support\ImporWordpress).
@@ -86,46 +85,5 @@ final class SumberWordpress
             ['slug' => self::DOMAIN],
             ['label' => self::LABEL, 'value' => self::normalisasi($domain)],
         );
-    }
-
-    /**
-     * Ganti alamat situs lama di sampul, isi, dan tautan asli semua berita hasil impor, misalnya setelah situs lama
-     * pindah domain. http:// dan https:// alamat lama sama-sama diganti. Mengembalikan jumlah berita yang berubah.
-     */
-    public static function gantiDomain(string $lama, string $baru): int
-    {
-        $lama = self::normalisasi($lama);
-        $baru = self::normalisasi($baru);
-
-        if ($lama === '' || $baru === '' || $lama === $baru) {
-            return 0;
-        }
-
-        // Alamat lama dengan http:// atau https://, tidak diikuti huruf, titik, atau tanda hubung (agar
-        // berita.contoh.go.id tidak ikut mengganti berita.contoh.go.id.lain.com).
-        $pola = '#https?://'.preg_quote(preg_replace('#^https?://#i', '', $lama), '#').'(?![\w.-])#i';
-        $berubah = 0;
-
-        Post::withDrafts()
-            ->fromSource(Post::SOURCE_WORDPRESS)
-            ->select(['id', 'image', 'content', 'source_url'])
-            ->chunkById(100, function ($posts) use ($pola, $baru, &$berubah) {
-                foreach ($posts as $post) {
-                    foreach (['image', 'content', 'source_url'] as $kolom) {
-                        if ($post->{$kolom} !== null) {
-                            $post->{$kolom} = preg_replace($pola, $baru, $post->{$kolom});
-                        }
-                    }
-
-                    if ($post->isDirty()) {
-                        // Tanpa observer dan tanpa menyentuh updated_at: ini perbaikan alamat, bukan suntingan.
-                        $post->timestamps = false;
-                        $post->saveQuietly();
-                        $berubah++;
-                    }
-                }
-            });
-
-        return $berubah;
     }
 }

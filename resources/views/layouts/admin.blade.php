@@ -93,7 +93,9 @@
 
       <ul class="adm-sisi__kaki">
         <li>
-          <a href="{{ route('home') }}" target="_blank" rel="noopener" class="adm-sisi__item">
+          {{-- Tautan ke situs publik dari panel selalu dibuka di tab yang sama; bar tanggal situs punya jalan
+               kembali ke panel selama peramban ini masih masuk. --}}
+          <a href="{{ route('home') }}" class="adm-sisi__item">
             <x-ikon name="external-link" /> <span class="adm-sisi__label">Lihat situs</span>
           </a>
         </li>

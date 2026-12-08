@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\MediaTakTerpakai;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -15,6 +16,9 @@ class Dashboard extends Component
 {
     public function render()
     {
+        // Sama seperti di beranda: media tak terpakai dibersihkan sekali sehari, tanpa cron.
+        MediaTakTerpakai::sapuBilaPerlu();
+
         $user = auth()->user();
 
         // Editor hanya melihat statistik berita miliknya. Angka menghitung berita terbit; draf dihitung terpisah.

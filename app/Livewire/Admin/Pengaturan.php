@@ -2,13 +2,15 @@
 
 namespace App\Livewire\Admin;
 
-use App\Models\Post;
 use App\Support\CadanganDatabase;
 use App\Support\ImporWordpress;
+use App\Support\MediaTakTerpakai;
 use App\Support\PengaturanUnggah;
 use App\Support\SumberWordpress;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -20,7 +22,8 @@ use RuntimeException;
  * Pengaturan panel (khusus admin): batas ukuran gambar dan berkas, kompres gambar ke WebP (seperti bagian
  * "Batas unggahan" di halaman Pengaturan kdi-kendarikota; App\Support\PengaturanUnggah), serta alamat situs
  * berita lama untuk fitur Ambil dari sistem lama (App\Support\SumberWordpress). Disimpan di tabel `pengaturan`.
- * Di sini juga admin mengunduh cadangan database (App\Support\CadanganDatabase) setelah mengisi kata sandinya.
+ * Di sini juga admin mengunduh cadangan database (App\Support\CadanganDatabase) setelah mengisi kata sandinya,
+ * dan membersihkan gambar serta lampiran yang tidak dipakai berita mana pun (App\Support\MediaTakTerpakai).
  */
 #[Layout('layouts::admin')]
 #[Title('Pengaturan')]
@@ -44,12 +47,17 @@ class Pengaturan extends Component
     /** Alamat situs berita lama (WordPress). */
     public string $domainLama = '';
 
-    /** Saat alamat diubah, ganti juga alamat gambar dan tautan di berita yang sudah diambil. */
-    public bool $gantiTautan = true;
-
     /** Hasil "Cek koneksi": [berhasil, pesan]. */
     #[Locked]
     public ?array $hasilCek = null;
+
+    /**
+     * Alamat yang terakhir lulus "Cek koneksi". "Simpan alamat" hanya menerima alamat ini, supaya alamat yang salah
+     * ketik atau bukan situs WordPress tidak tersimpan dan mematikan pengambilan berita. Kosong lagi begitu isian
+     * alamatnya diubah.
+     */
+    #[Locked]
+    public ?string $domainTercek = null;
 
     /** Kata sandi admin yang sedang masuk, diminta setiap kali mengunduh cadangan database. */
     public string $sandiCadangan = '';
@@ -98,6 +106,7 @@ class Pengaturan extends Component
     public function updatedDomainLama(): void
     {
         $this->hasilCek = null;
+        $this->domainTercek = null;
     }
 
     public function simpanSumber(): void
@@ -106,25 +115,34 @@ class Pengaturan extends Component
 
         $this->validasiDomain();
 
-        $lama = SumberWordpress::domain();
-        SumberWordpress::simpan($this->domainLama);
-        $diganti = $this->gantiTautan ? SumberWordpress::gantiDomain($lama, $this->domainLama) : 0;
+        if ($this->domainTercek !== $this->domainLama) {
+            throw ValidationException::withMessages([
+                'domainLama' => 'Tekan Cek koneksi dulu. Alamat baru bisa disimpan setelah terhubung.',
+            ]);
+        }
 
-        session()->flash('status', $diganti > 0
-            ? "Alamat situs lama disimpan. Alamat gambar dan tautan pada {$diganti} berita ikut diganti."
-            : 'Alamat situs lama berhasil disimpan.');
+        SumberWordpress::simpan($this->domainLama);
+
+        session()->flash('status', 'Alamat situs lama berhasil disimpan.');
     }
 
-    /** Cek apakah alamat yang sedang diisi (belum tentu disimpan) menjawab sebagai REST API WordPress. */
+    /**
+     * Cek apakah alamat yang sedang diisi (belum tentu disimpan) menjawab sebagai REST API WordPress. Alamat yang
+     * lulus dicatat di $domainTercek dan baru setelah itu bisa disimpan.
+     */
     public function cekSumber(ImporWordpress $impor): void
     {
         $this->authorize('manageSettings');
 
+        $this->domainTercek = null;
+        // Isian yang diketik sejak cek terakhir sudah sampai ke server: tombol Simpan alamat boleh mengikuti hasilnya.
+        $this->dispatch('sumber-dicek');
         $this->validasiDomain();
 
         try {
             $jumlah = $impor->pakaiDomain($this->domainLama)->cekKoneksi();
-            $this->hasilCek = [true, 'Terhubung. Ada '.number_format($jumlah, 0, ',', '.').' berita di situs lama.'];
+            $this->hasilCek = [true, 'Terhubung. Ada '.number_format($jumlah, 0, ',', '.').' berita di situs lama. Alamat ini bisa disimpan.'];
+            $this->domainTercek = $this->domainLama;
         } catch (RuntimeException $e) {
             $this->hasilCek = [false, $e->getMessage()];
         }
@@ -173,6 +191,27 @@ class Pengaturan extends Component
         $this->dispatch('unduh-cadangan', url: route('admin.settings.backup'));
     }
 
+    /**
+     * Tombol "Bersihkan sekarang": pembersihan yang sama dengan yang berjalan otomatis sekali sehari, dijalankan
+     * saat itu juga (admin sudah mengonfirmasi di dialog).
+     */
+    public function bersihkanMedia(): void
+    {
+        $this->authorize('manageSettings');
+
+        try {
+            $hasil = MediaTakTerpakai::sapu('oleh '.Str::limit(auth()->user()->name, 80, ''));
+        } catch (LockTimeoutException) {
+            session()->flash('error', 'Pembersihan lain sedang berjalan. Coba lagi sebentar lagi.');
+
+            return;
+        }
+
+        session()->flash('status', $hasil['jumlah'] > 0
+            ? number_format($hasil['jumlah'], 0, ',', '.').' berkas tak terpakai dihapus ('.CadanganDatabase::ukuranTeks($hasil['bita']).').'
+            : 'Tidak ada media tak terpakai.');
+    }
+
     public function render()
     {
         $cadangan = CadanganDatabase::bawaan();
@@ -180,12 +219,12 @@ class Pengaturan extends Component
         return view('livewire.admin.pengaturan', [
             'plafonGambar' => PengaturanUnggah::plafonGambarMb(),
             'plafonBerkas' => PengaturanUnggah::plafonBerkasMb(),
-            'domainTersimpan' => SumberWordpress::domain(),
-            'jumlahImpor' => Post::withDrafts()->fromSource(Post::SOURCE_WORDPRESS)->count(),
             'cadanganDidukung' => $cadangan->didukung(),
             // Ringkasan dan catatan terakhir hanya keterangan: bila gagal dibaca, kartunya tetap tampil tanpa keduanya.
             'cadanganRingkasan' => rescue(fn () => $cadangan->ringkasan(), null, false),
             'cadanganTerakhir' => rescue(fn () => CadanganDatabase::terakhir(), null, false),
+            'mediaOtomatis' => (bool) config('app.upload.sapu_otomatis'),
+            'mediaTerakhir' => rescue(fn () => MediaTakTerpakai::terakhir(), null, false),
         ]);
     }
 

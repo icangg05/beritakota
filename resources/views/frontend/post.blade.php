@@ -120,12 +120,13 @@
         </div>
       </div>
 
-      {{-- Gambar utama: tombol pembuka penampil gambar (berkas aslinya di data-penuh). Berita tanpa sampul memakai
-           gambar bawaan dan tidak bisa diperbesar. --}}
+      {{-- Gambar utama: berkas sampulnya sendiri (hasil kompres otomatis saat diunggah), bukan versi kecil seperti
+           di kartu dan daftar halaman lain. Tombolnya membuka penampil gambar dengan berkas yang sama (data-penuh).
+           Berita tanpa sampul memakai gambar bawaan dan tidak bisa diperbesar. --}}
       @if ($post->hasImage())
         <button type="button" data-penampil-pemicu data-penuh="{{ $post->imageUrl() }}"
           aria-label="Perbesar gambar utama" class="group relative mb-2.5 block w-full rounded-[7px]">
-          <img src="{{ $post->thumbUrl(1280) }}" alt="{{ $post->title }}" fetchpriority="high"
+          <img src="{{ $post->coverUrl() }}" alt="{{ $post->title }}" fetchpriority="high"
             class="tepi-sampul w-full rounded-[7px] bg-garis dark:bg-dark-garis">
           <span
             class="pointer-events-none absolute end-2.5 top-2.5 flex size-8 items-center justify-center rounded-[5px] bg-black/55 text-sm text-white transition-colors duration-300 group-hover:bg-black/75"
@@ -134,7 +135,7 @@
           </span>
         </button>
       @else
-        <img src="{{ $post->thumbUrl(1280) }}" alt="{{ $post->title }}" fetchpriority="high"
+        <img src="{{ $post->coverUrl() }}" alt="{{ $post->title }}" fetchpriority="high"
           class="tepi-sampul mb-2.5 w-full rounded-[7px] bg-garis dark:bg-dark-garis">
       @endif
 

@@ -12,7 +12,8 @@
     @endcan
   </x-admin.kepala>
 
-  <section class="adm-kartu" aria-label="Daftar berita">
+  {{-- pilihBaris (resources/js/admin.js): centang baris untuk menghapus beberapa berita sekaligus. --}}
+  <section class="adm-kartu" aria-label="Daftar berita" x-data="pilihBaris">
     <div class="adm-alat">
       <label class="adm-cari">
         <x-ikon name="search" />
@@ -59,11 +60,28 @@
         </x-admin.kosong>
       @endif
     @else
+      {{-- Di layar sempit kepala tabel tidak tampil, jadi "pilih semua" punya barisnya sendiri di atas daftar. --}}
+      @if ($idHalaman)
+        <label class="adm-pilih-semua">
+          <input type="checkbox" class="adm-centang" x-bind:checked="semua" x-effect="$el.indeterminate = sebagian"
+            x-on:change="pilihSemua()">
+          Pilih semua berita di halaman ini
+        </label>
+      @endif
+
       <div class="adm-tabel-wadah">
-        <table class="adm-tabel adm-tabel--tumpuk" wire:loading.class="adm-sedang-memuat"
-          wire:target="search, category, sumber, status, gotoPage, previousPage, nextPage, delete">
+        <table class="adm-tabel adm-tabel--tumpuk adm-tabel--pilih" wire:loading.class="adm-sedang-memuat"
+          wire:target="search, category, sumber, status, tampil, gotoPage, previousPage, nextPage, delete, hapusTerpilih">
           <thead>
             <tr>
+              <th scope="col" class="kolom-pilih">
+                @if ($idHalaman)
+                  <label class="adm-pilih">
+                    <input type="checkbox" class="adm-centang" aria-label="Pilih semua berita di halaman ini"
+                      x-bind:checked="semua" x-effect="$el.indeterminate = sebagian" x-on:change="pilihSemua()">
+                  </label>
+                @endif
+              </th>
               <th scope="col">Berita</th>
               <th scope="col">Kategori</th>
               <th scope="col">Penulis</th>
@@ -76,6 +94,14 @@
           <tbody>
             @foreach ($posts as $post)
               <tr wire:key="post-{{ $post->id }}">
+                <td class="kolom-pilih">
+                  @can('delete', $post)
+                    <label class="adm-pilih">
+                      <input type="checkbox" class="adm-centang" wire:model="terpilih" value="{{ $post->id }}"
+                        data-pilih data-judul="{{ $post->title }}" aria-label="Pilih &quot;{{ $post->title }}&quot;">
+                    </label>
+                  @endcan
+                </td>
                 <td class="kolom-utama">
                   <div class="adm-sel-berita">
                     <img src="{{ $post->thumbUrl(160) }}" alt="" width="72" height="46" loading="lazy"
@@ -119,9 +145,8 @@
                 <td class="kolom-aksi">
                   <div class="adm-aksi">
                     @unless ($post->isDraft())
-                      <a href="{{ $post->url() }}" target="_blank" rel="noopener"
-                        aria-label="Lihat &quot;{{ $post->title }}&quot; di situs (tab baru)"><x-ikon name="external-link" />
-                        Lihat</a>
+                      <a href="{{ $post->url() }}" aria-label="Lihat &quot;{{ $post->title }}&quot; di situs"><x-ikon
+                          name="external-link" /> Lihat</a>
                     @endunless
                     <a href="{{ route('admin.posts.edit', $post->id) }}" wire:navigate
                       aria-label="Sunting &quot;{{ $post->title }}&quot;"><x-ikon name="pencil" /> Sunting</a>
@@ -142,7 +167,19 @@
         </table>
       </div>
 
-      {{ $posts->links('components.admin.paginasi') }}
+      {{-- Bilah pilihan: muncul begitu ada berita yang dicentang dan menempel di dasar layar selama daftar digulir. --}}
+      <div class="adm-bilah-pilih" x-cloak x-show="jumlah > 0" x-transition.opacity.duration.150ms>
+        <p class="adm-bilah-pilih__jumlah" aria-live="polite"><strong x-text="jumlah"></strong> berita dipilih</p>
+        <div class="adm-bilah-pilih__aksi">
+          <button type="button" class="adm-tombol adm-tombol--hantu adm-tombol--kecil" x-on:click="kosongkan()">Batal
+            pilih</button>
+          <button type="button" class="adm-tombol adm-tombol--sekunder adm-tombol--kecil adm-tombol--hapus"
+            x-on:click="hapus()"><x-ikon name="trash-2" /> <span>Hapus<span class="adm-bilah-pilih__panjang"> yang
+                dipilih</span></span></button>
+        </div>
+      </div>
+
+      {{ $posts->links('components.admin.paginasi', ['pilihanTampil' => $pilihanTampil]) }}
     @endif
   </section>
 </div>

@@ -39,6 +39,10 @@ return [
             'lebar_maks' => 1920,
             'kualitas' => 85, // kualitas WebP 0-100
         ],
+
+        // Bersihkan gambar dan lampiran yang tidak dipakai berita mana pun sekali sehari, tanpa cron
+        // (App\Support\MediaTakTerpakai). false = hanya lewat tombol di Pengaturan atau app:clean-media.
+        'sapu_otomatis' => (bool) env('MEDIA_SAPU_OTOMATIS', true),
     ],
 
     // Deskripsi default untuk meta description & Open Graph halaman depan.

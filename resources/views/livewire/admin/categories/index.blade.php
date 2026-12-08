@@ -52,7 +52,7 @@
                   <tr wire:key="category-{{ $category->id }}" @class(['terpilih' => $editingId === $category->id])>
                     <td class="kolom-utama"><strong @class(['adm-zona', 'adm-zona--' . $category->zona(), 'adm-zona--arsir' => $category->posts_count === 0])>{{ $category->name }}</strong></td>
                     <td data-label="Alamat" class="redup">
-                      <a href="{{ $category->url() }}" target="_blank" rel="noopener">/category/{{ $category->slug }}</a>
+                      <a href="{{ $category->url() }}">/category/{{ $category->slug }}</a>
                     </td>
                     <td data-label="Berita" class="angka">{{ number_format($category->posts_count, 0, ',', '.') }}</td>
                     <td data-label="Menu utama" class="kolom-kendali">

@@ -167,13 +167,23 @@ class Post extends Model
     }
 
     /**
-     * Sampul untuk kartu, daftar, dan halaman berita: versi kecil WebP (App\Support\Gambar::url), URL situs lama
-     * apa adanya bila sampul berita hasil impor belum berhasil disalin ke server ini, atau gambar bawaan WebP bila
-     * sampul kosong atau berkasnya tidak ada di server.
+     * Sampul untuk kartu dan daftar di semua halaman selain halaman berita itu sendiri: versi kecil WebP
+     * (App\Support\Gambar::url), URL situs lama apa adanya bila sampul berita hasil impor belum berhasil disalin ke
+     * server ini, atau gambar bawaan WebP bila sampul kosong atau berkasnya tidak ada di server.
      */
     public function thumbUrl(int $width = 480): string
     {
         return Gambar::url($this->image, $width);
+    }
+
+    /**
+     * Sampul di halaman berita: berkas sampulnya sendiri, yaitu hasil kompres otomatis saat diunggah
+     * (App\Support\KompresGambar: WebP dengan lebar dan kualitas dari Pengaturan), tanpa dikecilkan atau dikompres
+     * lagi seperti thumbUrl(). URL situs lama apa adanya; sampul kosong atau berkas hilang: gambar bawaan WebP.
+     */
+    public function coverUrl(): string
+    {
+        return Gambar::url($this->image);
     }
 
     /**

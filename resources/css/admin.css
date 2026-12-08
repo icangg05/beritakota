@@ -811,6 +811,17 @@ a.adm-tombol--hantu {
   background: var(--bahaya-hover);
 }
 
+/* Pemicu hapus di luar modal (bilah pilihan daftar berita): sekunder bertinta merah. Merah padat hanya di modal. */
+.adm-tombol--hapus,
+a.adm-tombol--hapus {
+  color: var(--bahaya-teks);
+}
+
+.adm-tombol--hapus:hover {
+  border-color: color-mix(in oklab, var(--bahaya) 40%, transparent);
+  background: var(--bahaya-basuh);
+}
+
 .adm-tombol--kecil {
   min-height: var(--tinggi-kendali-kecil);
   padding: 0 0.625rem;
@@ -1221,6 +1232,89 @@ a.adm-tombol--hantu {
   background: var(--basuh-kuat);
 }
 
+/* Baris yang dicentang untuk aksi sekaligus. Aturan terpisah supaya .terpilih tetap jalan tanpa dukungan :has(). */
+.adm-tabel tbody tr:has(.kolom-pilih input:checked) {
+  background: var(--basuh-kuat);
+}
+
+/* Kolom centang (daftar berita): seluruh kotak 2rem di sekitar centang bisa ditekan. */
+.adm-tabel .kolom-pilih {
+  width: 1%;
+  padding-block: 0;
+  padding-inline: 0.5rem 0;
+}
+
+.adm-tabel .kolom-pilih + * {
+  padding-inline-start: 0.5rem;
+}
+
+.adm-pilih {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-kendali);
+  cursor: pointer;
+}
+
+/* Kolom centang menambah lebar tabel: di bawah 1400px jarak antarkolom dirapatkan supaya daftar berita tetap muat
+   di laptop 1366px tanpa digulir mendatar. Tidak berlaku di ponsel, tempat tabel menjadi tumpukan baris. */
+@media (min-width: 40.0625rem) and (max-width: 87.5rem) {
+  .adm-tabel--pilih th:not(.kolom-pilih),
+  .adm-tabel--pilih td:not(.kolom-pilih) {
+    padding-inline-end: 0.625rem;
+  }
+
+  .adm-tabel--pilih .kolom-pilih ~ * ~ * {
+    padding-inline-start: 0.625rem;
+  }
+}
+
+/* "Pilih semua" di atas daftar: hanya di layar sempit, tempat kepala tabel tidak tampil. */
+.adm-pilih-semua {
+  display: none;
+}
+
+/* Bilah pilihan: muncul di bawah tabel begitu ada baris dicentang dan menempel di dasar layar selama daftar digulir.
+   Kuning sorot seperti bilah konteks editor: keduanya berarti "ada yang sedang dipilih". */
+.adm-bilah-pilih {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-top: 1px solid var(--sorot-garis);
+  background: var(--sorot-basuh);
+  box-shadow: var(--bayang-simpan);
+  font-size: 0.8125rem;
+}
+
+.adm-bilah-pilih:last-child {
+  border-radius: 0 0 calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px);
+}
+
+.adm-bilah-pilih__jumlah strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-bilah-pilih__aksi {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+/* Di ponsel tombolnya cukup "Hapus" supaya bilah tetap satu baris; jumlah yang dipilih ada di sebelahnya. */
+@media (max-width: 26rem) {
+  .adm-bilah-pilih__panjang {
+    display: none;
+  }
+}
+
 .adm-tabel .kolom-aksi {
   width: 1%;
   text-align: end;
@@ -1545,6 +1639,27 @@ a.adm-tombol--hantu {
 
 .adm-hal__ringkas {
   display: none;
+}
+
+/* Pilihan jumlah baris per halaman (daftar berita): setinggi kendali paginasi lainnya. Selalu di kiri, di samping
+   ringkasan, juga saat datanya hanya satu halaman dan panah halaman tidak tampil. */
+.adm-hal__tampil {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-end: auto;
+  white-space: nowrap;
+}
+
+.adm-hal__tampil .adm-pilihan {
+  width: auto;
+  min-height: 2rem;
+  padding-block: 0;
+  padding-inline-start: 0.5rem;
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 40rem) {
@@ -4126,6 +4241,42 @@ li:nth-child(3) .adm-peringkat {
 
   .adm-tabel--tumpuk td.kolom-kosong {
     display: block;
+  }
+
+  /* Daftar bercentang: centang di kolom sendiri di kiri setiap baris, "pilih semua" di atas daftar. */
+  .adm-pilih-semua {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0 1rem 0 1.4375rem;
+    border-bottom: 1px solid var(--garis);
+    background: var(--basuh);
+    color: var(--abu-9);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .adm-tabel--tumpuk thead .adm-pilih {
+    display: none;
+  }
+
+  .adm-tabel--pilih tbody tr {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.5rem;
+    padding-inline-start: 0.5rem;
+  }
+
+  .adm-tabel--pilih tbody td {
+    grid-column: 2;
+  }
+
+  .adm-tabel--pilih tbody td.kolom-pilih {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    padding-top: 0.4375rem;
   }
 
   .adm-toast-wadah {

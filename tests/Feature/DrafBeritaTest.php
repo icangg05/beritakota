@@ -227,7 +227,7 @@ class DrafBeritaTest extends TestCase
 
         // Nama baru: akhiran yang ikut diketik dibuang, tanda yang tidak aman untuk nama berkas dihapus.
         $this->assertSame(
-            ['url' => '/storage/berkas/SK Wali Kota Nomor 12 Tahun 2026_1764400000.pdf', 'label' => 'SK Wali Kota Nomor 12 Tahun 2026.pdf (PDF, 1 KB)'],
+            ['url' => '/storage/berkas/2025/11/SK Wali Kota Nomor 12 Tahun 2026_1764400000.pdf', 'label' => 'SK Wali Kota Nomor 12 Tahun 2026.pdf (PDF, 1 KB)'],
             $lampirkan('scan0001.pdf', '  SK Wali Kota: Nomor 12 Tahun 2026.PDF '),
         );
 
@@ -237,8 +237,8 @@ class DrafBeritaTest extends TestCase
 
         // Nama tidak bisa dipakai untuk keluar dari folder lampiran atau mengganti jenis berkas.
         $nakal = $lampirkan('laporan.pdf', '../../public/index.php');
-        $this->assertSame('/storage/berkas/index.php_1764400000.pdf', $nakal['url']);
-        Storage::disk('public')->assertExists('berkas/index.php_1764400000.pdf');
+        $this->assertSame('/storage/berkas/2025/11/index.php_1764400000.pdf', $nakal['url']);
+        Storage::disk('public')->assertExists('berkas/2025/11/index.php_1764400000.pdf');
         $this->assertCount(4, Storage::disk('public')->allFiles());
     }
 

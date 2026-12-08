@@ -57,8 +57,8 @@
     :kembali="route('admin.posts.index')" kembali-label="Daftar berita">
     @if ($terbit)
       <x-slot:aksi>
-        <a href="{{ $post->url() }}" target="_blank" rel="noopener" class="adm-tombol adm-tombol--sekunder"><x-ikon
-            name="external-link" /> Lihat di situs</a>
+        <a href="{{ $post->url() }}" class="adm-tombol adm-tombol--sekunder"><x-ikon name="external-link" /> Lihat di
+          situs</a>
       </x-slot:aksi>
     @endif
   </x-admin.kepala>

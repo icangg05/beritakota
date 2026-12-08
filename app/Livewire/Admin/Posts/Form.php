@@ -33,7 +33,11 @@ class Form extends Component
     /** Lampiran yang boleh diunggah dari editor. Tanpa HTML, SVG, atau skrip: berkasnya tersaji dari domain portal. */
     public const EKSTENSI_BERKAS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar'];
 
-    /** Folder lampiran editor di disk public (lampiran hasil impor ada di berkas/impor). */
+    /**
+     * Folder lampiran editor di disk public (lampiran hasil impor ada di berkas/impor). Berkasnya disimpan di
+     * subfolder tahun dan bulan unggah (NamaBerkas::folder), mis. berkas/2026/03; begitu juga sampul (images) dan
+     * gambar isi (images/content).
+     */
     public const FOLDER_BERKAS = 'berkas';
 
     #[Locked]
@@ -171,14 +175,11 @@ class Form extends Component
         $disk = Storage::disk('public');
         $ekstensi = strtolower($file->getClientOriginalExtension());
         $nama = self::namaLampiran($nama, $ekstensi) ?: self::namaLampiran($file->getClientOriginalName(), $ekstensi) ?: 'berkas';
-        $path = $file->storeAs(
-            self::FOLDER_BERKAS,
-            NamaBerkas::dariAsli($nama.'.'.$ekstensi, $ekstensi, $disk, self::FOLDER_BERKAS),
-            'public',
-        );
+        $folder = NamaBerkas::folder(self::FOLDER_BERKAS);
+        $path = $file->storeAs($folder, NamaBerkas::dariAsli($nama.'.'.$ekstensi, $ekstensi, $disk, $folder), 'public');
 
         if (blank($path) || ! $disk->exists($path)) {
-            report(new \RuntimeException("Unggahan \"{$file->getClientOriginalName()}\" gagal ditulis ke {$disk->path(self::FOLDER_BERKAS)}."));
+            report(new \RuntimeException("Unggahan \"{$file->getClientOriginalName()}\" gagal ditulis ke {$disk->path($folder)}."));
 
             throw ValidationException::withMessages([
                 'editorFile' => 'Berkas gagal disimpan di server. Hubungi pengelola server.',
@@ -369,13 +370,14 @@ class Form extends Component
     }
 
     /**
-     * Simpan gambar ke disk public: WebP terkompres bila bisa, berkas asli bila tidak. Penulisan yang gagal
-     * (disk public tidak melempar galat) dihentikan dengan pesan di isian unggahnya agar data tidak merujuk
-     * berkas yang tidak ada.
+     * Simpan gambar ke disk public, di subfolder tahun dan bulan unggah dari $folder (mis. images/2026/03): WebP
+     * terkompres bila bisa, berkas asli bila tidak. Penulisan yang gagal (disk public tidak melempar galat)
+     * dihentikan dengan pesan di isian unggahnya agar data tidak merujuk berkas yang tidak ada.
      */
     private function storeImage(UploadedFile $file, string $folder, string $field): string
     {
         $disk = Storage::disk('public');
+        $folder = NamaBerkas::folder($folder);
 
         $nama = fn (string $ekstensi) => NamaBerkas::dariAsli($file->getClientOriginalName(), $ekstensi, $disk, $folder);
 

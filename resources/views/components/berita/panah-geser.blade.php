@@ -1,10 +1,11 @@
-{{-- Sepasang tombol geser carousel (Terpopuler di beranda, Berita Terkait di halaman berita). Rupanya sama dengan
-     panah paginasi: kotak 36px bertepi garis, panah dan tepinya berubah `aksi` saat disorot. Swiper mematikan tombol
-     di ujung carousel yang tidak berputar (disabled) dan menyembunyikannya bila semua kartu sudah tampil
-     (swiper-button-lock). Dipasang di dalam [data-carousel-wrap] (resources/js/app.js initCarousels). --}}
+{{-- Sepasang tombol geser carousel (Terpopuler di beranda, Berita Terkait di halaman berita): kotak 36px putih
+     bertepi dan berpanah `aksi` supaya tidak menyatu dengan latar putih halaman, terisi `aksi` saat disorot (senada
+     dengan keping "Ikuti" di components/sosial). Swiper mematikan tombol di ujung carousel yang tidak berputar
+     (disabled: abu `bilah` berpanah pudar) dan menyembunyikannya bila semua kartu sudah tampil (swiper-button-lock).
+     Dipasang di dalam [data-carousel-wrap] (resources/js/app.js initCarousels). --}}
 @php
   $tombol =
-      'group inline-flex size-9 shrink-0 items-center justify-center rounded-[3px] border border-garis bg-white text-xs text-teks transition duration-300 hover:border-aksi hover:text-aksi active:scale-95 disabled:cursor-not-allowed disabled:border-garis disabled:bg-bilah disabled:text-teks-2/35 disabled:active:scale-100 dark:border-dark-garis dark:bg-dark-secondary dark:text-gray-300 dark:hover:border-aksi-terang dark:hover:text-aksi-terang dark:disabled:border-dark-garis dark:disabled:bg-dark-primary dark:disabled:text-gray-600 [&.swiper-button-lock]:hidden';
+      'group inline-flex size-9 shrink-0 items-center justify-center rounded-[3px] border border-aksi bg-white text-xs text-aksi transition duration-300 hover:bg-aksi hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:border-garis disabled:bg-bilah disabled:text-teks-2/35 disabled:active:scale-100 dark:border-aksi-terang dark:bg-dark-primary dark:text-aksi-terang dark:hover:bg-aksi-terang dark:hover:text-dark-latar dark:disabled:border-dark-garis dark:disabled:bg-dark-primary dark:disabled:text-gray-600 [&.swiper-button-lock]:hidden';
   $ikon = 'transition-transform duration-300 group-disabled:translate-x-0 motion-reduce:transition-none';
 @endphp
 

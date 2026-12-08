@@ -68,6 +68,46 @@ Alpine.data('konfirmasiAdmin', () => ({
     },
 }));
 
+/**
+ * Centang baris tabel untuk aksi sekaligus (hapus beberapa berita di daftar berita). Datanya milik komponen Livewire:
+ * $wire.terpilih berisi id yang dicentang (wire:model di setiap kotak centang) dan $wire.idHalaman id semua baris
+ * yang tampil. Mencentang tidak mengirim permintaan; server baru menerimanya saat penghapusan dijalankan.
+ */
+Alpine.data('pilihBaris', () => ({
+    get jumlah() {
+        return this.$wire.terpilih.length;
+    },
+    get semua() {
+        return this.jumlah > 0 && this.jumlah >= this.$wire.idHalaman.length;
+    },
+    get sebagian() {
+        return this.jumlah > 0 && !this.semua;
+    },
+    pilihSemua() {
+        this.$wire.terpilih = this.semua ? [] : [...this.$wire.idHalaman];
+    },
+    kosongkan() {
+        this.$wire.terpilih = [];
+    },
+    /** Konfirmasi menyebut judul berita pertama yang dicentang supaya jelas apa yang akan hilang. */
+    hapus() {
+        const jumlah = this.jumlah;
+        const judul = this.$root.querySelector('input[data-pilih]:checked')?.dataset.judul;
+        const apa = !judul
+            ? `${jumlah} berita yang dipilih`
+            : jumlah > 1
+              ? `“${judul}” dan ${jumlah - 1} berita lain`
+              : `“${judul}”`;
+
+        this.$dispatch('konfirmasi', {
+            judul: `Hapus ${jumlah} berita?`,
+            pesan: `${apa} akan dihapus dari portal. Tindakan ini tidak bisa dibatalkan.`,
+            tombol: `Ya, hapus ${jumlah} berita`,
+            aksi: () => this.$wire.hapusTerpilih(),
+        });
+    },
+}));
+
 /** Toast di pojok layar untuk pesan flash (status/error); hilang sendiri. */
 Alpine.data('toastAdmin', (jenis = 'sukses') => ({
     tampil: true,

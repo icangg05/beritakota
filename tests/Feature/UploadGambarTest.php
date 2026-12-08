@@ -49,7 +49,7 @@ class UploadGambarTest extends TestCase
 
         $post = Post::where('slug', 'peresmian-taman-kota')->firstOrFail();
 
-        $this->assertSame('images/Foto Taman 1_1764400000.webp', $post->image);
+        $this->assertSame('images/2025/11/Foto Taman 1_1764400000.webp', $post->image);
         $isi = Storage::disk('public')->get($post->image);
         $info = getimagesizefromstring($isi);
         $this->assertSame('image/webp', $info['mime']);
@@ -68,8 +68,8 @@ class UploadGambarTest extends TestCase
             ->effects['returns'][0]);
 
         $this->assertSame([
-            '/storage/images/content/isi_1764400000.webp',
-            '/storage/images/content/isi_1764400001.webp',
+            '/storage/images/content/2025/11/isi_1764400000.webp',
+            '/storage/images/content/2025/11/isi_1764400001.webp',
         ], $urls->all());
     }
 
@@ -86,7 +86,7 @@ class UploadGambarTest extends TestCase
             ->call('storeEditorImage')
             ->effects['returns'][0];
 
-        $this->assertSame('/storage/images/content/asli_1764400000.jpg', $url);
+        $this->assertSame('/storage/images/content/2025/11/asli_1764400000.jpg', $url);
     }
 
     public function test_image_size_limit_follows_settings(): void
@@ -116,6 +116,32 @@ class UploadGambarTest extends TestCase
 
         Storage::disk('public')->assertMissing('images/sampul.jpg');
         Storage::disk('public')->assertMissing('thumb/480/images/sampul.webp');
+    }
+
+    public function test_post_page_shows_the_stored_cover_while_other_pages_use_thumbnails(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('images/sampul.jpg', $this->jpegBesar('sampul.jpg', 1600, 1000)->get());
+        $post = Post::factory()->create(['image' => 'images/sampul.jpg']);
+        $sampul = asset('storage/images/sampul.jpg');
+
+        $this->assertSame($sampul, $post->coverUrl());
+
+        // Halaman berita: berkas sampulnya sendiri, tanpa membuat versi kecil 1280.
+        $this->get($post->url())
+            ->assertOk()
+            ->assertSee('<img src="'.$sampul.'" alt="'.e($post->title).'" fetchpriority="high"', false)
+            ->assertDontSee('thumb/1280', false);
+        Storage::disk('public')->assertMissing('thumb/1280/images/sampul.webp');
+
+        // Halaman lain tetap memakai versi kecil.
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('/storage/thumb/', false)
+            ->assertDontSee('src="'.$sampul.'"', false);
+
+        $kosong = Post::factory()->create(['image' => null]);
+        $this->assertStringEndsWith('/image/bawaan.webp', $kosong->coverUrl());
     }
 
     public function test_missing_cover_falls_back_to_default_image(): void
@@ -178,10 +204,10 @@ class UploadGambarTest extends TestCase
             ->effects['returns'][0];
 
         $this->assertSame([
-            '/storage/images/content/satu_1764400000.webp',
-            '/storage/images/content/dua_1764400000.webp',
+            '/storage/images/content/2025/11/satu_1764400000.webp',
+            '/storage/images/content/2025/11/dua_1764400000.webp',
         ], $urls);
-        $this->assertSame('image/webp', getimagesizefromstring(Storage::disk('public')->get('images/content/dua_1764400000.webp'))['mime']);
+        $this->assertSame('image/webp', getimagesizefromstring(Storage::disk('public')->get('images/content/2025/11/dua_1764400000.webp'))['mime']);
     }
 
     public function test_gallery_follows_image_size_setting_and_count_limit(): void
@@ -220,8 +246,8 @@ class UploadGambarTest extends TestCase
             ->assertHasNoErrors()
             ->effects['returns'][0];
 
-        $this->assertSame(['url' => '/storage/berkas/Jadwal Layanan_1764400000.pdf', 'label' => 'Jadwal Layanan.pdf (PDF, 1 KB)'], $hasil);
-        Storage::disk('public')->assertExists('berkas/Jadwal Layanan_1764400000.pdf');
+        $this->assertSame(['url' => '/storage/berkas/2025/11/Jadwal Layanan_1764400000.pdf', 'label' => 'Jadwal Layanan.pdf (PDF, 1 KB)'], $hasil);
+        Storage::disk('public')->assertExists('berkas/2025/11/Jadwal Layanan_1764400000.pdf');
 
         PengaturanUnggah::simpan([PengaturanUnggah::BERKAS => 1]);
 
@@ -236,6 +262,63 @@ class UploadGambarTest extends TestCase
             ->assertHasErrors(['editorFile' => 'extensions']);
 
         $this->assertCount(1, Storage::disk('public')->allFiles('berkas'));
+    }
+
+    public function test_uploads_are_grouped_by_year_and_month_and_survive_media_cleaning(): void
+    {
+        Storage::fake('public');
+        $disk = Storage::disk('public');
+        $this->travelTo(now()->setDate(2026, 3, 15)->setTime(10, 0));
+        $this->actingAs(User::factory()->admin()->create());
+
+        $gambarIsi = Livewire::test(PostForm::class)
+            ->set('editorImage', $this->jpegBesar('Foto Kegiatan.jpg', 800, 500))
+            ->call('storeEditorImage')
+            ->assertHasNoErrors()
+            ->effects['returns'][0];
+        $lampiran = Livewire::test(PostForm::class)
+            ->set('editorFile', UploadedFile::fake()->createWithContent('Jadwal.pdf', "%PDF-1.4\n%%EOF\n"))
+            ->call('storeEditorFile')
+            ->assertHasNoErrors()
+            ->effects['returns'][0]['url'];
+
+        $this->assertStringStartsWith('/storage/images/content/2026/03/Foto Kegiatan_', $gambarIsi);
+        $this->assertStringStartsWith('/storage/berkas/2026/03/Jadwal_', $lampiran);
+
+        Livewire::test(PostForm::class)
+            ->set('title', 'Agenda Bulan Maret')
+            ->set('content', '<figure><img src="'.$gambarIsi.'" alt=""></figure><p><a href="'.$lampiran.'">Jadwal</a></p>')
+            ->set('userId', auth()->id())
+            ->set('image', $this->jpegBesar('Sampul Maret.jpg', 800, 500))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $post = Post::where('slug', 'agenda-bulan-maret')->firstOrFail();
+        $this->assertStringStartsWith('images/2026/03/Sampul Maret_', $post->image);
+        $this->assertStringContainsString('/storage/thumb/480/images/2026/03/Sampul Maret_', $post->thumbUrl(480));
+
+        // Bulan berikutnya masuk folder bulan itu.
+        $this->travelTo(now()->setDate(2026, 4, 1)->setTime(8, 0));
+        $april = Livewire::test(PostForm::class)
+            ->set('editorImage', $this->jpegBesar('Foto April.jpg', 800, 500))
+            ->call('storeEditorImage')
+            ->effects['returns'][0];
+        $this->assertStringStartsWith('/storage/images/content/2026/04/Foto April_', $april);
+
+        // Pembersih media mengenali berkas di folder bulanan: yang dipakai berita tetap, yang yatim dihapus.
+        // Umur berkas dibaca dari mtime di disk, yang tidak ikut travelTo, jadi dituakan di sini.
+        $disk->put('images/content/2026/03/yatim.webp', 'x');
+        $lama = now()->subDays(2)->getTimestamp();
+        foreach ($disk->allFiles() as $path) {
+            touch($disk->path($path), $lama);
+        }
+        $this->artisan('app:clean-media')->assertSuccessful();
+
+        $disk->assertExists($post->image);
+        $disk->assertExists(substr($gambarIsi, strlen('/storage/')));
+        $disk->assertExists(substr($lampiran, strlen('/storage/')));
+        $disk->assertMissing('images/content/2026/03/yatim.webp');
+        $disk->assertMissing(substr($april, strlen('/storage/')));
     }
 
     public function test_clean_media_keeps_used_files_with_spaces_and_removes_orphans(): void

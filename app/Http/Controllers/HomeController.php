@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Post;
+use App\Support\MediaTakTerpakai;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -20,6 +21,9 @@ class HomeController extends Controller
 
     public function __invoke(): View
     {
+        // Media tak terpakai dibersihkan sekali sehari setelah respons terkirim, tanpa cron.
+        MediaTakTerpakai::sapuBilaPerlu();
+
         // 4 teratas untuk blok "Berita Terbaru", sisanya untuk sidebar.
         $latestNews = Post::query()
             ->withCardRelations()

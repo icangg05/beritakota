@@ -2,8 +2,9 @@
   Tautan media sosial Pemkot Kendari dengan logo resmi berwarna asli tiap aplikasi (components/sosial/logo).
   Ukuran "kecil" untuk bar tanggal: deret logo saja. "daftar" untuk kaki: satu baris per akun berisi logo di atas
   keping kaca (utilitas keping-kaca di app.css), nama aplikasi, dan nama akunnya. "ikuti" untuk ajakan di bawah isi
-  berita (components/berita/ikuti): susunan yang sama di atas kertas putih, satu kotak bertepi garis yang terbagi
-  per akun (berdampingan mulai md), dengan keping "Ikuti" bertepi `aksi` yang terisi saat disorot.
+  berita (components/berita/ikuti): susunan yang sama di atas kertas abu `bilah` bertepi garis (seperti kotak
+  "Baca juga", supaya tidak menyatu dengan latar putih halaman), satu kotak yang terbagi per akun (berdampingan
+  mulai md), dengan keping "Ikuti" putih bertepi `aksi` yang terisi saat disorot.
   kanal: batasi akun yang tampil, mis. ['facebook', 'instagram']; kosong berarti semua.
 --}}
 @props(['ukuran' => 'kecil', 'kanal' => null])
@@ -54,11 +55,11 @@
 @elseif ($ukuran === 'ikuti')
   @if ($socials->isNotEmpty())
     <ul
-      {{ $attributes->class(['grid divide-y divide-garis overflow-hidden rounded-[5px] border border-garis md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0 dark:divide-dark-garis dark:border-dark-garis']) }}>
+      {{ $attributes->class(['grid divide-y divide-garis overflow-hidden rounded-[5px] border border-garis bg-bilah md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0 dark:divide-dark-garis dark:border-dark-garis dark:bg-dark-secondary']) }}>
       @foreach ($socials as $social)
         <li class="min-w-0">
           <a href="{{ $social['url'] }}" target="_blank" rel="noopener"
-            class="group flex h-full items-center gap-3 px-3.5 py-3 -outline-offset-2 transition-colors duration-300 hover:bg-bilah dark:hover:bg-dark-secondary">
+            class="group flex h-full items-center gap-3 px-3.5 py-3 -outline-offset-2 transition-colors duration-300 hover:bg-white dark:hover:bg-white/5">
             <x-sosial.logo :kunci="$social['kunci']" class="size-9 shrink-0" />
             <span class="min-w-0 flex-1">
               <span class="block text-[15px] leading-tight font-bold text-teks dark:text-gray-100">{{ $social['label'] }}</span>
@@ -66,7 +67,7 @@
                 class="mt-1 block truncate text-[13px] leading-tight text-teks-2 dark:text-gray-400">{{ $akun($social['url']) ?? 'Pemkot Kendari' }}</bdi>
             </span>
             <span
-              class="inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-aksi px-3 py-1.5 text-[13px] leading-none font-bold text-aksi transition-colors duration-300 group-hover:bg-aksi group-hover:text-white dark:border-aksi-terang dark:text-aksi-terang dark:group-hover:bg-aksi-terang dark:group-hover:text-dark-latar">
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-aksi bg-white px-3 py-1.5 text-[13px] leading-none font-bold text-aksi transition-colors duration-300 group-hover:bg-aksi group-hover:text-white dark:border-aksi-terang dark:bg-dark-primary dark:text-aksi-terang dark:group-hover:bg-aksi-terang dark:group-hover:text-dark-latar">
               Ikuti
               <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
             </span>
