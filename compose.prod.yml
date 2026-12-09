@@ -16,7 +16,10 @@ services:
       - ./.env:/var/www/html/.env:ro
       # Alamat IP pengunjung dan skema https diambil dari header kiriman nginx (lihat berkasnya).
       - ./docker/apache-proxy.conf:/etc/apache2/conf-enabled/zz-proxy.conf:ro
-      - storage:/var/www/html/storage
+      # Folder storage/ di checkout ini dipakai langsung oleh kontainer: unggahan, log, dan cadangan bisa dilihat
+      # di /var/www/beritakota/storage. Pemiliknya www-data (uid 33, sama di host). Isinya diabaikan git, tetapi
+      # `git clean -x` akan menghapusnya: jangan dijalankan di sini.
+      - ./storage:/var/www/html/storage
     depends_on:
       db:
         condition: service_healthy
@@ -46,5 +49,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  storage:
   dbdata:
