@@ -43,6 +43,7 @@
     @endforeach
 
     <x-slot:sidebar>
+      <x-banner jenis="samping" class="mx-5 -mt-5 mb-10 lg:mx-0" />
       <x-berita.sidebar title="Terbaru" :posts="$latestNews->slice(4)->values()" position="object-top" />
     </x-slot:sidebar>
   </x-kolom>

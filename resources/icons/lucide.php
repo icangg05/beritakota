@@ -3,7 +3,7 @@
 // Subset ikon Lucide (ISC, https://lucide.dev). Sebagian besar dari lucide v0.474 (sama dengan kdi-kendarikota),
 // sisanya (newspaper, tag, quote, align-*, search-x, dan ikon editor: superscript, subscript,
 // remove-formatting, images, table, paperclip, maximize-2, minimize-2, unlink, replace, columns-3, rows-3, captions,
-// upload, send, download) dari Lucide v1.64. Dipakai lewat <x-ikon name="..." />.
+// upload, send, download) dari Lucide v1.64; megaphone (halaman Banner) dari v0.474. Dipakai lewat <x-ikon name="..." />.
 
 return [
   'align-center' => '<path d="M21 5H3" /><path d="M17 12H7" /><path d="M19 19H5" />',
@@ -44,6 +44,7 @@ return [
   'lock' => '<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />',
   'log-out' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" />',
   'maximize-2' => '<path d="M15 3h6v6" /><path d="m21 3-7 7" /><path d="m3 21 7-7" /><path d="M9 21H3v-6" />',
+  'megaphone' => '<path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />',
   'menu' => '<line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" />',
   'minimize-2' => '<path d="m14 10 7-7" /><path d="M20 10h-6V4" /><path d="m3 21 7-7" /><path d="M4 14h6v6" />',
   'minus' => '<path d="M5 12h14" />',

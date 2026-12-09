@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -18,9 +19,25 @@ class SearchController extends Controller
             ? null
             : $this->query($q)->withCardRelations()->paginate(10)->withQueryString();
 
-        $latestNews = Post::query()->withCardRelations()->latestFirst()->limit(6)->get();
+        // Belum ada kata kunci atau tidak ada hasil: kolom isi diisi jalan keluar, yaitu kategori yang ada beritanya
+        // dan berita terpopuler (lihat komponen berita.kosong).
+        $kategori = collect();
+        $populer = collect();
 
-        return view('frontend.search', compact('q', 'results', 'latestNews'));
+        if ($results === null || $results->total() === 0) {
+            $kategori = Category::query()->berisiBerita()->get();
+            $populer = Post::query()->withCardRelations()->populer()->limit(6)->get();
+        }
+
+        // Sidebar "Terbaru" tanpa berita yang sudah tampil di blok terpopuler kolom isi.
+        $latestNews = Post::query()
+            ->withCardRelations()
+            ->whereKeyNot($populer->pluck('id'))
+            ->latestFirst()
+            ->limit(6)
+            ->get();
+
+        return view('frontend.search', compact('q', 'results', 'latestNews', 'kategori', 'populer'));
     }
 
     /**

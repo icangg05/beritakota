@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -213,6 +214,104 @@ class AdminContentTest extends TestCase
             ->call('delete', $category->id);
 
         $this->assertModelMissing($category);
+    }
+
+    public function test_admin_can_delete_several_categories_at_once(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        [$olahraga, $event, $foto] = collect(['Olahraga', 'Event', 'Foto'])
+            ->map(fn (string $name) => Category::factory()->diMenu()->create(['name' => $name]))
+            ->all();
+        $video = Category::factory()->create(['name' => 'Video']);
+        $post = Post::factory()->create();
+        $post->categories()->attach([$olahraga->id, $event->id]);
+
+        $panel = Livewire::test(CategoryIndex::class)
+            ->assertSee(['Pilih semua kategori', 'kategori dipilih', 'Hapus'])
+            ->assertSeeHtml(['class="adm-bilah-pilih"', 'data-judul="Olahraga"', 'aria-label="Pilih kategori Video"'])
+            ->assertSet('idHalaman', collect([$olahraga, $event, $foto, $video])->map(fn ($c) => (string) $c->id)->all());
+
+        // ID yang tidak ada dan isian yang bukan angka diabaikan.
+        $this->hapusKategoriSekaligus($panel, [(string) $olahraga->id, (string) $video->id, '999999', 'abc', ['x']])
+            ->assertSet('terpilih', [])
+            ->assertSet('idHalaman', [(string) $event->id, (string) $foto->id])
+            ->assertSee('2 kategori berhasil dihapus.')
+            ->assertDontSeeHtml('data-judul="Olahraga"');
+
+        $this->assertSame(['Event', 'Foto'], Category::query()->urutMenu()->pluck('name')->all());
+
+        // Beritanya tetap ada, hanya kehilangan kategori yang dihapus.
+        $this->assertModelExists($post);
+        $this->assertSame([$event->id], $post->categories()->pluck('categories.id')->all());
+
+        // Kategori yang sudah dihapus orang lain: tidak ada yang terhapus dan pengguna diberi tahu.
+        $this->hapusKategoriSekaligus(Livewire::test(CategoryIndex::class), [(string) $olahraga->id])
+            ->assertSee('Tidak ada kategori yang dihapus.');
+
+        $this->assertSame(2, Category::count());
+    }
+
+    public function test_deleting_selected_categories_resets_the_form_that_depends_on_them(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $menu = Category::factory()->diMenu()->count(Category::BATAS_MENU)->create();
+        $lain = Category::factory()->create(['name' => 'Arsip']);
+
+        // Kategori yang sedang disunting ikut terhapus: form kembali menjadi form tambah. Menu utama jadi lowong,
+        // sehingga centang "Tampilkan di menu utama" menyala lagi.
+        $panel = Livewire::test(CategoryIndex::class)
+            ->assertSet('inMenu', false)
+            ->call('edit', $menu[0]->id)
+            ->assertSet('name', $menu[0]->name);
+
+        $this->hapusKategoriSekaligus($panel, [(string) $menu[0]->id, (string) $lain->id])
+            ->assertSet('editingId', null)
+            ->assertSet('name', '')
+            ->assertSet('inMenu', true)
+            ->assertSee('2 kategori berhasil dihapus.');
+
+        // Kategori yang sedang disunting tidak ikut dihapus: isian formnya dibiarkan.
+        $panel = Livewire::test(CategoryIndex::class)->call('edit', $menu[1]->id)->set('name', 'Nama baru');
+
+        $this->hapusKategoriSekaligus($panel, [(string) $menu[2]->id])
+            ->assertSet('editingId', $menu[1]->id)
+            ->assertSet('name', 'Nama baru')
+            ->assertSee('1 kategori berhasil dihapus.');
+
+        $this->assertSame(Category::BATAS_MENU - 2, Category::count());
+    }
+
+    public function test_editor_cannot_delete_categories_at_once(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $categories = Category::factory()->count(2)->create();
+
+        // Tanpa izin hapus, tidak ada kategori yang bisa dicentang.
+        $panel = Livewire::test(CategoryIndex::class)
+            ->assertSet('idHalaman', [])
+            ->assertDontSeeHtml(['data-pilih', 'class="adm-pilih-semua"']);
+
+        $this->hapusKategoriSekaligus($panel, $categories->map(fn (Category $c) => (string) $c->id)->all())
+            ->assertForbidden();
+
+        $this->assertSame(2, Category::count());
+    }
+
+    /**
+     * Meniru browser: centang memakai wire:model biasa, jadi daftar yang dicentang dan perintah hapusnya tiba di
+     * server dalam satu permintaan.
+     *
+     * @param  list<mixed>  $ids
+     */
+    private function hapusKategoriSekaligus(Testable $panel, array $ids): Testable
+    {
+        return $panel->update(
+            calls: [['method' => 'hapusTerpilih', 'params' => [], 'path' => '']],
+            updates: ['terpilih' => $ids],
+        );
     }
 
     public function test_admin_can_reorder_categories_and_choose_main_menu(): void

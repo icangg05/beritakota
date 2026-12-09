@@ -20,15 +20,24 @@ class CategoryController extends Controller
         // Halaman ?page=999 yang kosong tidak perlu diindeks.
         abort_if($newsByCategory->isEmpty() && $newsByCategory->currentPage() > 1, 404);
 
-        // Sidebar "Terpopuler" tanpa berita yang sudah tampil di daftar halaman ini.
+        // Kategori yang belum berisi berita: kolom isi diisi jalan keluar, yaitu kategori lain yang sudah ada
+        // beritanya dan berita terbaru (lihat komponen berita.kosong).
+        $kategoriLain = collect();
+        $beritaTerbaru = collect();
+
+        if ($newsByCategory->isEmpty()) {
+            $kategoriLain = Category::query()->berisiBerita()->get();
+            $beritaTerbaru = Post::query()->withCardRelations()->latestFirst()->limit(6)->get();
+        }
+
+        // Sidebar "Terpopuler" tanpa berita yang sudah tampil di kolom isi halaman ini.
         $popularNews = Post::query()
             ->withCardRelations()
-            ->whereKeyNot($newsByCategory->pluck('id'))
-            ->orderByDesc('views')
-            ->latestFirst()
+            ->whereKeyNot($newsByCategory->pluck('id')->merge($beritaTerbaru->pluck('id')))
+            ->populer()
             ->limit(6)
             ->get();
 
-        return view('frontend.category', compact('category', 'newsByCategory', 'popularNews'));
+        return view('frontend.category', compact('category', 'newsByCategory', 'popularNews', 'kategoriLain', 'beritaTerbaru'));
     }
 }

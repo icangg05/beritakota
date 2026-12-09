@@ -42,8 +42,7 @@ class HomeController extends Controller
 
         $popular = Post::query()
             ->withCardRelations()
-            ->orderByDesc('views')
-            ->latestFirst()
+            ->populer()
             ->limit(8)
             ->get();
 

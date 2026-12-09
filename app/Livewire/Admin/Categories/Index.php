@@ -27,6 +27,23 @@ class Index extends Component
     /** Centang "Tampilkan di menu utama" pada form. */
     public bool $inMenu = false;
 
+    /**
+     * ID kategori yang dicentang untuk dihapus sekaligus, pola yang sama dengan daftar berita (pilihBaris di
+     * resources/js/admin.js). Dicentang di browser tanpa permintaan ke server (wire:model biasa); setiap render
+     * memangkasnya ke kategori yang masih tampil.
+     *
+     * @var list<string>
+     */
+    public array $terpilih = [];
+
+    /**
+     * ID kategori yang boleh dihapus pengguna, untuk centang "pilih semua" di browser.
+     *
+     * @var list<string>
+     */
+    #[Locked]
+    public array $idHalaman = [];
+
     public function mount(): void
     {
         $this->inMenu = $this->menuMasihMuat();
@@ -112,6 +129,35 @@ class Index extends Component
         session()->flash('status', "Kategori \"{$category->name}\" berhasil dihapus.");
     }
 
+    /**
+     * Menghapus semua kategori yang dicentang. Izin diperiksa untuk setiap kategori lebih dulu: satu saja yang tidak
+     * boleh dihapus membatalkan semuanya. Berita di dalamnya tetap ada, hanya kehilangan kategori itu.
+     */
+    public function hapusTerpilih(): void
+    {
+        $ids = $this->idTerpilih();
+        $this->terpilih = [];
+
+        $categories = Category::query()->whereKey($ids)->get();
+        $categories->each(fn (Category $category) => $this->authorize('delete', $category));
+
+        if ($categories->isEmpty()) {
+            session()->flash('error', 'Tidak ada kategori yang dihapus. Kategori yang dipilih sudah tidak ada.');
+
+            return;
+        }
+
+        $jumlah = DB::transaction(fn () => $categories->filter(fn (Category $category) => $category->delete())->count());
+
+        if ($this->editingId && $categories->contains('id', $this->editingId)) {
+            $this->cancel();
+        } elseif (! $this->editingId) {
+            $this->inMenu = $this->menuMasihMuat();
+        }
+
+        session()->flash('status', number_format($jumlah, 0, ',', '.').' kategori berhasil dihapus.');
+    }
+
     /** Menaikkan kategori satu tingkat di dalam kelompoknya (menu utama atau "Lainnya"). */
     public function naik(int $id): void
     {
@@ -149,6 +195,13 @@ class Index extends Component
         $categories = Category::withCount('posts')->urutMenu()->get();
         $menuPenuh = $categories->where('in_menu', true)->count() >= Category::BATAS_MENU;
 
+        $this->idHalaman = $categories
+            ->filter(fn (Category $category) => auth()->user()->can('delete', $category))
+            ->map(fn (Category $category) => (string) $category->id)
+            ->values()
+            ->all();
+        $this->terpilih = array_values(array_intersect($this->idTerpilih(), $this->idHalaman));
+
         return view('livewire.admin.categories.index', [
             'kelompok' => $categories->partition('in_menu'),
             'jumlah' => $categories->count(),
@@ -157,6 +210,21 @@ class Index extends Component
             // Centang form: kategori yang sudah di menu utama selalu boleh dikeluarkan walau menu penuh.
             'bolehMasukMenu' => ! $menuPenuh || (bool) $categories->firstWhere('id', $this->editingId)?->in_menu,
         ]);
+    }
+
+    /**
+     * Isi $terpilih yang sudah dirapikan: hanya ID berupa angka, tanpa kembaran.
+     *
+     * @return list<string>
+     */
+    private function idTerpilih(): array
+    {
+        return collect($this->terpilih)
+            ->filter(fn ($id) => is_scalar($id) && ctype_digit((string) $id))
+            ->map(fn ($id) => (string) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     private function menuMasihMuat(): bool

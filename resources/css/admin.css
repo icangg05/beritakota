@@ -1237,7 +1237,7 @@ a.adm-tombol--hapus {
   background: var(--basuh-kuat);
 }
 
-/* Kolom centang (daftar berita): seluruh kotak 2rem di sekitar centang bisa ditekan. */
+/* Kolom centang (daftar berita, kategori): seluruh kotak 2rem di sekitar centang bisa ditekan. */
 .adm-tabel .kolom-pilih {
   width: 1%;
   padding-block: 0;
@@ -1266,6 +1266,19 @@ a.adm-tombol--hapus {
   }
 
   .adm-tabel--pilih .kolom-pilih ~ * ~ * {
+    padding-inline-start: 0.625rem;
+  }
+}
+
+/* Tabel bercentang di samping kartu form (Kategori) lebih sempit daripada daftar berita, jadi jarak rapatnya
+   bertahan sampai 1440px: baru dari lebar itu tabelnya muat lagi dengan jarak biasa. */
+@media (min-width: 87.5625rem) and (max-width: 90rem) {
+  .adm-kisi--utama .adm-tabel--pilih th:not(.kolom-pilih),
+  .adm-kisi--utama .adm-tabel--pilih td:not(.kolom-pilih) {
+    padding-inline-end: 0.625rem;
+  }
+
+  .adm-kisi--utama .adm-tabel--pilih .kolom-pilih ~ * ~ * {
     padding-inline-start: 0.625rem;
   }
 }
@@ -1745,6 +1758,18 @@ a.adm-tombol--hapus {
   border-color: color-mix(in oklab, var(--peringatan-teks) 30%, transparent);
   background: var(--peringatan-basuh);
   color: var(--peringatan-teks);
+}
+
+/* Ada isian yang salah di balik lencana ini (tab Banner). */
+.adm-lencana--bahaya {
+  border-color: color-mix(in oklab, var(--bahaya-teks) 30%, transparent);
+  background: var(--bahaya-basuh);
+  color: var(--bahaya-teks);
+}
+
+.adm-lencana .lucide {
+  width: 0.8125rem;
+  height: 0.8125rem;
 }
 
 .adm-deret-lencana {
@@ -4292,5 +4317,332 @@ li:nth-child(3) .adm-peringkat {
   .adm-modal__kotak {
     width: 100%;
     border-radius: var(--r-panel) var(--r-panel) 0 0;
+  }
+}
+
+/* ==========================================================================
+   Banner (/admin/banner): dua tab berisi form tetap, denah letaknya, unggahan
+   ========================================================================== */
+
+/* Denah satu halaman situs (components/admin/denah): layar desktop dan HP berdampingan dan sama tinggi, digambar
+   sebagai balok abu. Petak banner yang sedang diatur berwarna kuning sorot, petak banner lain bergaris putus. */
+.adm-denah {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.adm-denah__layar {
+  display: block;
+  min-width: 0;
+  height: auto;
+}
+
+.adm-denah__layar--desktop {
+  flex: 240 1 0;
+}
+
+.adm-denah__layar--hp {
+  flex: 70 1 0;
+}
+
+.adm-denah rect,
+.adm-denah path {
+  vector-effect: non-scaling-stroke;
+}
+
+.adm-denah .d-kertas {
+  fill: var(--permukaan);
+  stroke: var(--garis-kuat);
+}
+
+.adm-denah .d-kepala,
+.adm-denah .d-pita,
+.adm-denah .d-pil {
+  fill: var(--bilah);
+}
+
+.adm-denah .d-foto,
+.adm-denah .d-titik {
+  fill: var(--abu-4);
+}
+
+.adm-denah .d-blok,
+.adm-denah .d-garis {
+  fill: var(--abu-3);
+}
+
+.adm-denah .d-teks {
+  fill: var(--abu-5);
+}
+
+.adm-denah .d-jeda {
+  fill: var(--samar);
+}
+
+.adm-denah .d-bingkai {
+  fill: none;
+  stroke: var(--abu-4);
+}
+
+.adm-denah .d-tempat {
+  fill: var(--permukaan);
+  stroke: var(--abu-6);
+  stroke-dasharray: 3 2;
+}
+
+.adm-denah .d-tempat--sorot {
+  fill: var(--sorot-basuh);
+  stroke: var(--sorot-garis);
+  stroke-dasharray: none;
+}
+
+/* Tab di kepala kartu: satu tab per banner, berisi nama dan lencana statusnya. Tab aktif menyatu dengan isi kartu
+   di bawahnya (latar permukaan, tanpa garis bawah) dan bertepi atas kuning sorot, warna "yang sedang dipilih". */
+.adm-tab {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem 0;
+  border-radius: calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px) 0 0;
+  background: var(--pita-panel);
+  box-shadow: inset 0 -1px 0 var(--garis);
+}
+
+.adm-tab__butir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5625rem 0.875rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--r-kendali) var(--r-kendali) 0 0;
+  background: transparent;
+  color: var(--redup);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.adm-tab__butir:hover {
+  background: var(--basuh-kuat);
+  color: var(--tinta);
+}
+
+.adm-tab__butir[aria-selected='true'] {
+  border-color: var(--garis);
+  background: var(--permukaan);
+  box-shadow: inset 0 2px 0 var(--sorot);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.adm-tab__butir:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: -2px;
+}
+
+/* Isi satu tab (livewire/admin/banners/form): isian di kiri, "Tampil di" di kanan dengan satu denah per halaman
+   tempat banner itu tampil. Tombol simpannya di bilah bawah halaman (.adm-bilah-simpan), satu untuk kedua tab. */
+.adm-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+  gap: 1.25rem 1.75rem;
+}
+
+/* Kolom denah bisa lebih tinggi dari isian (banner samping, tiga halaman): isian tetap rapat di atas. */
+.adm-banner > .adm-form {
+  align-content: start;
+}
+
+/* Isian yang salah digulir ke layar saat tabnya dibuka: beri jarak dari bilah atas (HP) dan bilah simpan. */
+.adm-banner .adm-isian {
+  scroll-margin-block: 5rem;
+}
+
+.adm-banner__tampil {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+  min-width: 0;
+  padding-inline-start: 1.75rem;
+  border-inline-start: 1px solid var(--garis);
+}
+
+.adm-banner__tampil-kepala {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.adm-banner__tampil-kepala h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.adm-banner__denah {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.adm-banner__halaman {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.adm-banner__halaman-kepala {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.adm-banner__halaman-kepala h4 {
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.adm-banner__letak {
+  color: var(--redup);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* "Hapus banner" di ujung isian tabnya: berlaku untuk tab itu saja, terpisah dari tombol simpan di bilah bawah. */
+.adm-banner__hapus {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--garis);
+}
+
+/* Kotak unggah banner: pratinjau mengikuti bentuk gambarnya sendiri, tidak dipotong. */
+.adm-unggah--banner .adm-unggah__pratinjau {
+  min-height: 4.5rem;
+  padding: 0.5rem;
+  aspect-ratio: auto;
+}
+
+/* --maks-tampil: lebar tampilnya di situs (728, 320, atau 360px), supaya pratinjau seukuran aslinya di halaman. */
+.adm-unggah--banner .adm-unggah__pratinjau img {
+  width: auto;
+  max-width: min(100%, var(--maks-tampil, 100%));
+  height: auto;
+  max-height: 20rem;
+  border-radius: 2px;
+  object-fit: contain;
+}
+
+.adm-unggah--banner .adm-unggah__kosong {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* Petak pratinjau sekaligus tombol pilih berkas: seluruh petaknya bisa diketuk, kosong maupun berisi gambar. */
+.adm-unggah__petak {
+  position: relative;
+  cursor: pointer;
+  transition:
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.adm-unggah__petak:hover {
+  box-shadow: 0 0 0 1px var(--aksi);
+}
+
+.adm-unggah__petak:active {
+  background: var(--basuh);
+}
+
+.adm-unggah__petak:has(input:focus-visible) {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.adm-unggah__teks {
+  display: grid;
+  gap: 0.0625rem;
+  line-height: 1.35;
+}
+
+.adm-unggah__ajak {
+  color: var(--tautan);
+  font-weight: 650;
+}
+
+.adm-unggah__petunjuk {
+  color: var(--redup);
+  font-size: 0.8125rem;
+}
+
+.adm-unggah__ukuran {
+  color: var(--redup);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-bantuan strong {
+  color: var(--tinta);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Catatan yang tidak menghalangi simpan (bentuk gambar jauh dari rasio saran): rupa pesan galat, warna peringatan. */
+.adm-peringatan {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--peringatan-teks);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.adm-peringatan .lucide {
+  flex: none;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  margin-top: 0.0625rem;
+}
+
+/* HP: kedua tab berbagi lebar, lencana status turun ke bawah namanya. */
+@media (max-width: 40rem) {
+  .adm-tab {
+    padding-inline: 0.5rem;
+  }
+
+  .adm-tab__butir {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3125rem;
+    padding-inline: 0.625rem;
+  }
+}
+
+/* Layar sempit: denah turun ke bawah isian, berjajar selama muat. */
+@media (max-width: 64rem) {
+  .adm-banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-banner__tampil {
+    padding-block-start: 1.125rem;
+    padding-inline-start: 0;
+    border-block-start: 1px solid var(--garis);
+    border-inline-start: 0;
+  }
+
+  .adm-banner__denah {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1.125rem 1.5rem;
   }
 }

@@ -118,6 +118,8 @@ Route::prefix('admin')->name('admin.')->middleware('noindex')->group(function ()
             ->can('viewAny', Category::class)
             ->name('categories.index');
 
+        Route::livewire('/banner', Admin\Banners\Index::class)->can('manageBanners')->name('banners.index');
+
         Route::livewire('/users', Admin\Users\Index::class)->can('viewAny', User::class)->name('users.index');
         Route::livewire('/users/create', Admin\Users\Form::class)->can('create', User::class)->name('users.create');
         Route::livewire('/users/{user}/edit', Admin\Users\Form::class)->can('viewAny', User::class)->name('users.edit');

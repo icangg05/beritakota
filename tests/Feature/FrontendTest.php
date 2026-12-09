@@ -126,32 +126,189 @@ class FrontendTest extends TestCase
             ->assertJsonPath('data.0.title', 'Lomba Perahu Naga');
     }
 
-    public function test_news_dates_are_relative_on_every_public_page_except_the_article_dateline(): void
+    public function test_empty_category_page_offers_other_categories_and_latest_news(): void
+    {
+        Category::factory()->create(['name' => 'Foto', 'slug' => 'foto']);
+        Category::factory()->create(['name' => 'Video', 'slug' => 'video']);
+        $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
+
+        $festival = Post::factory()->create(['title' => 'Festival Teluk Kendari']);
+        $lomba = Post::factory()->create(['title' => 'Lomba Perahu Naga']);
+        $draf = Post::factory()->draft()->create(['title' => 'Draf Pawai Budaya']);
+        $event->posts()->attach([$festival->id, $lomba->id, $draf->id]);
+
+        // Kolom isi: pemberitahuan, kategori lain yang sudah berisi berita terbit (draf tidak dihitung dan kategori
+        // kosong tidak ditawarkan), lalu berita terbaru. Sidebar tidak mengulang berita yang sudah tampil di sana.
+        $this->get('/category/foto')
+            ->assertOk()
+            ->assertSee('Belum ada berita di kategori Foto')
+            ->assertSee('<meta name="robots" content="noindex, follow">', false)
+            ->assertViewHas('kategoriLain', fn ($k) => $k->pluck('slug')->all() === ['event'] && $k->first()->posts_count === 2)
+            ->assertViewHas('beritaTerbaru', fn ($b) => $b->pluck('id')->sort()->values()->all() === [$festival->id, $lomba->id])
+            ->assertViewHas('popularNews', fn ($p) => $p->isEmpty())
+            ->assertSee('Festival Teluk Kendari')
+            ->assertDontSee('Draf Pawai Budaya');
+
+        // Kategori yang berisi berita tidak menampilkan pemberitahuan itu.
+        $this->get('/category/event')
+            ->assertOk()
+            ->assertDontSee('Belum ada berita di kategori')
+            ->assertViewHas('kategoriLain', fn ($k) => $k->isEmpty());
+    }
+
+    public function test_search_without_results_offers_categories_and_popular_news(): void
+    {
+        $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
+        // Keduanya terbit dalam 30 hari terakhir, jadi masuk hitungan Terpopuler.
+        $ramai = Post::factory()->create(['title' => 'Festival Teluk Kendari', 'views' => 900, 'created_at' => now()->subDays(3)]);
+        $sepi = Post::factory()->create(['title' => 'Lomba Perahu Naga', 'views' => 10, 'created_at' => now()->subDays(2)]);
+        $event->posts()->attach($ramai);
+
+        // Tanpa hasil: pemberitahuan yang menyebut kata kuncinya, kategori yang berisi berita, lalu berita terpopuler.
+        $this->get('/search?q=tidakadaberitanya')
+            ->assertOk()
+            ->assertSee('Tidak ada berita yang cocok dengan “tidakadaberitanya”')
+            ->assertDontSee('berita ditemukan')
+            ->assertSee('Telusuri per kategori')
+            ->assertViewHas('kategori', fn ($k) => $k->pluck('slug')->all() === ['event'])
+            ->assertViewHas('populer', fn ($p) => $p->pluck('id')->all() === [$ramai->id, $sepi->id])
+            ->assertViewHas('latestNews', fn ($b) => $b->isEmpty());
+
+        // Belum ada kata kunci: deret kategori dan berita terpopuler saja, tanpa pemberitahuan.
+        $this->get('/search')
+            ->assertOk()
+            ->assertDontSee('Tidak ada berita yang cocok')
+            ->assertSee('Telusuri per kategori')
+            ->assertSee('Lomba Perahu Naga');
+
+        // Ada hasil: jalan keluar itu tidak ikut tampil.
+        $this->get('/search?q=Perahu')
+            ->assertOk()
+            ->assertSee('1 berita ditemukan.')
+            ->assertDontSee('Telusuri per kategori')
+            ->assertViewHas('populer', fn ($p) => $p->isEmpty());
+    }
+
+    public function test_popular_news_ranks_the_last_30_days_and_tops_up_from_the_last_60_days_only(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 8)->setTime(15, 0));
 
+        $terbit = fn (string $judul, int $dibaca, $waktu): Post => Post::factory()
+            ->create(['title' => $judul, 'views' => $dibaca, 'created_at' => $waktu]);
+
+        // Lebih dari 60 hari: tidak pernah ikut, berapa pun angka dibacanya.
+        $lama = $terbit('Berita Lama Paling Ramai', 50000, now()->subDays(60)->subMinute());
+        // 31 sampai 60 hari: cadangan, hanya mengisi sisa tempat.
+        $cadanganRamai = $terbit('Cadangan Ramai', 9000, now()->subDays(45));
+        $cadanganSepi = $terbit('Cadangan Sepi', 100, now()->subDays(60));
+        // 30 hari terakhir: selalu di depan cadangan, walau angka dibacanya lebih kecil.
+        $baruRamai = $terbit('Baru Ramai', 500, now()->subDays(5));
+        $baruSepi = $terbit('Baru Sepi', 5, now()->subDays(30));
+
+        $urutan = [$baruRamai->id, $baruSepi->id, $cadanganRamai->id, $cadanganSepi->id];
+
+        $this->get('/')->assertOk()->assertViewHas('popular', fn ($p) => $p->pluck('id')->all() === $urutan);
+        $this->get('/search')->assertOk()->assertViewHas('populer', fn ($p) => $p->pluck('id')->all() === $urutan);
+
+        // Sidebar kategori: aturan yang sama, tanpa berita yang sudah tampil di kolom isi.
         $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
-        $festival = Post::factory()->create(['title' => 'Festival Teluk Kendari', 'created_at' => now()->subHours(3)]);
-        $festival->categories()->attach($event);
-        $lomba = Post::factory()->create(['title' => 'Lomba Perahu Naga', 'created_at' => now()->subMinutes(20)]);
+        $event->posts()->attach($baruRamai);
+        $this->get('/category/event')
+            ->assertOk()
+            ->assertViewHas('popularNews', fn ($p) => $p->pluck('id')->all() === [$baruSepi->id, $cadanganRamai->id, $cadanganSepi->id]);
 
-        // Di daftar dan sidebar: tulisan relatif, tanggal lengkapnya di title.
-        $lengkap = fn (Post $post) => $post->created_at->translatedFormat('j F Y, H:i').' WITA';
-        $relatif = fn (Post $post) => 'title="'.$lengkap($post).'">'.$post->created_at->diffForHumans().'</time>';
-        $biasa = '>'.$festival->created_at->translatedFormat('j F Y').'</time>';
+        // Begitu berita 30 hari terakhir sudah cukup, cadangan tidak dipakai lagi.
+        $tambahan = collect(range(1, 7))->map(fn (int $n) => $terbit('Baru Tambahan '.$n, 10 + $n, now()->subDays($n)));
+        $delapanTeratas = [$baruRamai->id, ...$tambahan->reverse()->pluck('id')->all()];
 
-        $this->assertNotSame($festival->created_at->diffForHumans(), $lomba->created_at->diffForHumans());
+        $this->get('/')->assertOk()->assertViewHas('popular', fn ($p) => $p->pluck('id')->all() === $delapanTeratas);
+        $this->get('/search')
+            ->assertOk()
+            ->assertViewHas('populer', fn ($p) => $p->pluck('id')->all() === array_slice($delapanTeratas, 0, 6));
+
+        // Berita lama tetap ada di situs (mis. sidebar Terbaru halaman cari), hanya tidak lagi dihitung populer.
+        $this->assertNotContains($lama->id, Post::query()->populer()->pluck('id'));
+    }
+
+    public function test_news_dates_are_relative_for_the_first_24_hours_and_plain_dates_after_that(): void
+    {
+        $this->app->setLocale('id');
+        $this->travelTo(now()->setDate(2026, 12, 8)->setTime(15, 0));
+
+        $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
+        $terbit = function (string $judul, $waktu) use ($event): Post {
+            $post = Post::factory()->create(['title' => 'Festival '.$judul, 'created_at' => $waktu]);
+            $post->categories()->attach($event);
+
+            return $post;
+        };
+
+        $baru = $terbit('Teluk Kendari', now()->subMinutes(20));
+        $terbit('Kuliner Kota Lama', now()->subHours(3));
+        $terbit('Perahu Naga', now()->subHours(24)->addMinute());
+        $terbit('Tari Lulo', now()->subHours(24));
+        $terbit('Budaya Tolaki', now()->subDays(40));
+        $terbit('Kembang Api', now()->addHours(2));
+
+        // Kurang dari 24 jam: relatif. Tepat 24 jam ke atas dan tanggal di masa depan: tanggal biasa.
+        // Tanggal dan jam lengkapnya selalu ada di title.
+        $tanggal = [
+            'title="8 Desember 2026, 14:40 WITA">20 menit yang lalu</time>',
+            'title="8 Desember 2026, 12:00 WITA">3 jam yang lalu</time>',
+            'title="7 Desember 2026, 15:01 WITA">23 jam yang lalu</time>',
+            'title="7 Desember 2026, 15:00 WITA">7 Desember 2026</time>',
+            'title="29 Oktober 2026, 15:00 WITA">29 Oktober 2026</time>',
+            'title="8 Desember 2026, 17:00 WITA">8 Desember 2026</time>',
+        ];
 
         foreach (['/', '/category/event', '/search?q=Festival'] as $alamat) {
-            $this->get($alamat)->assertOk()->assertSee($relatif($festival), false)->assertDontSee($biasa, false);
+            $halaman = $this->get($alamat)->assertOk();
+
+            foreach ($tanggal as $tulisan) {
+                $halaman->assertSee($tulisan, false);
+            }
+
+            $halaman->assertDontSee('1 hari yang lalu')
+                ->assertDontSee('1 bulan yang lalu')
+                ->assertDontSee('dari sekarang');
         }
 
-        // Halaman berita: sidebar relatif, garis tanggal beritanya sendiri tetap tanggal dan jam lengkap.
-        $this->get($lomba->url())
+        // Halaman berita: sidebar mengikuti aturan yang sama, garis tanggal beritanya sendiri selalu tanggal dan jam
+        // lengkap (tanpa title).
+        $this->get($baru->url())
             ->assertOk()
-            ->assertSee($relatif($festival), false)
-            ->assertSee('>'.$lengkap($lomba).'</time>', false)
-            ->assertDontSee($relatif($lomba), false);
+            ->assertSee('">8 Desember 2026, 14:40 WITA</time>', false)
+            ->assertDontSee('20 menit yang lalu')
+            ->assertSee('title="8 Desember 2026, 12:00 WITA">3 jam yang lalu</time>', false)
+            ->assertSee('title="29 Oktober 2026, 15:00 WITA">29 Oktober 2026</time>', false);
+    }
+
+    public function test_home_grid_cards_show_the_news_date(): void
+    {
+        $this->app->setLocale('id');
+        $this->travelTo(now()->setDate(2026, 12, 8)->setTime(15, 0));
+
+        // Sepuluh berita baru yang banyak dibaca mengisi Berita Terbaru, sidebar, dan Terpopuler, sehingga berita lama
+        // di bawah ini hanya tampil di blok kategorinya.
+        Post::factory()->count(10)->create(['created_at' => now()->subHours(2), 'views' => 9000]);
+
+        $penghargaan = Category::factory()->create(['name' => 'Penghargaan', 'slug' => 'penghargaan']);
+        $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
+        $terbit = function (Category $kategori, string $judul, $waktu): void {
+            Post::factory()->create(['title' => $judul, 'created_at' => $waktu, 'views' => 0])
+                ->categories()->attach($kategori);
+        };
+
+        // Penghargaan dengan kurang dari tiga berita jatuh ke kartu kisi; Event selalu kartu kisi.
+        $terbit($penghargaan, 'Anugerah Keterbukaan Informasi', now()->setDate(2025, 12, 16)->setTime(9, 0));
+        $terbit($penghargaan, 'Juara Umum HUT Sultra', now()->setDate(2025, 4, 28)->setTime(9, 0));
+        $terbit($event, 'Lomba Mosolori', now()->setDate(2025, 5, 6)->setTime(9, 0));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('title="16 Desember 2025, 09:00 WITA">16 Desember 2025</time>', false)
+            ->assertSee('title="28 April 2025, 09:00 WITA">28 April 2025</time>', false)
+            ->assertSee('title="6 Mei 2025, 09:00 WITA">6 Mei 2025</time>', false);
     }
 
     public function test_view_counter_counts_once_per_visitor_and_keeps_updated_at(): void
@@ -174,6 +331,77 @@ class FrontendTest extends TestCase
 
         $this->assertSame(11, $post->fresh()->views);
         $this->assertTrue($updatedAt->equalTo($post->fresh()->updated_at));
+    }
+
+    public function test_post_page_renders_the_read_count_the_counter_will_answer(): void
+    {
+        $post = Post::factory()->create(['slug' => 'berita-ramai', 'views' => 1203]);
+        $angka = fn (int $n) => 'title="'.number_format($n, 0, ',', '.').' kali dibaca"';
+
+        // Pengunjung baru: halaman sudah menulis angka yang memuat kunjungannya, tanpa mencatatnya sendiri dan
+        // tanpa memasang kuki, lalu penghitung menjawab angka yang sama. Jadi angkanya tidak melompat di layar.
+        $halaman = $this->get('/berita-ramai')->assertOk()->assertSee($angka(1204), false)->assertDontSee($angka(1203), false);
+        $this->assertSame([], $halaman->headers->getCookies());
+        $this->assertSame(1203, $post->fresh()->views);
+
+        $this->postJson(route('posts.view', $post))->assertOk()->assertJson(['views' => 1204]);
+
+        // Peramban yang sudah dihitung: halaman dan penghitung sama-sama tidak menambah lagi.
+        $this->withCookie("post_views_{$post->id}", '1')
+            ->get('/berita-ramai')
+            ->assertOk()
+            ->assertSee($angka(1204), false)
+            ->assertDontSee($angka(1205), false);
+    }
+
+    public function test_related_news_fill_from_the_category_and_do_not_repeat_the_also_read_box(): void
+    {
+        // Uji memakai SQLite yang tidak punya indeks teks penuh, jadi yang diperiksa di sini urutan cadangannya:
+        // berita sekategori terbaru, lalu berita terbaru apa saja (App\Support\BeritaTerkait). Kemiripan judul
+        // hanya jalan di MySQL/MariaDB.
+        $event = Category::factory()->create(['name' => 'Event', 'slug' => 'event']);
+        $terbit = function (string $judul, int $hariLalu, bool $diEvent = true) use ($event): Post {
+            $post = Post::factory()->create(['title' => $judul, 'created_at' => now()->subDays($hariLalu)]);
+
+            if ($diEvent) {
+                $post->categories()->attach($event);
+            }
+
+            return $post;
+        };
+
+        $dibuka = $terbit('Festival Teluk Kendari', 5);
+        $sekategori = collect(range(1, 8))->map(fn (int $n) => $terbit('Acara Event '.$n, 10 + $n));
+        $lain = $terbit('Berita Tanpa Kategori', 1, diEvent: false);
+
+        // Yang pertama untuk "Baca juga", enam berikutnya untuk carousel; tidak ada yang berulang dan berita di luar
+        // kategori tidak ikut selama yang sekategori masih cukup.
+        $this->get($dibuka->url())
+            ->assertOk()
+            ->assertViewHas('alsoRead', fn ($b) => $b->is($sekategori[0]))
+            ->assertViewHas('relatedNews', fn ($t) => $t->pluck('id')->all() === $sekategori->slice(1, 6)->pluck('id')->all())
+            ->assertSee('Baca juga:')
+            ->assertSee('Berita Terkait');
+
+        // Berita tanpa kategori: berita terbaru apa saja, tetap tanpa pengulangan.
+        $halaman = $this->get($lain->url())->assertOk();
+        $bacaJuga = $halaman->viewData('alsoRead');
+        $this->assertTrue($bacaJuga->is($dibuka));
+        $this->assertCount(6, $halaman->viewData('relatedNews'));
+        $this->assertNotContains($bacaJuga->id, $halaman->viewData('relatedNews')->pluck('id'));
+        $this->assertNotContains($lain->id, $halaman->viewData('relatedNews')->pluck('id'));
+    }
+
+    public function test_post_page_without_other_news_has_no_related_blocks(): void
+    {
+        $sendiri = Post::factory()->create(['title' => 'Satu-satunya Berita']);
+
+        $this->get($sendiri->url())
+            ->assertOk()
+            ->assertViewHas('alsoRead', null)
+            ->assertViewHas('relatedNews', fn ($t) => $t->isEmpty())
+            ->assertDontSee('Baca juga:')
+            ->assertDontSee('Berita Terkait');
     }
 
     public function test_post_page_shows_reading_time_like_the_admin_editor(): void

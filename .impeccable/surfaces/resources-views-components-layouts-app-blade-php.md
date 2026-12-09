@@ -20,7 +20,7 @@ Semua halaman publik Blade: layout `components/layouts/app.blade.php`, `frontend
 - Huruf tetap Exo 2 (bukan Lato template).
 - Mode gelap dipertahankan.
 - Bar tanggal & jam WITA dipertahankan di atas header.
-- Iklan template dan kolom komentar tidak dibuat (portal pemerintah, tidak ada fitur komentar).
+- Kolom komentar tidak dibuat (portal pemerintah, tidak ada fitur komentar). Tempat iklan template semula juga tidak dibuat, lalu ditambahkan atas permintaan pengguna (9 Des 2026) sebagai dua banner yang diatur admin: banner panjang di atas judul halaman detail berita saja, dan banner samping di sidebar beranda, kategori, dan detail berita (`x-banner`, lihat DESIGN.md "Banner (publik)").
 
 ## Direction contract
 

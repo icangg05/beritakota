@@ -27,17 +27,34 @@
       @endif
     </h1>
 
-    <div class="grid gap-[30px] md:gap-5">
-      @forelse ($newsByCategory as $item)
-        <x-berita.daftar :news="$item" :except="$category" position="object-top" />
-      @empty
-        <p class="text-sm text-teks-2 dark:text-gray-400">Belum ada berita di kategori ini.</p>
-      @endforelse
-    </div>
+    @if ($newsByCategory->isEmpty())
+      {{-- Kategori yang belum berisi berita: pemberitahuan dan kategori lain, lalu berita terbaru supaya kolom isi
+           tetap berisi berita (lihat x-berita.kosong). --}}
+      <x-berita.kosong ikon="fa-solid fa-folder-open" :judul="'Belum ada berita di kategori ' . $category->name"
+        :kategori="$kategoriLain" label-kategori="Kategori lain" class="mb-[30px]">
+        <p>
+          Berita kategori ini akan tampil di sini setelah diterbitkan.
+          @if ($beritaTerbaru->isNotEmpty())
+            Sementara itu, buka kategori lain atau baca berita terbaru di bawah.
+          @endif
+        </p>
+      </x-berita.kosong>
 
-    {{ $newsByCategory->onEachSide(1)->links('components.pagination') }}
+      @if ($beritaTerbaru->isNotEmpty())
+        <x-home.kisi title="Berita Terbaru" icon="fa-solid fa-newspaper" :url="route('home')" :posts="$beritaTerbaru" />
+      @endif
+    @else
+      <div class="grid gap-[30px] md:gap-5">
+        @foreach ($newsByCategory as $item)
+          <x-berita.daftar :news="$item" :except="$category" position="object-top" />
+        @endforeach
+      </div>
+
+      {{ $newsByCategory->onEachSide(1)->links('components.pagination') }}
+    @endif
 
     <x-slot:sidebar>
+      <x-banner jenis="samping" class="mx-5 -mt-5 mb-10 lg:mx-0" />
       <x-berita.sidebar title="Terpopuler" icon="fa-solid fa-fire" :posts="$popularNews" position="object-top" />
     </x-slot:sidebar>
   </x-kolom>

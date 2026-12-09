@@ -45,6 +45,17 @@ return [
         'sapu_otomatis' => (bool) env('MEDIA_SAPU_OTOMATIS', true),
     ],
 
+    /*
+    | Blok "Terpopuler" (beranda, sidebar kategori, halaman cari yang kosong): berita paling banyak dibaca di antara
+    | yang terbit `hari` hari terakhir. Bila kurang, sisanya dari yang terbit sampai `cadangan_hari` hari lalu;
+    | berita yang lebih lama dari itu tidak pernah ikut (Post::scopePopuler).
+    */
+
+    'populer' => [
+        'hari' => 30,
+        'cadangan_hari' => 60,
+    ],
+
     // Deskripsi default untuk meta description & Open Graph halaman depan.
     'description' => env('APP_DESCRIPTION', 'Berita terbaru seputar Kota Kendari: pemerintahan, smart city, event, penghargaan, foto, dan video.'),
 

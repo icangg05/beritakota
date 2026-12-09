@@ -8,6 +8,7 @@
       ['label' => 'Dasbor', 'ikon' => 'layout-dashboard', 'rute' => 'admin.dashboard', 'aktif' => 'admin.dashboard', 'boleh' => true],
       ['label' => 'Berita', 'ikon' => 'newspaper', 'rute' => 'admin.posts.index', 'aktif' => 'admin.posts.*', 'boleh' => true],
       ['label' => 'Kategori', 'ikon' => 'tag', 'rute' => 'admin.categories.index', 'aktif' => 'admin.categories.*', 'boleh' => $pengguna->can('viewAny', App\Models\Category::class)],
+      ['label' => 'Banner', 'ikon' => 'megaphone', 'rute' => 'admin.banners.index', 'aktif' => 'admin.banners.*', 'boleh' => $pengguna->can('manageBanners')],
       ['label' => 'Pengguna', 'ikon' => 'users', 'rute' => 'admin.users.index', 'aktif' => 'admin.users.*', 'boleh' => $pengguna->can('viewAny', App\Models\User::class)],
       ['label' => 'Pengaturan', 'ikon' => 'settings', 'rute' => 'admin.settings', 'aktif' => 'admin.settings', 'boleh' => $pengguna->can('manageSettings')],
   ];

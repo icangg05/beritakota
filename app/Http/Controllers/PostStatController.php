@@ -24,11 +24,25 @@ class PostStatController extends Controller
         return $this->count($request, $post, 'shares');
     }
 
+    /**
+     * Peramban ini sudah dihitung untuk berita ini dalam satu jam terakhir. Dipakai juga halaman berita
+     * (PostController) supaya angka "Dibaca" yang dirender sama dengan jawaban penghitung ini.
+     */
+    public static function sudahDihitung(Request $request, Post $post, string $column): bool
+    {
+        return (bool) $request->cookie(self::kuki($post, $column));
+    }
+
+    private static function kuki(Post $post, string $column): string
+    {
+        return "post_{$column}_{$post->id}";
+    }
+
     private function count(Request $request, Post $post, string $column): JsonResponse
     {
-        $cookie = "post_{$column}_{$post->id}";
+        $cookie = self::kuki($post, $column);
 
-        if (! $request->cookie($cookie)) {
+        if (! self::sudahDihitung($request, $post, $column)) {
             // Tanpa menyentuh updated_at, supaya "lastmod" di sitemap hanya
             // berubah saat isi berita diedit.
             Post::withoutTimestamps(fn () => $post->incrementQuietly($column));

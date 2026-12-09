@@ -50,6 +50,15 @@ class Category extends Model
         return $query->orderByDesc('in_menu')->orderBy('position')->orderBy('id');
     }
 
+    /**
+     * Kategori yang sudah berisi berita terbit, beserta jumlahnya (posts_count), urut seperti menu situs. Dipakai
+     * sebagai jalan keluar di halaman kategori dan pencarian yang kosong (komponen berita.kosong).
+     */
+    public function scopeBerisiBerita(Builder $query): Builder
+    {
+        return $query->has('posts')->withCount('posts')->urutMenu();
+    }
+
     public function posts(): BelongsToMany
     {
         return $this->belongsToMany(Post::class);

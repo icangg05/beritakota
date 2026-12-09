@@ -145,6 +145,24 @@ class Post extends Model
         $query->orderByDesc('created_at')->orderByDesc('id');
     }
 
+    /**
+     * Urutan blok "Terpopuler": paling banyak dibaca di antara berita yang terbit 30 hari terakhir. Bila jumlahnya
+     * kurang dari yang diminta, sisanya diisi berita yang terbit 31 sampai 60 hari lalu, juga urut paling banyak
+     * dibaca. Berita yang lebih lama tidak pernah ikut berapa pun angka dibacanya, supaya blok ini tidak dikuasai
+     * berita lama. Rentang dihitung dari tanggal terbit, karena yang disimpan hanya jumlah dibaca, bukan kapan
+     * dibacanya. Angka harinya ada di config app.populer; pemanggil menentukan jumlahnya dengan limit().
+     */
+    public function scopePopuler(Builder $query): void
+    {
+        $hari = (int) config('app.populer.hari');
+        $cadangan = max($hari, (int) config('app.populer.cadangan_hari'));
+
+        $query->where('created_at', '>=', now()->subDays($cadangan))
+            ->orderByRaw('created_at >= ? desc', [now()->subDays($hari)])
+            ->orderByDesc('views')
+            ->latestFirst();
+    }
+
     public function scopeFromSource(Builder $query, string $source): void
     {
         $query->where('source', $source);

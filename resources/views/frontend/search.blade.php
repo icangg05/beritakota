@@ -21,17 +21,34 @@
       </button>
     </form>
 
-    @if ($results)
+    @if ($results && $results->total() > 0)
       <p class="mb-5 text-xs text-teks-2 dark:text-gray-400">{{ $results->total() }} berita ditemukan.</p>
       <div class="grid gap-[30px] md:gap-5">
         @forelse ($results as $item)
           <x-berita.daftar :news="$item" />
         @empty
-          <p class="text-sm text-teks-2 dark:text-gray-400">Tidak ada berita yang cocok dengan kata kunci tersebut. Coba kata
-            kunci lain yang lebih umum.</p>
+          {{-- Nomor halaman di luar jangkauan (?page= diketik sendiri). --}}
+          <p class="text-sm text-teks-2 dark:text-gray-400">Halaman ini tidak berisi hasil. Kembali ke halaman pertama
+            lewat tombol di bawah.</p>
         @endforelse
       </div>
       {{ $results->onEachSide(1)->links('components.pagination') }}
+    @else
+      {{-- Tanpa hasil, atau belum ada kata kunci: pemberitahuan dan kategori, lalu berita terpopuler supaya kolom isi
+           tetap berisi berita (lihat x-berita.kosong). Tanpa kata kunci hanya deret kategorinya yang tampil. --}}
+      <x-berita.kosong ikon="fa-solid fa-magnifying-glass"
+        :judul="$results ? 'Tidak ada berita yang cocok dengan “' . $q . '”' : null" :kategori="$kategori"
+        label-kategori="Telusuri per kategori" class="mb-[30px]">
+        <p>Pencarian mencocokkan kata kunci persis seperti yang diketik, di judul dan isi berita.</p>
+        <ul class="mt-1.5 list-disc space-y-0.5 ps-[1.15em] marker:text-aksi dark:marker:text-aksi-terang">
+          <li>Pakai satu atau dua kata saja, misalnya nama kegiatan atau tempat.</li>
+          <li>Periksa kembali ejaan kata kunci.</li>
+        </ul>
+      </x-berita.kosong>
+
+      @if ($populer->isNotEmpty())
+        <x-home.kisi title="Terpopuler" icon="fa-solid fa-fire" :posts="$populer" />
+      @endif
     @endif
 
     <x-slot:sidebar>

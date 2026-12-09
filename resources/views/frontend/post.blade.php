@@ -16,13 +16,14 @@
   ];
   $stats = [
       ['kolom' => 'shares', 'label' => 'Dibagikan', 'kata' => 'dibagikan', 'nilai' => (int) $post->shares],
-      ['kolom' => 'views', 'label' => 'Dibaca', 'kata' => 'dibaca', 'nilai' => (int) $post->views],
+      // $dibaca: angka dibaca yang sudah memuat kunjungan ini (PostController), supaya tidak melompat saat dihitung.
+      ['kolom' => 'views', 'label' => 'Dibaca', 'kata' => 'dibaca', 'nilai' => (int) $dibaca],
   ];
   $shareClasses =
       'flex size-8 items-center justify-center rounded-full text-[17px] text-white transition-colors duration-500';
 
   // "Baca Juga" disisipkan setelah paragraf kedua; bila tidak memungkinkan, ditaruh setelah isi.
-  $alsoRead = $relatedNews->first();
+  // $alsoRead: berita terkait teratas (PostController); carousel "Berita Terkait" berisi urutan berikutnya.
   $alsoReadHtml = $alsoRead ? view('components.berita.baca-juga', ['news' => $alsoRead])->render() : '';
   // Gambar lokal di isi yang berkasnya hilang diganti gambar bawaan (App\Support\Gambar::perbaikiIsi).
   $content = \App\Support\Gambar::perbaikiIsi((string) $post->content);
@@ -46,6 +47,8 @@
   </x-slot:head>
 
   <x-kolom>
+    <x-banner jenis="lebar" class="mb-5" :malas="false" />
+
     {{-- data-penampil-lingkup: sampul dan gambar di isi berita bisa diklik untuk dibuka di penampil gambar
          (components/berita/penampil, resources/js/penampil.js). --}}
     <article data-view-url="{{ route('posts.view', $post) }}" data-penampil-lingkup>
@@ -185,6 +188,7 @@
     <x-berita.penampil />
 
     <x-slot:sidebar>
+      <x-banner jenis="samping" class="mx-5 -mt-5 mb-10 lg:mx-0" />
       <x-berita.sidebar title="Terbaru" :posts="$latestNews" position="object-top" />
     </x-slot:sidebar>
   </x-kolom>

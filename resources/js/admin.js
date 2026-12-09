@@ -69,11 +69,13 @@ Alpine.data('konfirmasiAdmin', () => ({
 }));
 
 /**
- * Centang baris tabel untuk aksi sekaligus (hapus beberapa berita di daftar berita). Datanya milik komponen Livewire:
- * $wire.terpilih berisi id yang dicentang (wire:model di setiap kotak centang) dan $wire.idHalaman id semua baris
- * yang tampil. Mencentang tidak mengirim permintaan; server baru menerimanya saat penghapusan dijalankan.
+ * Centang baris tabel untuk aksi sekaligus (hapus beberapa berita di daftar berita, beberapa kategori di halaman
+ * Kategori). Datanya milik komponen Livewire: $wire.terpilih berisi id yang dicentang (wire:model di setiap kotak
+ * centang) dan $wire.idHalaman id semua baris yang tampil. Mencentang tidak mengirim permintaan; server baru
+ * menerimanya saat penghapusan dijalankan ($wire.hapusTerpilih).
+ * satuan: nama benda di barisnya untuk kalimat konfirmasi; akibat: lanjutan kalimat "... akan dihapus".
  */
-Alpine.data('pilihBaris', () => ({
+Alpine.data('pilihBaris', ({ satuan = 'berita', akibat = 'dari portal. Tindakan ini tidak bisa dibatalkan.' } = {}) => ({
     get jumlah() {
         return this.$wire.terpilih.length;
     },
@@ -89,20 +91,20 @@ Alpine.data('pilihBaris', () => ({
     kosongkan() {
         this.$wire.terpilih = [];
     },
-    /** Konfirmasi menyebut judul berita pertama yang dicentang supaya jelas apa yang akan hilang. */
+    /** Konfirmasi menyebut judul baris pertama yang dicentang supaya jelas apa yang akan hilang. */
     hapus() {
         const jumlah = this.jumlah;
         const judul = this.$root.querySelector('input[data-pilih]:checked')?.dataset.judul;
         const apa = !judul
-            ? `${jumlah} berita yang dipilih`
+            ? `${jumlah} ${satuan} yang dipilih`
             : jumlah > 1
-              ? `“${judul}” dan ${jumlah - 1} berita lain`
+              ? `“${judul}” dan ${jumlah - 1} ${satuan} lain`
               : `“${judul}”`;
 
         this.$dispatch('konfirmasi', {
-            judul: `Hapus ${jumlah} berita?`,
-            pesan: `${apa} akan dihapus dari portal. Tindakan ini tidak bisa dibatalkan.`,
-            tombol: `Ya, hapus ${jumlah} berita`,
+            judul: `Hapus ${jumlah} ${satuan}?`,
+            pesan: `${apa} akan dihapus ${akibat}`,
+            tombol: `Ya, hapus ${jumlah} ${satuan}`,
             aksi: () => this.$wire.hapusTerpilih(),
         });
     },

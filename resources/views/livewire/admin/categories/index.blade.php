@@ -15,7 +15,9 @@
     keterangan="Rubrik untuk mengelompokkan berita. Centang sampai {{ $batasMenu }} kategori untuk menu utama situs, lalu atur urutannya dengan tombol panah." />
 
   <div class="adm-kisi adm-kisi--utama">
-    <section class="adm-kartu" aria-label="Daftar kategori">
+    {{-- pilihBaris (resources/js/admin.js): centang baris untuk menghapus beberapa kategori sekaligus. --}}
+    <section class="adm-kartu" aria-label="Daftar kategori"
+      x-data="pilihBaris({ satuan: 'kategori', akibat: 'dari portal. Berita di dalamnya tetap ada, hanya kehilangan kategori itu.' })">
       <div class="adm-alat">
         <span class="adm-alat__jumlah">{{ $jumlah }} kategori</span>
       </div>
@@ -24,11 +26,28 @@
         <x-admin.kosong ikon="tag" judul="Belum ada kategori"
           keterangan="Tambahkan kategori pertama lewat form di samping." />
       @else
+        {{-- Di layar sempit kepala tabel tidak tampil, jadi "pilih semua" punya barisnya sendiri di atas daftar. --}}
+        @if ($idHalaman)
+          <label class="adm-pilih-semua">
+            <input type="checkbox" class="adm-centang" x-bind:checked="semua" x-effect="$el.indeterminate = sebagian"
+              x-on:change="pilihSemua()">
+            Pilih semua kategori
+          </label>
+        @endif
+
         <div class="adm-tabel-wadah">
-          <table class="adm-tabel adm-tabel--tumpuk" wire:loading.class="adm-sedang-memuat"
-            wire:target="save, delete, naik, turun, aturMenu">
+          <table class="adm-tabel adm-tabel--tumpuk adm-tabel--pilih" wire:loading.class="adm-sedang-memuat"
+            wire:target="save, delete, hapusTerpilih, naik, turun, aturMenu">
             <thead>
               <tr>
+                <th scope="col" class="kolom-pilih">
+                  @if ($idHalaman)
+                    <label class="adm-pilih">
+                      <input type="checkbox" class="adm-centang" aria-label="Pilih semua kategori"
+                        x-bind:checked="semua" x-effect="$el.indeterminate = sebagian" x-on:change="pilihSemua()">
+                    </label>
+                  @endif
+                </th>
                 <th scope="col">Nama</th>
                 <th scope="col">Alamat</th>
                 <th scope="col" class="angka">Berita</th>
@@ -41,15 +60,23 @@
               @continue($b['daftar']->isEmpty() && ! $b['kosong'])
               <tbody>
                 <tr class="adm-tabel__kelompok">
-                  <th scope="rowgroup" colspan="6">{{ $b['judul'] }} <small>{{ $b['ket'] }}</small></th>
+                  <th scope="rowgroup" colspan="7">{{ $b['judul'] }} <small>{{ $b['ket'] }}</small></th>
                 </tr>
                 @if ($b['daftar']->isEmpty())
                   <tr class="adm-tabel__catatan">
-                    <td colspan="6">{{ $b['kosong'] }}</td>
+                    <td colspan="7">{{ $b['kosong'] }}</td>
                   </tr>
                 @endif
                 @foreach ($b['daftar'] as $category)
                   <tr wire:key="category-{{ $category->id }}" @class(['terpilih' => $editingId === $category->id])>
+                    <td class="kolom-pilih">
+                      @can('delete', $category)
+                        <label class="adm-pilih">
+                          <input type="checkbox" class="adm-centang" wire:model="terpilih" value="{{ $category->id }}"
+                            data-pilih data-judul="{{ $category->name }}" aria-label="Pilih kategori {{ $category->name }}">
+                        </label>
+                      @endcan
+                    </td>
                     <td class="kolom-utama"><strong @class(['adm-zona', 'adm-zona--' . $category->zona(), 'adm-zona--arsir' => $category->posts_count === 0])>{{ $category->name }}</strong></td>
                     <td data-label="Alamat" class="redup">
                       <a href="{{ $category->url() }}">/category/{{ $category->slug }}</a>
@@ -88,6 +115,18 @@
               </tbody>
             @endforeach
           </table>
+        </div>
+
+        {{-- Bilah pilihan: muncul begitu ada kategori yang dicentang dan menempel di dasar layar selama daftar digulir. --}}
+        <div class="adm-bilah-pilih" x-cloak x-show="jumlah > 0" x-transition.opacity.duration.150ms>
+          <p class="adm-bilah-pilih__jumlah" aria-live="polite"><strong x-text="jumlah"></strong> kategori dipilih</p>
+          <div class="adm-bilah-pilih__aksi">
+            <button type="button" class="adm-tombol adm-tombol--hantu adm-tombol--kecil" x-on:click="kosongkan()">Batal
+              pilih</button>
+            <button type="button" class="adm-tombol adm-tombol--sekunder adm-tombol--kecil adm-tombol--hapus"
+              x-on:click="hapus()"><x-ikon name="trash-2" /> <span>Hapus<span class="adm-bilah-pilih__panjang"> yang
+                  dipilih</span></span></button>
+          </div>
         </div>
       @endif
     </section>

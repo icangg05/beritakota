@@ -413,9 +413,10 @@ class ImporWordpressTest extends TestCase
         $this->assertSame([], app(ImporWordpress::class)->statistik([$this->pos(1), $this->pos(2)]));
         $this->assertSame($sebelum, $halamanDetail());
 
+        // Angka dibaca di halaman sudah memuat kunjungan pengunjung ini (PostController): 22.900 + 1.
         $this->get('/berita-lama-2')->assertOk()
             ->assertSee('data-jumlah="views"', false)
-            ->assertSee('title="22.900 kali dibaca"', false)
+            ->assertSee('title="22.901 kali dibaca"', false)
             ->assertSee('8.7k');
     }
 
