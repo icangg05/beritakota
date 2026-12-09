@@ -28,7 +28,7 @@
   <form wire:submit="mulai" class="adm-kartu adm-kartu--sempit" novalidate>
     <div class="adm-kartu__kepala">
       <h2 class="adm-kartu__judul">Rentang tanggal terbit
-        <small>Semua berita yang terbit di situs lama pada rentang ini diambil. Maksimal 1 bulan ({{ ImporWordpress::MAKS_HARI }} hari).</small>
+        <small>Semua berita yang terbit di situs lama pada rentang ini diambil. Maksimal {{ ImporWordpress::MAKS_TAHUN }} tahun.</small>
       </h2>
     </div>
 

@@ -16,7 +16,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Ambil berita dari sistem lama (WordPress) menurut rentang tanggal terbit, maksimal 1 bulan (khusus admin).
+ * Ambil berita dari sistem lama (WordPress) menurut rentang tanggal terbit, maksimal 1 tahun (khusus admin).
  * "Cek jumlah" menghitung dulu berita pada rentang itu (baru, sudah ada, pos sampah, alamat bentrok, kategori
  * baru) tanpa menyimpan apa pun. Kategori lama yang belum ada di portal otomatis ditambahkan saat mengambil.
  *
@@ -493,7 +493,7 @@ class Impor extends Component
         return $tampil;
     }
 
-    /** Validasi tanggal dan batas 1 bulan; galat ditempel ke isian. */
+    /** Validasi tanggal dan batas 1 tahun; galat ditempel ke isian. */
     private function rentangSah(): bool
     {
         $this->validate([

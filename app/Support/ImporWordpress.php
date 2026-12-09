@@ -20,7 +20,7 @@ use Throwable;
 
 /**
  * Mengambil berita dari situs berita lama (WordPress) lewat REST API publiknya (/wp-json/wp/v2/posts) menurut
- * rentang tanggal terbit, maksimal MAKS_HARI hari. Dipakai halaman Berita > Ambil dari sistem lama
+ * rentang tanggal terbit, maksimal MAKS_TAHUN tahun. Dipakai halaman Berita > Ambil dari sistem lama
  * (App\Livewire\Admin\Posts\Impor) dan perintah berita:impor-wordpress.
  *
  * Berita yang diambil ditandai source = 'wordpress' dengan source_id = ID pos WordPress, sehingga berita yang sama
@@ -43,8 +43,12 @@ final class ImporWordpress
      */
     public const PER_HALAMAN = 3;
 
-    /** Rentang tanggal terpanjang (1 bulan), agar satu kali ambil tetap ringan bagi kedua server. */
-    public const MAKS_HARI = 31;
+    /**
+     * Rentang tanggal terpanjang, per tanggal kalender (1 Januari sampai 31 Desember boleh, sampai 1 Januari tahun
+     * berikutnya tidak). Situs lama menerbitkan ±1.000 sampai 1.400 berita setahun (2025 dan 2026), jadi "Cek jumlah"
+     * setahun penuh masih jauh di bawah MAKS_HALAMAN × PER_HALAMAN_CEK dan batas waktu permintaan.
+     */
+    public const MAKS_TAHUN = 1;
 
     public const BARU = 'baru';
 
@@ -103,8 +107,8 @@ final class ImporWordpress
             return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
         }
 
-        if ((int) $dari->diffInDays($sampai) + 1 > self::MAKS_HARI) {
-            return 'Rentang tanggal maksimal 1 bulan ('.self::MAKS_HARI.' hari).';
+        if ($sampai->gt($dari->copy()->addYears(self::MAKS_TAHUN)->subDay())) {
+            return 'Rentang tanggal maksimal '.self::MAKS_TAHUN.' tahun.';
         }
 
         return null;

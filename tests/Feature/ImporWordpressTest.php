@@ -639,17 +639,22 @@ class ImporWordpressTest extends TestCase
             ->assertSee('REST API WordPress tidak ditemukan');
     }
 
-    public function test_range_longer_than_one_month_is_rejected_without_calling_the_api(): void
+    public function test_range_longer_than_one_year_is_rejected_without_calling_the_api(): void
     {
         $komponen = Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class);
 
-        $komponen->set('dari', '2026-10-01')->set('sampai', '2026-11-01')->call('mulai')
-            ->assertHasErrors('sampai')->assertSet('status', '');
+        $komponen->set('dari', '2025-01-01')->set('sampai', '2026-01-01')->call('mulai')
+            ->assertHasErrors('sampai')->assertSet('status', '')->assertSee('Rentang tanggal maksimal 1 tahun.');
         $komponen->set('dari', '2026-11-10')->set('sampai', '2026-11-01')->call('mulai')->assertHasErrors('sampai');
         $komponen->set('dari', '2026-12-20')->set('sampai', '2026-12-21')->call('mulai')->assertHasErrors('dari');
 
-        // Tepat 31 hari masih boleh.
-        $this->assertNull(ImporWordpress::cekRentang(Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31')));
+        // Tepat satu tahun kalender masih boleh, juga tahun kabisat dan yang dimulai di tengah tahun.
+        $this->assertNull(ImporWordpress::cekRentang(Carbon::parse('2026-01-01'), Carbon::parse('2026-12-31')));
+        $this->assertNull(ImporWordpress::cekRentang(Carbon::parse('2028-01-01'), Carbon::parse('2028-12-31')));
+        $this->assertNull(ImporWordpress::cekRentang(Carbon::parse('2025-12-10'), Carbon::parse('2026-12-09')));
+        $this->assertNull(ImporWordpress::cekRentang(Carbon::parse('2024-02-29'), Carbon::parse('2025-02-28')));
+        $this->assertNotNull(ImporWordpress::cekRentang(Carbon::parse('2025-12-10'), Carbon::parse('2026-12-10')));
+        $this->assertNotNull(ImporWordpress::cekRentang(Carbon::parse('2024-02-29'), Carbon::parse('2025-03-01')));
         Http::assertNothingSent();
     }
 
@@ -836,8 +841,8 @@ class ImporWordpressTest extends TestCase
             ->assertSuccessful();
         $this->assertSame(1, Post::count(), '--cek tidak menyimpan berita.');
 
-        $this->artisan('berita:impor-wordpress', ['--dari' => '2026-09-01', '--sampai' => '2026-11-30'])
-            ->expectsOutputToContain('maksimal 1 bulan')
+        $this->artisan('berita:impor-wordpress', ['--dari' => '2025-09-01', '--sampai' => '2026-11-30'])
+            ->expectsOutputToContain('maksimal 1 tahun')
             ->assertExitCode(2);
     }
 

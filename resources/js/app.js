@@ -102,13 +102,22 @@ Alpine.data('menuKategori', ({ jumlah, aktif, aktifLain, adaLain }) => ({
 /* ------------------------------------------------------------------
  | Pilihan bahasa ID / EN / AR (components/pilih-bahasa.blade.php)
  |
- | Terjemahan memakai Google Translate seperti kdi-kendarikota. Pilihan disimpan Google sendiri
- | di kuki "googtrans" (/id/en atau /id/ar), jadi halaman berikutnya ikut diterjemahkan; skrip
+ | Terjemahan memakai Google Translate seperti kdi-kendarikota. Pilihan disimpan di kuki "googtrans"
+ | (/id/en atau /id/ar) yang dibaca skrip Google, jadi halaman berikutnya ikut diterjemahkan; skrip
  | Google baru dimuat saat pengunjung memilih EN/AR (atau sejak <head> bila pilihan itu sudah
  | aktif, lihat components/layouts/app.blade.php). Kembali ke ID menghapus kuki lalu memuat
  | ulang halaman. Bahasa Arab membalik arah halaman (dir="rtl").
+ |
+ | Supaya pilihan tetap diingat setelah peramban ditutup, kukinya berumur UMUR_KUKI_TERJEMAH, bukan
+ | kuki sesi. Google sendiri menulis ulang kuki itu tanpa umur; penulisan itu diberi umur yang sama oleh
+ | penjaga document.cookie di <head> (components/layouts/app.blade.php). ingatBahasa() di bawah menulis
+ | ulang kukinya juga setelah bahasa dipilih dan di setiap halaman yang dibuka dengan EN/AR aktif, jadi
+ | umurnya terus diperpanjang selama situs masih dikunjungi.
  * ------------------------------------------------------------------ */
 const BAHASA_TERJEMAH = ['en', 'ar'];
+
+/** Umur kuki pilihan bahasa: setahun sejak halaman terakhir dibuka. Sama dengan penjaga di <head>. */
+const UMUR_KUKI_TERJEMAH = 60 * 60 * 24 * 365;
 
 const bahasaAktif = () => {
     const nilai = decodeURIComponent(document.cookie.match(/(?:^|; )googtrans=([^;]*)/)?.[1] ?? '');
@@ -117,11 +126,36 @@ const bahasaAktif = () => {
     return BAHASA_TERJEMAH.includes(kode) ? kode : 'id';
 };
 
+/**
+ * Kuki pilihan bahasa. Google menulisnya di host ini dan di domain induknya (mis. berita.ilmifaizan.cloud dan
+ * .ilmifaizan.cloud), dan peramban mengirim keduanya ke host ini. Kuki di host diberi umur UMUR_KUKI_TERJEMAH;
+ * kuki di domain induk hanya disamakan nilainya sebagai kuki sesi seperti buatan Google, supaya pilihan bahasa
+ * tidak ikut menetap di situs lain pada domain induk itu. Kembali ke ID menghapus semuanya: kuki domain induk yang
+ * tertinggal membuat halaman kembali diterjemahkan setelah dimuat ulang.
+ */
 const aturKukiTerjemah = (nilai) => {
-    const host = location.hostname;
-    // Google memasang kuki di host dan domain induknya; keduanya diatur/dihapus agar tidak tertinggal.
-    for (const domain of [null, host, '.' + host.replace(/^www\./, '')]) {
-        document.cookie = `googtrans=${nilai ?? ''}; path=/;${domain ? ` domain=${domain};` : ''}${nilai ? '' : ' expires=Thu, 01 Jan 1970 00:00:00 GMT;'}`;
+    const bagian = location.hostname.split('.');
+    // Host lalu semua domain induknya; yang ditolak peramban (sufiks publik seperti cloud atau go.id) diabaikan.
+    const [host, ...induk] = bagian.map((_, i) => bagian.slice(i).join('.'));
+    const tulis = (domain, umur) => {
+        document.cookie = `googtrans=${nilai ?? ''}; path=/${umur}; SameSite=Lax${domain ? `; domain=${domain}` : ''}`;
+    };
+
+    for (const domain of [null, host]) {
+        tulis(domain, `; max-age=${nilai ? UMUR_KUKI_TERJEMAH : 0}`);
+    }
+
+    for (const domain of induk) {
+        tulis(domain, nilai ? '' : '; max-age=0');
+    }
+};
+
+/** Kuki sesi buatan Google diganti kuki setahun; tanpa pilihan EN/AR tidak berbuat apa-apa. */
+const ingatBahasa = () => {
+    const kode = bahasaAktif();
+
+    if (kode !== 'id') {
+        aturKukiTerjemah('/id/' + kode);
     }
 };
 
@@ -198,6 +232,7 @@ Alpine.store('terjemah', {
             await terjemahkanKe(kode);
             aturArah(kode);
             this.bahasa = kode;
+            ingatBahasa();
         } catch {
             aturKukiTerjemah(sebelumnya === 'id' ? null : '/id/' + sebelumnya);
             this.galat = true;
@@ -208,6 +243,7 @@ Alpine.store('terjemah', {
 });
 
 if (bahasaAktif() !== 'id') {
+    ingatBahasa();
     muatGoogleTranslate().catch(() => {});
 }
 

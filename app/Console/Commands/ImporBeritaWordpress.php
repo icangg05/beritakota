@@ -13,7 +13,7 @@ use Throwable;
 
 /**
  * Versi baris perintah dari Berita > Ambil dari sistem lama: mengambil berita situs WordPress lama menurut rentang
- * tanggal terbit (maksimal 1 bulan) lewat App\Support\ImporWordpress. Alamat situs lama mengikuti Pengaturan
+ * tanggal terbit (maksimal 1 tahun) lewat App\Support\ImporWordpress. Alamat situs lama mengikuti Pengaturan
  * (bisa ditimpa --domain). Kategori lama yang belum ada otomatis ditambahkan. Sampul, gambar di isi, dan dokumen
  * yang ditautkan ikut diunduh ke portal ini; yang gagal diunduh bisa dicoba lagi dengan berita:unduh-media.
  * Dengan --perbarui, gambar dan berkas lama yang tidak lagi dipakai dibersihkan begitu pengambilan selesai.
@@ -32,7 +32,7 @@ class ImporBeritaWordpress extends Command
         {--perbarui : Timpa berita yang sudah pernah diambil dengan data terbaru}
         {--sertakan-sampah : Jangan lewati pos tanpa kategori dan tanpa sampul}';
 
-    protected $description = 'Ambil berita dari situs WordPress lama menurut rentang tanggal terbit (maksimal 1 bulan)';
+    protected $description = 'Ambil berita dari situs WordPress lama menurut rentang tanggal terbit (maksimal 1 tahun)';
 
     public function handle(ImporWordpress $impor): int
     {

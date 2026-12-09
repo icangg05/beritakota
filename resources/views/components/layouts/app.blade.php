@@ -174,6 +174,29 @@
     }
   </style>
   <script>
+    {{-- Skrip Google menulis kuki "googtrans" sebagai kuki sesi (tanpa expires/max-age), jadi pilihan bahasa hilang
+         begitu peramban ditutup. Setiap penulisan kuki itu tanpa umur untuk host ini diberi umur setahun (sama dengan
+         UMUR_KUKI_TERJEMAH di resources/js/app.js), siapa pun penulisnya dan kapan pun (Google menulisnya beberapa
+         kali, waktunya tidak tetap). Kuki yang Google tulis di domain induk (mis. .ilmifaizan.cloud) tetap kuki sesi,
+         supaya pilihan bahasa tidak menetap di situs lain pada domain itu. Harus terpasang sebelum skrip Google
+         dimuat, baik di bawah ini maupun dari app.js. Kuki lain tidak disentuh. --}}
+    (function() {
+      var asli = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie') ||
+        Object.getOwnPropertyDescriptor(HTMLDocument.prototype, 'cookie');
+      if (!asli || !asli.set) return;
+      Object.defineProperty(document, 'cookie', {
+        configurable: true,
+        get: function() { return asli.get.call(document); },
+        set: function(nilai) {
+          if (/^\s*googtrans=[^;]+/i.test(nilai) && !/;\s*(expires|max-age)\s*=/i.test(nilai)) {
+            var domain = (nilai.match(/;\s*domain=\.?([^;]*)/i) || [])[1];
+            if (!domain || domain.trim().toLowerCase() === location.hostname) nilai += '; max-age=31536000';
+          }
+          asli.set.call(document, nilai);
+        }
+      });
+    })();
+
     (function() {
       var cocok = document.cookie.match(/(?:^|;\s*)googtrans=[^;]*\/(en|ar)(?:;|$)/);
       if (!cocok) return;

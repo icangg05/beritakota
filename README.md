@@ -17,7 +17,7 @@ Teknologi: Laravel 13 (PHP 8.3+, image Docker memakai PHP 8.5.12), Livewire 4 un
 
 Admin bisa menyalin berita dari situs WordPress lama lewat menu **Berita > Ambil dari sistem lama** (`/admin/posts/impor`):
 
-- Pilih rentang tanggal terbit, maksimal 1 bulan (31 hari). **Cek jumlah** menghitung dulu berita pada rentang itu (akan ditambahkan, sudah ada, diduga pos sampah, alamat bentrok, dan kategori baru) tanpa menyimpan apa pun.
+- Pilih rentang tanggal terbit, maksimal 1 tahun (misalnya 1 Januari sampai 31 Desember). **Cek jumlah** menghitung dulu berita pada rentang itu (akan ditambahkan, sudah ada, diduga pos sampah, alamat bentrok, dan kategori baru) tanpa menyimpan apa pun.
 - **Ambil berita** mengambil semua berita yang terbit pada rentang itu lewat REST API WordPress (`/wp-json/wp/v2/posts`), 3 berita per langkah, dengan tampilan kemajuan. Proses yang dihentikan atau gagal bisa dilanjutkan.
 - Kategori lama yang belum ada di portal otomatis ditambahkan (kecuali "Uncategorized"; "berita-kendari" dipetakan ke "Berita").
 - Alamat situs lama diatur di **Pengaturan > Sistem lama (WordPress)**, bawaannya `services.wordpress.domain` di `config/services.php`. Alamat baru hanya bisa disimpan setelah **Cek koneksi** berhasil, supaya alamat yang salah ketik atau bukan situs WordPress tidak mematikan pengambilan berita. Berita yang sudah diambil tidak diubah saat alamat diganti, karena gambar dan dokumennya sudah disalin ke portal ini.
@@ -104,7 +104,7 @@ Lokasi kode yang sering diubah:
 
 | Perintah | Fungsi |
 |---|---|
-| `php artisan berita:impor-wordpress` | Ambil berita dari situs WordPress lama menurut tanggal terbit, maksimal 1 bulan, berikut gambar dan dokumennya (`--dari`, `--sampai`, `--cek`, `--domain`, `--penulis`, `--perbarui`, `--sertakan-sampah`) |
+| `php artisan berita:impor-wordpress` | Ambil berita dari situs WordPress lama menurut tanggal terbit, maksimal 1 tahun, berikut gambar dan dokumennya (`--dari`, `--sampai`, `--cek`, `--domain`, `--penulis`, `--perbarui`, `--sertakan-sampah`) |
 | `php artisan berita:unduh-media` | Salin gambar dan dokumen berita hasil impor yang masih menaut ke situs lama ke portal ini (`--batas`, `--semua`, `--domain`) |
 | `php artisan app:gambar-bawaan` | Buat ulang gambar bawaan `public/image/bawaan.webp` (`--lebar`, `--kualitas`) dan gambar pratinjau tautan `public/image/bawaan.jpg` (berita tanpa foto) serta `public/image/situs.jpg` (beranda, lambang Pemkot) |
 | `php artisan app:sanitize-posts` | Bersihkan HTML isi berita lama dengan aturan sanitasi editor (`--dry-run`) |
