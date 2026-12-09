@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\ImporWordpress;
+use App\Support\MediaTakTerpakai;
 use App\Support\PengaturanUnggah;
 use App\Support\SumberWordpress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -333,6 +334,85 @@ class ImporWordpressTest extends TestCase
         $this->assertSame($sebelum, Post::where('source_id', 1)->sole()->only('image', 'content'));
         $this->assertSame($jumlah, $unduhan(), 'Gambar yang sudah di portal tidak diminta lagi ke situs lama.');
         Storage::disk('public')->assertExists($sebelum['image']);
+    }
+
+    public function test_updating_cleans_up_files_the_posts_no_longer_use_as_soon_as_it_finishes(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $disk = Storage::disk('public');
+        $impor = app(ImporWordpress::class);
+
+        $sampul = self::lokal('/wp-content/uploads/2026/11/sampul-1.jpg', '-s1.webp');
+        $gambarLama = self::lokal('/wp-content/uploads/2026/11/isi-1.jpg', '.webp');
+        $gambarBaru = self::lokal('/wp-content/uploads/2026/11/isi-pengganti.jpg', '.webp');
+        $gambarLain = self::lokal('/wp-content/uploads/2026/11/isi-2.jpg', '.webp');
+        $sisaEditor = 'images/2026/11/batal-ditulis.webp';
+
+        // Jawaban situs lama bisa diganti di tengah uji: satu halaman berisi $berita.
+        $berita = [];
+        Http::fake([self::API.'/posts*' => function () use (&$berita) {
+            return Http::response($berita, 200, ['X-WP-Total' => count($berita), 'X-WP-TotalPages' => 1]);
+        }]);
+        $ambil = fn (bool $perbarui) => Livewire::actingAs($admin)->test(Impor::class)
+            ->set('dari', '2026-11-01')
+            ->set('sampai', '2026-11-30')
+            ->set('perbarui', $perbarui)
+            ->call('mulai')
+            ->assertSet('status', Impor::SELESAI);
+        // Berkas yang baru tertulis masih terlalu muda untuk dibersihkan; di sini semuanya dianggap sudah lama.
+        $tuakan = function () use ($disk) {
+            foreach ($disk->allFiles('images') as $path) {
+                touch($disk->path($path), now()->subHours(3)->getTimestamp());
+            }
+        };
+        $pakaiGambar = fn (string $path) => Post::where('source_id', 1)->update(['content' => '<p><img src="/storage/'.$path.'"></p>']);
+
+        // Dua berita sudah pernah diambil; di situs lama, gambar di isi berita 1 kemudian diganti.
+        $impor->simpan($this->pos(1), $admin);
+        $impor->simpan($this->pos(2), $admin);
+        $disk->put($sisaEditor, 'x');
+        $tuakan();
+        $diganti = $this->pos(1, ['content' => ['rendered' => '<p>Isi diperbaiki.</p><figure class="wp-block-image"><img src="'.self::SITUS.'/wp-content/uploads/2026/11/isi-pengganti.jpg" alt=""></figure>']]);
+        $berita = [$diganti, $this->pos(2)];
+
+        // Tanpa "Perbarui" tidak ada berita yang melepas berkasnya, jadi tidak ada yang dibersihkan.
+        config(['app.upload.sapu_otomatis' => true]);
+        $ambil(false)
+            ->assertSet('hitung.dilewati', 2)
+            ->assertSet('dibersihkan', null)
+            ->assertDontSee('Berkas lama dibersihkan');
+        $disk->assertExists([$gambarLama, $sisaEditor]);
+
+        // Pembersihan otomatis dimatikan (MEDIA_SAPU_OTOMATIS=false): pengambilan tidak menghapus apa pun.
+        config(['app.upload.sapu_otomatis' => false]);
+        $ambil(true)->assertSet('hitung.diperbarui', 2)->assertSet('dibersihkan', null);
+        $disk->assertExists([$gambarLama, $gambarBaru, $sisaEditor]);
+
+        // Dengan "Perbarui": gambar yang dilepas berita 1 langsung dibersihkan, bersama sisa lain yang tidak dipakai.
+        $pakaiGambar($gambarLama);
+        $tuakan();
+        config(['app.upload.sapu_otomatis' => true]);
+        $ambil(true)
+            ->assertSet('hitung.diperbarui', 2)
+            ->assertSet('dibersihkan.jumlah', 2)
+            ->assertSee(['Berkas lama dibersihkan', 'Tidak lagi dipakai berita mana pun']);
+
+        $disk->assertMissing([$gambarLama, $sisaEditor]);
+        $disk->assertExists([$sampul, $gambarBaru, $gambarLain]);
+        $this->assertStringContainsString('/storage/'.$gambarBaru, Post::where('source_id', 1)->sole()->content);
+        $this->assertSame(MediaTakTerpakai::SETELAH_IMPOR, MediaTakTerpakai::terakhir()['cara']);
+
+        // Perintah artisan berlaku sama: situs lama kembali ke gambar semula, gambar pengganti dilepas.
+        $tuakan();
+        $berita = [$this->pos(1)];
+
+        $this->artisan('berita:impor-wordpress', ['--dari' => '2026-11-01', '--sampai' => '2026-11-30', '--perbarui' => true])
+            ->expectsOutputToContain('Selesai: 0 baru, 1 diperbarui, 0 dilewati.')
+            ->expectsOutputToContain('Berkas lama yang tidak lagi dipakai: 1 dibersihkan')
+            ->assertSuccessful();
+
+        $disk->assertMissing($gambarBaru);
+        $disk->assertExists([$sampul, $gambarLama, $gambarLain]);
     }
 
     public function test_artisan_command_copies_remaining_remote_images(): void

@@ -72,7 +72,7 @@
           <label class="adm-centang-baris">
             <input type="checkbox" class="adm-centang" wire:model.live="perbarui" @disabled($sibuk)>
             <span>Perbarui berita yang sudah pernah diambil
-              <small class="adm-catatan">Judul, isi, sampul, dan kategori ditimpa data situs lama; suntingan di portal ini hilang.</small></span>
+              <small class="adm-catatan">Judul, isi, sampul, dan kategori ditimpa data situs lama; suntingan di portal ini hilang. Gambar dan berkas lama yang tidak lagi dipakai dibersihkan begitu selesai.</small></span>
           </label>
         </div>
       </x-admin.isian>
@@ -414,6 +414,12 @@
                   <span class="adm-angka__nilai">{{ $angka($hitungMedia['gagal']) }}</span>
                 </div>
               @endif
+            @endif
+            @if (($dibersihkan['jumlah'] ?? 0) > 0)
+              <div class="adm-angka__sel">
+                <span class="adm-angka__label"><strong>Berkas lama dibersihkan</strong><span class="adm-angka__ket">Tidak lagi dipakai berita mana pun ({{ App\Support\CadanganDatabase::ukuranTeks($dibersihkan['bita']) }})</span></span>
+                <span class="adm-angka__nilai">{{ $angka($dibersihkan['jumlah']) }}</span>
+              </div>
             @endif
           </div>
           @php($adaHasil = ($hitung[ImporWordpress::BARU] ?? 0) + ($hitung[ImporWordpress::DIPERBARUI] ?? 0) > 0)

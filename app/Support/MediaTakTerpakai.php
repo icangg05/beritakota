@@ -19,7 +19,8 @@ use function Illuminate\Support\defer;
  *
  * Dibersihkan otomatis paling sering sekali per JEDA_JAM, dipicu saat beranda atau dasbor admin dibuka dan
  * dijalankan setelah respons terkirim, jadi server tidak memerlukan cron (pola KanalYoutube::sinkronBilaPerlu di
- * kdi-kendarikota). Manual: tombol "Bersihkan sekarang" di /admin/pengaturan atau php artisan app:clean-media.
+ * kdi-kendarikota). Juga langsung begitu pengambilan dari sistem lama selesai memperbarui berita
+ * (sapuSetelahImpor). Manual: tombol "Bersihkan sekarang" di /admin/pengaturan atau php artisan app:clean-media.
  */
 final class MediaTakTerpakai
 {
@@ -36,6 +37,8 @@ final class MediaTakTerpakai
 
     public const OTOMATIS = 'otomatis';
 
+    public const SETELAH_IMPOR = 'setelah pengambilan dari sistem lama';
+
     private const KUNCI = 'media_sapu';
 
     /** Bersihkan di latar bila sudah lewat JEDA_JAM sejak percobaan terakhir; gagal tidak mengganggu halaman. */
@@ -51,6 +54,32 @@ final class MediaTakTerpakai
 
             return null;
         }, false));
+    }
+
+    /**
+     * Bersihkan saat itu juga, tanpa menunggu JEDA_JAM. Dipanggil begitu pengambilan dari sistem lama selesai
+     * memperbarui berita: berita yang diperbarui melepas gambar dan berkas yang sudah diganti atau dicabut di situs
+     * lama, dan berkas itu tidak perlu menumpuk sampai pembersihan harian. Mengikuti sakelar pembersihan otomatis
+     * (MEDIA_SAPU_OTOMATIS) dan tidak pernah menggagalkan pemanggilnya. Berkas yang lebih muda dari UMUR_MIN_JAM
+     * tetap menunggu pembersihan berikutnya.
+     *
+     * @return array{jumlah: int, bita: int}|null null bila pembersihan otomatis dimatikan atau pembersihannya gagal
+     */
+    public static function sapuSetelahImpor(): ?array
+    {
+        if (! config('app.upload.sapu_otomatis')) {
+            return null;
+        }
+
+        return rescue(function () {
+            $hasil = self::sapu(self::SETELAH_IMPOR);
+
+            return ['jumlah' => $hasil['jumlah'], 'bita' => $hasil['bita']];
+        }, function (\Throwable $e) {
+            Log::warning('Pembersihan media setelah pengambilan dari sistem lama gagal: '.$e->getMessage());
+
+            return null;
+        }, false);
     }
 
     /**

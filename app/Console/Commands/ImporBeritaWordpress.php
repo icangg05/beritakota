@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\CadanganDatabase;
 use App\Support\ImporWordpress;
+use App\Support\MediaTakTerpakai;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use RuntimeException;
@@ -14,6 +16,7 @@ use Throwable;
  * tanggal terbit (maksimal 1 bulan) lewat App\Support\ImporWordpress. Alamat situs lama mengikuti Pengaturan
  * (bisa ditimpa --domain). Kategori lama yang belum ada otomatis ditambahkan. Sampul, gambar di isi, dan dokumen
  * yang ditautkan ikut diunduh ke portal ini; yang gagal diunduh bisa dicoba lagi dengan berita:unduh-media.
+ * Dengan --perbarui, gambar dan berkas lama yang tidak lagi dipakai dibersihkan begitu pengambilan selesai.
  *
  * Contoh: php artisan berita:impor-wordpress --dari=2026-11-01 --sampai=2026-11-30
  *         php artisan berita:impor-wordpress --dari=2026-11-01 --sampai=2026-11-30 --cek   (hitung saja)
@@ -131,6 +134,13 @@ class ImporBeritaWordpress extends Command
 
         if (array_sum($media) > 0) {
             $this->line("Gambar dan berkas: {$media['lokal']} disalin ke portal, {$media['hilang']} sudah tidak ada di situs lama, {$media['gagal']} gagal diunduh.");
+        }
+
+        // Berita yang diperbarui melepas gambar dan berkas lamanya: dibersihkan sekarang, seperti di panel.
+        $dibersihkan = $hitung[ImporWordpress::DIPERBARUI] > 0 ? MediaTakTerpakai::sapuSetelahImpor() : null;
+
+        if (($dibersihkan['jumlah'] ?? 0) > 0) {
+            $this->line("Berkas lama yang tidak lagi dipakai: {$dibersihkan['jumlah']} dibersihkan (".CadanganDatabase::ukuranTeks($dibersihkan['bita']).').');
         }
 
         if ($media['gagal'] > 0) {

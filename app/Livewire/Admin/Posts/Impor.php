@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Posts;
 
 use App\Models\Post;
 use App\Support\ImporWordpress;
+use App\Support\MediaTakTerpakai;
 use App\Support\MediaWordpress;
 use App\Support\SumberWordpress;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,10 @@ use Throwable;
  * adalah proses kedua dengan cara kerja yang sama (beberapa berita per langkah) untuk berita yang masih menaut ke
  * situs lama: yang diambil sebelum gambar ikut diunduh, atau yang unduhannya gagal (App\Support\MediaWordpress).
  * Berita yang masih menaut ke situs lama didaftar di kartu itu, lengkap dengan berkas yang gagal dan sebabnya.
+ *
+ * Begitu pengambilan selesai dan ada berita yang diperbarui, gambar dan berkas yang tidak lagi dipakai berita mana
+ * pun langsung dibersihkan (MediaTakTerpakai::sapuSetelahImpor), supaya berkas yang diganti atau dicabut di situs
+ * lama tidak menumpuk di portal.
  */
 #[Layout('layouts::admin')]
 #[Title('Ambil dari sistem lama')]
@@ -109,6 +114,15 @@ class Impor extends Component
 
     #[Locked]
     public ?string $galat = null;
+
+    /**
+     * Hasil pembersihan media tak terpakai di akhir pengambilan: jumlah berkas dan bitanya. Null bila tidak
+     * dijalankan (tidak ada berita yang diperbarui, pembersihan otomatis dimatikan, atau gagal).
+     *
+     * @var array{jumlah: int, bita: int}|null
+     */
+    #[Locked]
+    public ?array $dibersihkan = null;
 
     /** Keadaan "Unduh gambar": '' (belum mulai), berjalan, berhenti (bisa dilanjutkan), selesai. */
     #[Locked]
@@ -209,6 +223,7 @@ class Impor extends Component
         $this->hitungMedia = $this->mediaKosong();
         $this->log = $this->kategoriBaru = [];
         $this->galat = null;
+        $this->dibersihkan = null;
         // Hasil "Unduh gambar" sebelumnya tidak berlaku lagi: berita baru bisa menambah yang perlu dicoba.
         $this->statusMedia = '';
         // Angka Cek jumlah berubah begitu berita mulai diambil.
@@ -360,6 +375,12 @@ class Impor extends Component
 
         if ($hasilHalaman['berita'] === [] || $habis) {
             $this->status = self::SELESAI;
+
+            // Berita yang diperbarui melepas gambar dan berkas lamanya: dibersihkan sekarang, tidak menunggu
+            // pembersihan harian.
+            if ($this->hitung[ImporWordpress::DIPERBARUI] > 0) {
+                $this->dibersihkan = MediaTakTerpakai::sapuSetelahImpor();
+            }
 
             return;
         }
