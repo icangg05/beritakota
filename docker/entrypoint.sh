@@ -2,6 +2,14 @@
 set -e
 cd /var/www/html
 
+# Dev (docker-compose.yml) me-mount storage/ dari laptop: www-data diberi uid/gid pengguna laptop supaya berkas
+# buatan aplikasi tetap bisa diubah dari luar kontainer. /etc/passwd dan /etc/group disunting langsung karena
+# usermod ikut mengubah pemilik seluruh isi /var/www (rumah www-data). Produksi tidak mengisi WWW_UID.
+if [ -n "${WWW_UID:-}" ]; then
+    sed -ri "s/^www-data:x:[0-9]+:[0-9]+:/www-data:x:${WWW_UID}:${WWW_GID:-$WWW_UID}:/" /etc/passwd
+    sed -ri "s/^www-data:x:[0-9]+:/www-data:x:${WWW_GID:-$WWW_UID}:/" /etc/group
+fi
+
 mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions \
     storage/framework/views storage/logs bootstrap/cache
 

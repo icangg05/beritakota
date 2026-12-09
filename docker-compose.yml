@@ -8,7 +8,14 @@ services:
       - "8005:80"
     volumes:
       - ./.env:/var/www/html/.env:ro
-      - storage:/var/www/html/storage
+      # Folder storage/ di proyek dipakai langsung oleh kontainer, jadi unggahan, log, dan cadangan langsung
+      # terlihat (dan bisa dihapus) dari editor. Produksi (compose.prod.yml) tetap memakai volume bernama.
+      - ./storage:/var/www/html/storage
+    environment:
+      # Apache dan PHP berjalan sebagai www-data dengan uid/gid ini (lihat docker/entrypoint.sh), supaya berkas
+      # yang dibuat aplikasi di storage/ tetap milik pengguna laptop, bukan uid 33. Ganti bila `id -u` bukan 1000.
+      WWW_UID: ${WWW_UID:-1000}
+      WWW_GID: ${WWW_GID:-1000}
     depends_on:
       db:
         condition: service_healthy
@@ -31,5 +38,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  storage:
   dbdata:
