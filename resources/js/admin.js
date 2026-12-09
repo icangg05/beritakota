@@ -8,19 +8,28 @@ import pasangGambarBawaan from './gambar-bawaan';
 
 pasangGambarBawaan();
 
-const KUNCI_TEMA = 'beritakota:admin-tema';
+// Kunci yang sama dengan situs publik (components/layouts/app.blade.php), nilainya 'dark' atau 'light': tema panel
+// dan situs selalu sama di satu peramban.
+const KUNCI_TEMA = 'currentTheme';
 
-/** Tema terang bawaan; gelap hanya bila dipilih lewat pengalih di topbar. */
+/** Tema terang bawaan; gelap hanya bila dipilih lewat pengalih di sidebar atau tombol tema situs publik. */
 function terapkanTema() {
     let tema = 'terang';
     try {
-        tema = localStorage.getItem(KUNCI_TEMA) === 'gelap' ? 'gelap' : 'terang';
+        tema = localStorage.getItem(KUNCI_TEMA) === 'dark' ? 'gelap' : 'terang';
     } catch {}
     document.documentElement.dataset.tema = tema;
 }
 
 // wire:navigate mengganti <html> attributes dari respons server: pasang ulang tema setiap pindah halaman.
 document.addEventListener('livewire:navigated', terapkanTema);
+
+// Tema diganti di tab lain (panel atau situs publik): ikuti langsung.
+window.addEventListener('storage', (e) => {
+    if (e.key === KUNCI_TEMA) {
+        terapkanTema();
+    }
+});
 
 // Dipakai penjaga perubahan form (interceptRequest).
 window.Livewire ??= Livewire;
@@ -31,10 +40,22 @@ Alpine.data('jagaPerubahan', jagaPerubahan);
 
 Alpine.data('temaAdmin', () => ({
     gelap: document.documentElement.dataset.tema === 'gelap',
+    init() {
+        // Ikon dan label pengalih ikut berubah bila tema diganti di tab lain.
+        this.ikutiTabLain = (e) => {
+            if (e.key === KUNCI_TEMA) {
+                this.gelap = e.newValue === 'dark';
+            }
+        };
+        window.addEventListener('storage', this.ikutiTabLain);
+    },
+    destroy() {
+        window.removeEventListener('storage', this.ikutiTabLain);
+    },
     ganti() {
         this.gelap = !this.gelap;
         try {
-            localStorage.setItem(KUNCI_TEMA, this.gelap ? 'gelap' : 'terang');
+            localStorage.setItem(KUNCI_TEMA, this.gelap ? 'dark' : 'light');
         } catch {}
         terapkanTema();
     },

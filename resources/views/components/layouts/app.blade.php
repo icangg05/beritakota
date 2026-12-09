@@ -114,7 +114,8 @@
   @endif
 
   {{-- Tema dipasang sebelum halaman tampil (hindari kedipan). Bawaan selalu terang, tidak mengikuti
-       pengaturan perangkat; mode gelap hanya aktif bila pengunjung memilihnya lewat tombol tema.
+       pengaturan perangkat; mode gelap hanya aktif bila pengunjung memilihnya lewat tombol tema. Pilihannya
+       (localStorage "currentTheme") sama dengan Panel Redaksi, jadi gelap di sini berarti gelap juga di panel.
        Peramban yang sedang masuk Panel Redaksi (tanda "beritakota:admin-masuk" dari kerangka panel) mendapat kelas
        panel-masuk, yang memunculkan tautan panel di bar tanggal (components/top-nav). --}}
   <script>
@@ -223,14 +224,20 @@
       isNavMobile: false,
       isSearch: false,
       themeMode: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-      setTheme(theme) {
+      pasangTema(theme) {
           this.themeMode = theme;
-          localStorage.setItem('currentTheme', theme);
           document.documentElement.classList.remove('light', 'dark');
           document.documentElement.classList.add(theme);
       },
+      setTheme(theme) {
+          localStorage.setItem('currentTheme', theme);
+          this.pasangTema(theme);
+      },
       toggleTheme() { this.setTheme(this.themeMode === 'dark' ? 'light' : 'dark') },
-  }" x-on:keydown.escape.window="isSearch = false; isNavMobile = false">
+  }" x-on:keydown.escape.window="isSearch = false; isNavMobile = false"
+  {{-- Kunci currentTheme dipakai bersama Panel Redaksi (resources/js/admin.js): tema yang diganti di tab lain,
+       publik maupun panel, langsung diikuti di sini. --}}
+  x-on:storage.window="$event.key === 'currentTheme' && pasangTema($event.newValue === 'dark' ? 'dark' : 'light')">
   <a href="#isi"
     class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-[3px] focus:bg-aksi focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white">
     Lewati ke isi

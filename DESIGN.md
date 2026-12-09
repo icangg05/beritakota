@@ -685,7 +685,7 @@ Komponen `x-galat`: kode 88px (lg 120px) 800 `aksi` tabular, judul 24/30px 700, 
 - **Do** ambil netral admin dari rampa `abu-0` sampai `abu-10` lewat aliasnya; sudut 4px untuk kendali dan 6px untuk panel.
 - **Do** buka setiap halaman admin dengan kepala halaman berpita: ubin ikon navy, judul, keterangan, aksi di kanan.
 - **Do** izinkan setiap atribut HTML baru dari editor isi berita di `App\Support\ContentSanitizer`, dan beri gayanya di `.prose` publik (`resources/css/app.css`) sekaligus di `.adm-editor .ProseMirror`.
-- **Do** mulai dalam mode terang di kedua permukaan dan simpan pilihan gelap di `localStorage` (`beritakota:admin-tema` untuk admin, `currentTheme` untuk publik); jangan membaca `prefers-color-scheme`.
+- **Do** mulai dalam mode terang di kedua permukaan dan simpan pilihan gelap di satu kunci `localStorage` bersama, `currentTheme` (`dark`/`light`), sehingga tema situs publik dan Panel Redaksi selalu sama di satu peramban dan ikut berganti seketika di tab lain lewat event `storage` (permintaan pengguna, 9 Des 2026); jangan membaca `prefers-color-scheme`.
 - **Do** pakai Exo 2 dari `public/fonts/exo-2` untuk semua teks.
 - **Do** pertahankan latar ilustrasi kota Kendari (`kendari-kota-{kiri,kanan}.webp` dan pita bukit-laut) di halaman login.
 - **Do** buka setiap blok kategori publik dengan bilah judul blok navy radius 3px dan tautan "Lihat Semua" di ujung.

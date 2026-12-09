@@ -14,7 +14,7 @@
     // Sampai di halaman login berarti tidak sedang masuk: tanda untuk tautan panel di situs publik dihapus
     // (dipasang layouts/admin, dibaca components/top-nav).
     try {
-      document.documentElement.dataset.tema = localStorage.getItem('beritakota:admin-tema') === 'gelap' ? 'gelap' : 'terang';
+      document.documentElement.dataset.tema = localStorage.getItem('currentTheme') === 'dark' ? 'gelap' : 'terang';
       localStorage.removeItem('beritakota:admin-masuk');
     } catch (e) {}
   </script>
