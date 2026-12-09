@@ -1,0 +1,50 @@
+# Produksi. Kode dibakar ke dalam image seperti di docker-compose.yml, jadi memperbarui situs berarti
+# `git pull && docker compose -f compose.prod.yml up -d --build`.
+#
+# Port hanya terikat ke 127.0.0.1: yang menghadap internet adalah nginx di host (TLS lewat certbot)
+# yang meneruskan permintaan ke sini. Nilai ${...} dibaca dari .env di folder ini, berkas yang sama
+# dengan yang dipakai Laravel.
+name: beritakota
+
+services:
+  app:
+    build: .
+    image: beritakota-app
+    ports:
+      - "127.0.0.1:${APP_PORT:-8013}:80"
+    volumes:
+      - ./.env:/var/www/html/.env:ro
+      # Alamat IP pengunjung dan skema https diambil dari header kiriman nginx (lihat berkasnya).
+      - ./docker/apache-proxy.conf:/etc/apache2/conf-enabled/zz-proxy.conf:ro
+      - storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    # Tanpa `ports`: database hanya dijangkau lewat jaringan compose.
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u${DB_USERNAME}", "-p${DB_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  storage:
+  dbdata:

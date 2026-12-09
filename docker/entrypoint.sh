@@ -15,7 +15,10 @@ if ! php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php";
     php artisan db:seed --force
 fi
 
-[ -L public/storage ] || php artisan storage:link
+# Di Docker folder publik selalu public/ di dalam proyek, apa pun APP_ENV-nya. `artisan storage:link` tidak
+# dipakai di sini karena di luar APP_ENV=local tautannya ditaruh di ../storage (tata letak shared hosting,
+# lihat config/filesystems.php), sehingga /storage/... menjawab 404.
+[ -L public/storage ] || ln -s /var/www/html/storage/app/public public/storage
 
 chown -R www-data:www-data storage bootstrap/cache
 
