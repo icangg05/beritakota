@@ -3704,6 +3704,42 @@ li:nth-child(3) .adm-peringkat {
 
 /* ---------- Ambil dari sistem lama ---------- */
 
+/* Form di kiri, kartu gambar yang masih di situs lama di kanan; satu kolom mulai 75rem ke bawah. */
+.adm-kisi--impor {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  align-items: start;
+}
+
+/* Kedua kartu sama tinggi dan kakinya sejajar. Daftar berita di kartu kanan tidak ikut menentukan tinggi baris
+   (height: 0): ia mengisi sisa tinggi setinggi form dan digulir, jadi form tidak memanjang dengan ruang kosong
+   saat daftarnya panjang. min-height menjaga beberapa baris tetap terlihat bila form lebih pendek. */
+@media (min-width: 75.0625rem) {
+  .adm-kisi--impor {
+    align-items: stretch;
+  }
+
+  .adm-kisi--impor > .adm-kartu {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .adm-kisi--impor > form > .adm-kartu__isi {
+    flex: 1;
+    align-content: start;
+  }
+
+  .adm-kisi--impor > .adm-kartu > .adm-kartu__kaki {
+    margin-top: auto;
+  }
+
+  .adm-kisi--impor .adm-impor-riwayat {
+    flex: 1 1 auto;
+    height: 0;
+    min-height: 12rem;
+    max-height: none;
+  }
+}
+
 .adm-impor-sumber {
   display: flex;
   flex-wrap: wrap;
@@ -3883,7 +3919,8 @@ li:nth-child(3) .adm-peringkat {
 @media (max-width: 75rem) {
   .adm-kisi--utama,
   .adm-kisi--dua,
-  .adm-kisi--dasbor {
+  .adm-kisi--dasbor,
+  .adm-kisi--impor {
     grid-template-columns: minmax(0, 1fr);
   }
 
