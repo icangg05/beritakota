@@ -170,7 +170,7 @@
                 <article class="swiper-slide">
                   <a href="{{ $item->url() }}" tabindex="-1" aria-hidden="true" class="block">
                     <img src="{{ $item->thumbUrl(480) }}" alt="{{ $item->title }}" loading="lazy"
-                      class="tepi-sampul aspect-[12/7] w-full rounded-[7px] bg-garis object-cover dark:bg-dark-garis">
+                      class="tepi-sampul aspect-[12/7] w-full rounded-[7px] bg-garis object-cover object-top dark:bg-dark-garis">
                   </a>
                   <h3 class="mt-2 px-[5px] text-base leading-[1.3] font-bold md:text-sm">
                     <a href="{{ $item->url() }}"

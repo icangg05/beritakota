@@ -28,7 +28,7 @@
         <span class="opacity-60" aria-hidden="true">&bull;</span>
         <x-berita.tanggal :news="$lead" :icon="false" />
       </p>
-      <p class="text-[13px] text-teks-2 dark:text-gray-300">{{ $lead->excerpt(40) }}</p>
+      <p class="text-[13px] wrap-anywhere text-teks-2 dark:text-gray-300">{{ $lead->excerpt(40) }}</p>
     </article>
 
     @if ($rest->isNotEmpty())

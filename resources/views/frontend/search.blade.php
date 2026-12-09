@@ -25,7 +25,7 @@
       <p class="mb-5 text-xs text-teks-2 dark:text-gray-400">{{ $results->total() }} berita ditemukan.</p>
       <div class="grid gap-[30px] md:gap-5">
         @forelse ($results as $item)
-          <x-berita.daftar :news="$item" />
+          <x-berita.daftar :news="$item" position="object-top" />
         @empty
           {{-- Nomor halaman di luar jangkauan (?page= diketik sendiri). --}}
           <p class="text-sm text-teks-2 dark:text-gray-400">Halaman ini tidak berisi hasil. Kembali ke halaman pertama
@@ -52,7 +52,7 @@
     @endif
 
     <x-slot:sidebar>
-      <x-berita.sidebar title="Terbaru" :posts="$latestNews" />
+      <x-berita.sidebar title="Terbaru" :posts="$latestNews" position="object-top" />
     </x-slot:sidebar>
   </x-kolom>
 </x-layouts.app>

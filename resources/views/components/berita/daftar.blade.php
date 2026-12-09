@@ -1,9 +1,11 @@
 {{-- Satu baris arsip (kategori, pencarian): gambar kiri, judul, penulis, tanggal, kategori, ringkasan.
-     position: titik potong sampul (object-center bawaan; object-top di halaman kategori).
+     position: titik potong sampul (object-center bawaan; object-top di halaman kategori dan pencarian).
      Mulai md (sampul di kiri) ringkasan berakhir tepat di tepi bawah sampul: kolom teks setinggi sampul, judul dan
      meta menempel di atas, ringkasan menempel di bawah, dan initRingkasan (resources/js/app.js) menghitung jumlah
      barisnya dari sisa tinggi (data-ringkas*). Ringkasan sengaja dikirim panjang supaya cukup untuk mengisi sisa itu;
-     di HP (sampul di atas) dan tanpa JavaScript berlaku batas 3 baris dari CSS. --}}
+     di HP (sampul di atas) dan tanpa JavaScript berlaku batas 3 baris dari CSS.
+     wrap-anywhere: ringkasan bisa memuat tautan panjang tanpa spasi (mis. Google Drive di pengumuman); tanpa itu
+     kolom grid di HP melebar mengikuti tautannya dan halaman bisa digeser ke samping. --}}
 @props(['news', 'except' => null, 'position' => 'object-center'])
 
 @php
@@ -19,7 +21,7 @@
     <div>
       <h2 class="mb-[5px] text-xl leading-[1.25] font-bold">
         <a href="{{ $news->url() }}"
-          class="line-clamp-4 text-teks-2 transition-colors duration-500 hover:text-aksi dark:text-gray-100 dark:hover:text-aksi-terang">{{ $news->title }}</a>
+          class="line-clamp-4 wrap-anywhere text-teks-2 transition-colors duration-500 hover:text-aksi dark:text-gray-100 dark:hover:text-aksi-terang">{{ $news->title }}</a>
       </h2>
       <p class="flex flex-wrap items-center gap-x-1.5 text-xs text-teks-2 dark:text-gray-400">
         <span class="inline-flex items-center gap-1.5">
@@ -33,6 +35,6 @@
         @endforeach
       </p>
     </div>
-    <p data-ringkas-isi class="line-clamp-3 text-[13px] leading-[1.5] text-teks-2 dark:text-gray-300">{{ $news->excerpt(110) }}</p>
+    <p data-ringkas-isi class="line-clamp-3 text-[13px] leading-[1.5] wrap-anywhere text-teks-2 dark:text-gray-300">{{ $news->excerpt(110) }}</p>
   </div>
 </article>
