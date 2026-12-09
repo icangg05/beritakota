@@ -10,9 +10,9 @@ use App\Models\Pengaturan;
  * (aktif, lebar maksimal, kualitas). Disimpan di tabel `pengaturan`; belum diatur = BAWAAN (kompres: config
  * app.upload.kompres_gambar). Dibaca sekali per permintaan (singleton ber-scope, lihat AppServiceProvider).
  *
- * Rentang berkas 1 sampai PLAFON_BERKAS_MB (100 MB), gambar 1 sampai PLAFON_GAMBAR_MB. Keduanya juga dijepit ke
- * config('app.max_file_size'), yaitu batas unggahan sementara Livewire (config/livewire.php, bawaan 100 MB), yang
- * harus sejalan dengan upload_max_filesize/post_max_size PHP (docker/php.ini).
+ * Rentang berkas 1 sampai PLAFON_BERKAS_MB (100 MB), gambar 1 sampai PLAFON_GAMBAR_MB. PLAFON_BERKAS_MB juga menjadi
+ * batas unggahan sementara Livewire (config/livewire.php) dan harus sejalan dengan upload_max_filesize/post_max_size
+ * PHP (docker/php.ini).
  */
 final class PengaturanUnggah
 {
@@ -76,7 +76,7 @@ final class PengaturanUnggah
 
     public static function plafonBerkasMb(): int
     {
-        return max(1, min(self::PLAFON_BERKAS_MB, intdiv((int) config('app.max_file_size'), 1024)));
+        return self::PLAFON_BERKAS_MB;
     }
 
     public static function plafonGambarMb(): int

@@ -29,16 +29,16 @@ return [
     ],
 
     /*
-    | Situs berita lama (WordPress) untuk fitur "Ambil dari sistem lama". Nilai ini hanya bawaan: admin bisa
+    | Situs berita lama (WordPress) untuk fitur "Ambil dari sistem lama". Alamatnya hanya bawaan: admin bisa
     | mengubahnya di /admin/pengaturan (App\Support\SumberWordpress).
     */
     'wordpress' => [
-        'domain' => env('WORDPRESS_DOMAIN', 'https://berita.kendarikota.go.id'),
+        'domain' => 'https://berita.kendarikota.go.id',
 
-        // Alamat situs berita itu sebelum pindah ke alamat di atas, dipisah koma. Berita lama masih menulis alamat
+        // Alamat situs berita itu sebelum pindah ke alamat di atas. Berita lama masih menulis alamat
         // gambarnya dengan alamat ini (2019: kendarikota.go.id; 2020 sampai 2022: www.kendarikota.go.id/berita),
         // padahal berkasnya kini hanya ada di alamat di atas (App\Support\MediaWordpress).
-        'alias' => env('WORDPRESS_ALIAS', 'https://www.kendarikota.go.id/berita,https://kendarikota.go.id'),
+        'alias' => ['https://www.kendarikota.go.id/berita', 'https://kendarikota.go.id'],
     ],
 
     'ses' => [

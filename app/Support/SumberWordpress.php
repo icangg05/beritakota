@@ -7,7 +7,7 @@ use App\Models\Pengaturan;
 /**
  * Alamat situs berita lama (WordPress) tempat berita diambil lewat REST API (App\Support\ImporWordpress).
  * Diatur admin di /admin/pengaturan dan disimpan di tabel `pengaturan`; belum diatur = config
- * services.wordpress.domain (WORDPRESS_DOMAIN di .env).
+ * services.wordpress.domain.
  *
  * Alamat disimpan sebagai origin tanpa garis miring akhir, mis. https://berita.kendarikota.go.id. Situs WordPress
  * di subfolder tetap didukung (https://contoh.go.id/berita).
@@ -26,8 +26,7 @@ final class SumberWordpress
     }
 
     /**
-     * Alamat situs berita itu sebelum pindah ke alamat sekarang (config services.wordpress.alias, WORDPRESS_ALIAS
-     * di .env). Berita lama masih menulis alamat gambar dan berkasnya dengan alamat ini, sedangkan berkasnya kini
+     * Alamat situs berita itu sebelum pindah ke alamat sekarang (config services.wordpress.alias). Berita lama masih menulis alamat gambar dan berkasnya dengan alamat ini, sedangkan berkasnya kini
      * hanya ada di domain(); App\Support\MediaWordpress mengenalinya sebagai milik situs lama.
      *
      * @return list<string>

@@ -14,13 +14,13 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
         ]);
 
-        // Akun admin awal. Kata sandinya dibaca dari ADMIN_PASSWORD di .env supaya tidak tersimpan di repositori;
-        // bila kosong, dibuat acak dan ditampilkan sekali di konsol. Ganti lewat menu "Profil Saya".
+        // Akun admin awal. Kata sandinya dibuat acak supaya tidak tersimpan di repositori, lalu ditampilkan sekali di
+        // konsol (di Docker: docker compose logs app). Ganti lewat menu "Profil Saya".
         if (User::where('username', 'kominfo_1')->exists()) {
             return;
         }
 
-        $password = config('app.admin_password') ?: Str::password(16, symbols: false);
+        $password = Str::password(16, symbols: false);
 
         User::create([
             'name' => 'Admin',
@@ -30,8 +30,6 @@ class DatabaseSeeder extends Seeder
             'role' => User::ROLE_ADMIN,
         ]);
 
-        if (! config('app.admin_password')) {
-            $this->command?->warn("Akun admin awal: kominfo_1 / {$password} (segera ganti).");
-        }
+        $this->command?->warn("Akun admin awal: kominfo_1 / {$password} (segera ganti).");
     }
 }

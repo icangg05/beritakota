@@ -11,13 +11,13 @@ return [
     */
 
     // Kalimat pendamping nama situs di <title> beranda: "{APP_NAME} - {tagline}". Kosongkan untuk nama situs saja.
-    'tagline' => env('SEO_TAGLINE', 'Informasi Resmi Pemerintah Kota Kendari'),
+    'tagline' => 'Informasi Resmi Pemerintah Kota Kendari',
 
     // Kode verifikasi kepemilikan situs: isi atribut "content" dari tag meta yang diberikan Google Search Console
-    // dan Bing Webmaster Tools. Kosong: tag tidak dicetak.
+    // dan Bing Webmaster Tools. null: tag tidak dicetak (verifikasi lewat DNS atau berkas HTML tidak perlu ini).
     'verifikasi' => [
-        'google' => env('GOOGLE_SITE_VERIFICATION'),
-        'bing' => env('BING_SITE_VERIFICATION'),
+        'google' => null,
+        'bing' => null,
     ],
 
     // Akun media sosial resmi: tautan di bilah atas dan kaki situs (components/sosial), "sameAs" penerbit di data
