@@ -17,7 +17,8 @@ use Illuminate\Console\Command;
  * Isinya ilustrasi pagi di Teluk Kendari, digambar langsung dengan GD (tanpa berkas sumber): langit biru yang
  * menghangat di cakrawala, matahari terbit di antara kedua pilon Jembatan Teluk Kendari, perbukitan berlapis, laut
  * dengan pantulan cahaya, perahu layar, dan Tugu MTQ bersama rumah adat serta pohon kelapa di daratan depan. Bentuk
- * tugu dan jembatan mengikuti siluet latar situs (public/image/latar/kendari-kiri.svg dan kendari-kanan.svg).
+ * tugu dan jembatan mengikuti siluet latar situs yang lama (public/image/latar/kendari-kiri.svg dan kendari-kanan.svg;
+ * berkasnya disimpan sebagai acuan bentuk ini, walau latar situs kini memakai kendari-kota-{kiri,kanan}.webp).
  *
  * Semua koordinat memakai bidang acuan 1200×700. Gambar dilukis beberapa kali lebih besar (HALUS) lalu diperkecil
  * supaya tepi bentuknya halus. Yang penting berada di tengah, jadi tetap utuh saat dipotong persegi di daftar admin.

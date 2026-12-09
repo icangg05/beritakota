@@ -167,22 +167,28 @@
 }
 
 /*
-  Latar kota di kiri-kanan kotak isi: langit bergradien, pita bukit-laut (kendari-laut.svg, direntang), dan
-  siluet Masjid Al-Alam, rumah Tolaki, Tugu MTQ (kiri) serta Jembatan Teluk Kendari (kanan). SVG kecil
-  (total ±6 KB, ±2 KB gzip) dipakai sebagai topeng, jadi warnanya ikut tema. Hanya mulai 1440px, saat celah
-  samping kotak cukup lebar; di bawahnya gambar tidak diunduh. Tinggi siluet mengikuti lebar celah agar tugu
-  (x 470 dari 640, viewBox setinggi 900) tetap utuh. Halaman login admin memakai berkas yang sama (admin.css).
+  Latar kota di kiri-kanan kotak isi, mengikuti referensi desain dari Kabid (Des 2026): langit bergradien dan
+  ilustrasi Kendari bertumpuk. Ilustrasi referensi dibelah menjadi dua pemandangan yang seolah bersambung
+  di belakang kotak isi: kiri Tugu MTQ, perbukitan, dan Jembatan Teluk Kendari (kendari-kota-kiri.webp, 793×692,
+  ±23 KB); kanan gedung kantor, stadion, dan lambang teratai (kendari-kota-kanan.webp, 793×701, ±60 KB); keduanya
+  berdasar ombak yang sama. Hanya kanal alpha yang terisi, dipakai sebagai topeng, jadi warnanya ikut tema
+  (--siluet); garis putih di referensi menjadi celah tembus yang memperlihatkan langit, dan tepi kiri-kanannya sudah
+  memudar di dalam berkas. Di tema terang ilustrasinya biru aksi #1a5590 penuh (permintaan pengguna "biru gelap",
+  9 Des 2026; referensi aslinya biru muda #74cffd). Hanya mulai 1440px, saat celah samping kotak cukup lebar; di
+  bawahnya gambar tidak diunduh. Gambar berjangkar ke tengah celah sehingga tugu dan gedung (tepat di tengah lebar
+  gambar) selalu utuh; di celah sempit sisi luarnya saja yang terpotong. Halaman login admin memakai berkas yang sama
+  (admin.css).
 */
 :root {
-  --langit-atas: #eef3f8;
-  --langit-bawah: #d2deea;
-  --siluet: rgb(26 85 144 / 0.5);
+  --langit-atas: #f7fbfe;
+  --langit-bawah: #ddebf6;
+  --siluet: #1a5590;
 }
 
 .dark {
   --langit-atas: oklch(0.155 0.008 265);
   --langit-bawah: oklch(0.21 0.028 255);
-  --siluet: oklch(0.45 0.06 255 / 0.5);
+  --siluet: oklch(0.6 0.09 237 / 0.45);
 }
 
 @media (min-width: 90rem) {
@@ -201,20 +207,21 @@
     height: min(82vh, 760px, calc((100vw - 1240px) * 1.62));
     background-color: var(--siluet);
     mask-repeat: no-repeat;
-    mask-size: auto 100%, 100% 100%;
+    mask-size: auto 100%;
+    mask-position: center bottom;
     pointer-events: none;
   }
 
   .latar-kota::before {
     left: 0;
-    mask-image: url('/image/latar/kendari-kiri.svg'), url('/image/latar/kendari-laut.svg');
-    mask-position: right bottom, 0 0;
+    mask-image: url('/image/latar/kendari-kota-kiri.webp');
   }
 
+  /* Lebih kecil dari kiri: garis langitnya rendah di samping tugu yang menjulang. */
   .latar-kota::after {
     right: 0;
-    mask-image: url('/image/latar/kendari-kanan.svg'), url('/image/latar/kendari-laut.svg');
-    mask-position: left bottom, 0 0;
+    mask-image: url('/image/latar/kendari-kota-kanan.webp');
+    mask-size: auto 80%;
   }
 }
 

@@ -3392,18 +3392,18 @@ li:nth-child(3) .adm-peringkat {
 /* ---------- Login: Panel Redaksi ---------- */
 
 /*
- * Pintu panel tanpa bilah atas: langit pucat dengan siluet kota Kendari di dasar (Tugu MTQ kiri, Jembatan Teluk
- * Kendari kanan, pita bukit-laut selebar layar; aset latar situs di public/image/latar/), kartu masuk di tengah,
- * lalu tautan kembali ke portal dan hak cipta di bawahnya.
+ * Pintu panel tanpa bilah atas: langit pucat dengan ilustrasi kota Kendari di dasar (aset latar situs di
+ * public/image/latar/: Tugu MTQ dan jembatan kiri, gedung kantor dan stadion kanan, pita bukit-laut selebar layar di
+ * antaranya), kartu masuk di tengah, lalu tautan kembali ke portal dan hak cipta di bawahnya.
  *
  * Pas satu layar tanpa gulir: jarak, ruang kartu, dan tinggi kendali mengikuti tinggi layar (dvh), lega di monitor
  * dan rapat di laptop pendek atau HP. min-height (bukan height) menjaga form tetap terjangkau bila isinya memang
  * lebih tinggi dari layar, misalnya HP mendatar atau saat spanduk galat tampil.
  */
 .adm-redaksi {
-  --redaksi-langit-atas: #eef3f8;
-  --redaksi-langit-bawah: #d2deea;
-  --redaksi-siluet: rgb(26 85 144 / 0.45);
+  --redaksi-langit-atas: #f7fbfe;
+  --redaksi-langit-bawah: #ddebf6;
+  --redaksi-siluet: #1a5590;
   --redaksi-jarak: clamp(0.625rem, 2dvh, 1.125rem);
   --redaksi-ruang: clamp(1rem, 3.6dvh, 2rem);
   --redaksi-kendali: clamp(2.25rem, 6dvh, 2.75rem);
@@ -3415,12 +3415,13 @@ li:nth-child(3) .adm-peringkat {
 :root[data-tema='gelap'] .adm-redaksi {
   --redaksi-langit-atas: oklch(0.155 0.008 265);
   --redaksi-langit-bawah: oklch(0.21 0.028 255);
-  --redaksi-siluet: oklch(0.45 0.06 255 / 0.5);
+  --redaksi-siluet: oklch(0.6 0.09 237 / 0.45);
 }
 
 .adm-redaksi__panel {
-  /* Tinggi siluet; posisi topeng dihitung darinya agar tugu (x 470 dari 640, viewBox setinggi 900) dan pilon
-     kedua jembatan (250 dari tepi kanan) jatuh di tepi kiri dan kanan layar, tidak tertutup kartu. Pita
+  /* Tinggi siluet; posisi topeng dihitung darinya agar tugu (tengah gambar kiri, 0,573 × tingginya dari tepi
+     gambar) dan gedung (tengah gambar kanan yang 80% tingginya, 0,45 × tinggi) jatuh di tepi kiri dan kanan layar,
+     tidak tertutup kartu. Pita
      bukit-laut (kendari-laut.svg) direntang selebar layar sehingga tidak ada celah di tengah.
      Kartu dan kakinya selalu di tengah layar. Di HP kartu selebar layar, jadi siluet hanya boleh mengisi sisa
      layar di bawah hak cipta agar tidak menimpa teks; di HP pendek sisa itu terlalu tipis sehingga siluet tidak
@@ -3447,20 +3448,22 @@ li:nth-child(3) .adm-peringkat {
   height: var(--siluet-tinggi);
   background-color: var(--redaksi-siluet);
   -webkit-mask-image:
-    url('/image/latar/kendari-kiri.svg'), url('/image/latar/kendari-kanan.svg'), url('/image/latar/kendari-laut.svg');
+    url('/image/latar/kendari-kota-kiri.webp'), url('/image/latar/kendari-kota-kanan.webp'),
+    url('/image/latar/kendari-laut.svg');
   mask-image:
-    url('/image/latar/kendari-kiri.svg'), url('/image/latar/kendari-kanan.svg'), url('/image/latar/kendari-laut.svg');
+    url('/image/latar/kendari-kota-kiri.webp'), url('/image/latar/kendari-kota-kanan.webp'),
+    url('/image/latar/kendari-laut.svg');
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-size: auto 100%, auto 100%, 100% 100%;
-  mask-size: auto 100%, auto 100%, 100% 100%;
+  -webkit-mask-size: auto 100%, auto 80%, 100% 100%;
+  mask-size: auto 100%, auto 80%, 100% 100%;
   -webkit-mask-position:
-    left calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.5222) bottom 0,
-    right calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.2778) bottom 0,
+    left calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.573) bottom 0,
+    right calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.45) bottom 0,
     0 0;
   mask-position:
-    left calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.5222) bottom 0,
-    right calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.2778) bottom 0,
+    left calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.573) bottom 0,
+    right calc(var(--siluet-tepi) - var(--siluet-tinggi) * 0.45) bottom 0,
     0 0;
   pointer-events: none;
 }
