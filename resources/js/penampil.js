@@ -178,6 +178,39 @@ export default function initPenampil() {
 
     window.visualViewport?.addEventListener('resize', pantauZum);
 
+    /* Perbesaran cubitan berlaku untuk seluruh layar, jadi tanpa ini halaman tetap diperbesar setelah penampil
+       ditutup. Peramban tidak punya API untuk mengembalikan skala; viewport sejenak dikunci ke skala 1 (minimum- dan
+       maximum-scale=1) sehingga peramban memperkecil layar, lalu dipulihkan seperti semula begitu skalanya normal
+       (atau paling lambat 1 detik) supaya halaman tetap bisa diperbesar. */
+    const kembalikanSkala = () => {
+        const meta = document.querySelector('meta[name="viewport"]');
+
+        if (!meta || !diperbesar()) {
+            return;
+        }
+
+        const asli = meta.getAttribute('content') ?? '';
+        let pulih = false;
+        const pulihkan = () => {
+            if (pulih) {
+                return;
+            }
+
+            pulih = true;
+            window.visualViewport?.removeEventListener('resize', saatNormal);
+            meta.setAttribute('content', asli);
+        };
+        const saatNormal = () => {
+            if (!diperbesar()) {
+                pulihkan();
+            }
+        };
+
+        window.visualViewport?.addEventListener('resize', saatNormal);
+        meta.setAttribute('content', `${asli.replace(/\s*,?\s*(?:minimum|maximum)-scale\s*=\s*[^,]*/gi, '')}, minimum-scale=1, maximum-scale=1`);
+        setTimeout(pulihkan, 1000);
+    };
+
     const buka = (i) => {
         isiDeret();
         kunciGulir(true);
@@ -190,6 +223,9 @@ export default function initPenampil() {
         if (!dialog.open || dialog.dataset.status === 'keluar') {
             return;
         }
+
+        // Diperkecil sambil penampil memudar, supaya halaman tampil kembali pada skala normal.
+        kembalikanSkala();
 
         if (gerakMinim.matches) {
             dialog.close();
