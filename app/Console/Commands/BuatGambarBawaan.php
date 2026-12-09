@@ -10,7 +10,9 @@ use Illuminate\Console\Command;
 /**
  * Membuat public/image/bawaan.webp, gambar pengganti saat sampul atau gambar berita kosong atau berkasnya hilang
  * (App\Support\Gambar::url). Ukurannya 1200×700, rasio 12:7 seperti potongan foto berita di portal. Sekaligus
- * membuat public/image/bawaan.jpg (1200×630), gambar pratinjau tautan bawaan (og:image) dari lukisan yang sama.
+ * membuat public/image/bawaan.jpg (1200×630), gambar pratinjau tautan (og:image) berita tanpa sampul dari lukisan
+ * yang sama, dan public/image/situs.jpg (1200×630), gambar pratinjau tautan beranda dan halaman lain tanpa gambar
+ * sendiri: lambang Pemerintah Kota Kendari (public/image/kota-kendari.png) di tengah latar biru tua.
  *
  * Isinya ilustrasi pagi di Teluk Kendari, digambar langsung dengan GD (tanpa berkas sumber): langit biru yang
  * menghangat di cakrawala, matahari terbit di antara kedua pilon Jembatan Teluk Kendari, perbukitan berlapis, laut
@@ -26,11 +28,14 @@ class BuatGambarBawaan extends Command
         {--lebar=1200 : Lebar gambar (px); tinggi mengikuti rasio 12:7}
         {--kualitas=82 : Kualitas WebP 1-100}';
 
-    protected $description = 'Buat gambar bawaan (public/image/bawaan.webp dan bawaan.jpg) untuk gambar berita yang tidak ada';
+    protected $description = 'Buat gambar bawaan (public/image/bawaan.webp dan bawaan.jpg) untuk gambar berita yang tidak ada, serta gambar pratinjau tautan situs (situs.jpg)';
 
     private const LEBAR = 1200;
 
     private const TINGGI = 700;
+
+    /** Tinggi lambang di gambar pratinjau tautan situs (px dari 630): tetap utuh bila dipotong persegi di tengah. */
+    private const TINGGI_LAMBANG = 440;
 
     /** Garis air: batas perbukitan dan laut. */
     private const CAKRAWALA = 470;
@@ -93,7 +98,11 @@ class BuatGambarBawaan extends Command
 
         $this->info(sprintf('Dibuat %s (%d×%d, %s KB).', Gambar::BAWAAN, $lebar, $tinggi, number_format(filesize($tujuan) / 1024, 1, ',', '.')));
 
-        return $this->bagikan($lebar * $halus, $tinggi * $halus);
+        if ($this->bagikan($lebar * $halus, $tinggi * $halus) !== self::SUCCESS) {
+            return self::FAILURE;
+        }
+
+        return $this->situs();
     }
 
     /**
@@ -108,17 +117,53 @@ class BuatGambarBawaan extends Command
             $hasil, $this->kanvas, 0, 0, 0, intdiv($tinggiKanvas - $potong, 2),
             Gambar::BAGIKAN_LEBAR, Gambar::BAGIKAN_TINGGI, $lebarKanvas, $potong,
         );
-        imageinterlace($hasil, true);
 
-        $tujuan = public_path(Gambar::BAGIKAN);
+        return $this->tulisJpeg($hasil, Gambar::BAGIKAN, 86);
+    }
 
-        if (! imagejpeg($hasil, $tujuan, 86)) {
+    /**
+     * Gambar pratinjau tautan situs (Gambar::SITUS), seukuran bagikan(): lambang Pemerintah Kota Kendari
+     * (Gambar::LAMBANG) di tengah latar biru tua situs. Satu-satunya keluaran yang memakai berkas sumber.
+     */
+    private function situs(): int
+    {
+        $sumber = public_path(Gambar::LAMBANG);
+        $lambang = is_file($sumber) ? @imagecreatefrompng($sumber) : false;
+
+        if (! $lambang) {
+            $this->error("Lambang {$sumber} tidak terbaca.");
+
+            return self::FAILURE;
+        }
+
+        $hasil = imagecreatetruecolor(Gambar::BAGIKAN_LEBAR, Gambar::BAGIKAN_TINGGI);
+        [$r, $g, $b] = sscanf(self::NAVY, '#%02x%02x%02x');
+        imagefill($hasil, 0, 0, imagecolorallocate($hasil, $r, $g, $b));
+
+        $tinggi = self::TINGGI_LAMBANG;
+        $lebar = (int) round(imagesx($lambang) * $tinggi / imagesy($lambang));
+        imagecopyresampled(
+            $hasil, $lambang, intdiv(Gambar::BAGIKAN_LEBAR - $lebar, 2), intdiv(Gambar::BAGIKAN_TINGGI - $tinggi, 2), 0, 0,
+            $lebar, $tinggi, imagesx($lambang), imagesy($lambang),
+        );
+
+        return $this->tulisJpeg($hasil, Gambar::SITUS, 90);
+    }
+
+    /** Simpan gambar pratinjau tautan sebagai JPEG progresif di folder public dan laporkan ukurannya. */
+    private function tulisJpeg(GdImage $gambar, string $berkas, int $kualitas): int
+    {
+        imageinterlace($gambar, true);
+
+        $tujuan = public_path($berkas);
+
+        if (! imagejpeg($gambar, $tujuan, $kualitas)) {
             $this->error("Gagal menulis {$tujuan}.");
 
             return self::FAILURE;
         }
 
-        $this->info(sprintf('Dibuat %s (%d×%d, %s KB).', Gambar::BAGIKAN, Gambar::BAGIKAN_LEBAR, Gambar::BAGIKAN_TINGGI, number_format(filesize($tujuan) / 1024, 1, ',', '.')));
+        $this->info(sprintf('Dibuat %s (%d×%d, %s KB).', $berkas, imagesx($gambar), imagesy($gambar), number_format(filesize($tujuan) / 1024, 1, ',', '.')));
 
         return self::SUCCESS;
     }

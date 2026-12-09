@@ -3,7 +3,7 @@
   - title: judul halaman; kosong (beranda) memakai "Nama Situs - tagline" (config/seo.php).
   - description, canonical, type ("website" atau "article").
   - robots: kosong berarti boleh diindeks; isi "noindex, follow" untuk halaman yang tidak perlu diindeks.
-  - image + imageAlt: gambar pratinjau tautan; kosong memakai gambar bawaan (App\Support\Gambar::BAGIKAN).
+  - image + imageAlt: gambar pratinjau tautan; kosong memakai lambang Pemkot Kendari (App\Support\Gambar::SITUS).
   - publishedTime, modifiedTime, section, author: khusus halaman berita.
   - prev, next: alamat halaman sebelum/sesudah pada daftar berhalaman.
   - feed: RSS tambahan halaman ini, ['title' => ..., 'url' => ...] (RSS seluruh portal selalu dicantumkan).
@@ -37,8 +37,8 @@
   $robots = $robots ?: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   $metaDescription = str($description ?: config('app.description'))->squish()->limit(160, '...', preserveWords: true)->toString();
   $canonicalUrl = $canonical ?: url()->current();
-  $imageUrl = $image ?: \App\Support\Gambar::bagikan();
-  $imageAlt = $imageAlt ?: ($image ? $shareTitle : 'Ilustrasi Teluk Kendari: Tugu MTQ dan Jembatan Teluk Kendari saat matahari terbit');
+  $imageUrl = $image ?: \App\Support\Gambar::situs();
+  $imageAlt = $imageAlt ?: ($image ? $shareTitle : 'Lambang Pemerintah Kota Kendari');
 @endphp
 
 <!DOCTYPE html>

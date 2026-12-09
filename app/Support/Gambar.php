@@ -27,6 +27,16 @@ final class Gambar
      */
     public const BAGIKAN = 'image/bawaan.jpg';
 
+    /**
+     * Gambar pratinjau tautan (og:image) halaman yang tidak punya gambar sendiri (beranda, kategori, pencarian):
+     * lambang Pemerintah Kota Kendari (LAMBANG) di tengah latar biru tua, JPEG seukuran BAGIKAN. Dibuat oleh
+     * php artisan app:gambar-bawaan.
+     */
+    public const SITUS = 'image/situs.jpg';
+
+    /** Berkas sumber lambang Pemerintah Kota Kendari untuk SITUS. */
+    public const LAMBANG = 'image/kota-kendari.png';
+
     public const BAGIKAN_LEBAR = 1200;
 
     public const BAGIKAN_TINGGI = 630;
@@ -39,6 +49,11 @@ final class Gambar
     public static function bagikan(): string
     {
         return asset(self::BAGIKAN);
+    }
+
+    public static function situs(): string
+    {
+        return asset(self::SITUS);
     }
 
     /** Nilai tidak kosong dan berkasnya benar-benar ada di server (lihat Berkas::path() untuk bentuk nilainya). */

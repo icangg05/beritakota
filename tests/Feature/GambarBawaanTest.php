@@ -151,11 +151,14 @@ class GambarBawaanTest extends TestCase
         $folder = storage_path('framework/testing/public-'.uniqid());
         File::ensureDirectoryExists($folder.'/image');
         $asli = public_path();
+        // Lambang Pemkot satu-satunya berkas sumber yang dibaca perintah ini.
+        File::copy($asli.'/'.Gambar::LAMBANG, $folder.'/'.Gambar::LAMBANG);
         $this->app->usePublicPath($folder);
 
         try {
             $this->artisan('app:gambar-bawaan', ['--lebar' => 480])
                 ->expectsOutputToContain('Dibuat image/bawaan.webp (480×280')
+                ->expectsOutputToContain('Dibuat image/situs.jpg (1200×630')
                 ->assertSuccessful();
 
             $info = getimagesize($folder.'/'.Gambar::BAWAAN);
@@ -164,6 +167,15 @@ class GambarBawaanTest extends TestCase
             // Gambar pratinjau tautan selalu 1200×630, berapa pun --lebar.
             $info = getimagesize($folder.'/'.Gambar::BAGIKAN);
             $this->assertSame([1200, 630, 'image/jpeg'], [$info[0], $info[1], $info['mime']]);
+
+            $info = getimagesize($folder.'/'.Gambar::SITUS);
+            $this->assertSame([1200, 630, 'image/jpeg'], [$info[0], $info[1], $info['mime']]);
+
+            // Tanpa berkas lambang perintahnya gagal dengan pesan yang jelas, bukan menulis gambar kosong.
+            File::delete($folder.'/'.Gambar::LAMBANG);
+            $this->artisan('app:gambar-bawaan', ['--lebar' => 480])
+                ->expectsOutputToContain('tidak terbaca')
+                ->assertFailed();
         } finally {
             $this->app->usePublicPath($asli);
             File::deleteDirectory($folder);

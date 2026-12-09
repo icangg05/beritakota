@@ -122,7 +122,9 @@ class SeoTest extends TestCase
             ->assertOk()
             ->assertSee('<title>'.config('app.name').' - Informasi Resmi Pemerintah Kota Kendari</title>', false)
             ->assertSee('<link rel="alternate" type="application/rss+xml" title="'.config('app.name').'" href="'.route('feed').'">', false)
-            ->assertSee('<meta property="og:image" content="'.asset(Gambar::BAGIKAN).'">', false)
+            // Halaman tanpa gambar sendiri memakai lambang Pemkot, bukan ilustrasi bawaan berita.
+            ->assertSee('<meta property="og:image" content="'.asset(Gambar::SITUS).'">', false)
+            ->assertSee('<meta property="og:image:alt" content="Lambang Pemerintah Kota Kendari">', false)
             ->assertSee('<meta property="og:image:width" content="1200">', false)
             ->assertSee('<meta property="og:image:height" content="630">', false)
             ->assertSee('<link rel="icon" href="'.asset('favicon.ico').'" sizes="48x48">', false)
@@ -137,6 +139,12 @@ class SeoTest extends TestCase
         $this->assertSame(route('search').'?q={search_term_string}', $graf['WebSite']['potentialAction']['target']);
 
         $this->assertGreaterThan(0, filesize(public_path('favicon.ico')), 'favicon.ico tidak boleh kosong.');
+
+        $info = getimagesize(public_path(Gambar::SITUS));
+        $this->assertSame(
+            [Gambar::BAGIKAN_LEBAR, Gambar::BAGIKAN_TINGGI, 'image/jpeg'],
+            [$info[0], $info[1], $info['mime']],
+        );
     }
 
     public function test_verification_meta_is_printed_when_configured(): void
