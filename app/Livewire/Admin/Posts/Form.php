@@ -285,7 +285,8 @@ class Form extends Component
             'maksGambarMb' => PengaturanUnggah::gambarMb(),
             'maksBerkasMb' => PengaturanUnggah::berkasMb(),
             'kompresAktif' => PengaturanUnggah::kompres()['aktif'],
-            'categories' => Category::orderBy('name')->get(['id', 'name']),
+            // Urut seperti di halaman Kategori (menu utama dulu, lalu menurut posisi), bukan abjad.
+            'categories' => Category::query()->urutMenu()->get(['id', 'name']),
             'authors' => Gate::allows('assignAuthor', Post::class)
                 ? User::orderBy('name')->get(['id', 'name'])
                 : collect(),

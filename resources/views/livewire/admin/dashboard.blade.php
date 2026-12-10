@@ -98,11 +98,13 @@
 
       <section class="adm-kartu" aria-labelledby="judul-populer">
         <div class="adm-kartu__kepala">
-          <h2 class="adm-kartu__judul" id="judul-populer">Paling banyak dibaca</h2>
+          <h2 class="adm-kartu__judul" id="judul-populer">Populer {{ $hariPopuler }} hari terakhir
+            <small>Berita yang terbit {{ $hariPopuler }} hari terakhir, urut paling banyak dibaca.</small>
+          </h2>
         </div>
         @if ($popularPosts->isEmpty())
           <x-admin.kosong ikon="eye" judul="Belum ada data kunjungan"
-            keterangan="Peringkat muncul setelah berita mulai dibaca warga." />
+            keterangan="Peringkat muncul setelah berita yang terbit {{ $hariPopuler }} hari terakhir mulai dibaca warga." />
         @else
           <ol class="adm-daftar">
             @foreach ($popularPosts as $post)

@@ -17,8 +17,8 @@ class Index extends Component
 {
     use WithPagination;
 
-    /** Pilihan jumlah berita per halaman; yang pertama adalah bawaan. */
-    public const PILIHAN_TAMPIL = [15, 25, 50, 100, 200];
+    /** Pilihan jumlah berita per halaman (paling banyak 100); yang pertama adalah bawaan. */
+    public const PILIHAN_TAMPIL = [15, 25, 50, 100];
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -167,7 +167,8 @@ class Index extends Component
         return view('livewire.admin.posts.index', [
             'posts' => $posts,
             'pilihanTampil' => self::PILIHAN_TAMPIL,
-            'categories' => Category::orderBy('name')->get(['id', 'name', 'slug']),
+            // Urut seperti di halaman Kategori (menu utama dulu, lalu menurut posisi), bukan abjad.
+            'categories' => Category::query()->urutMenu()->get(['id', 'name', 'slug']),
             'jumlahDraf' => Post::drafts()->when(! $user->isAdmin(), fn ($q) => $q->where('user_id', $user->id))->count(),
         ]);
     }

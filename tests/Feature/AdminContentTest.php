@@ -51,6 +51,25 @@ class AdminContentTest extends TestCase
         $this->assertSame(1, Category::make(['id' => 9])->forceFill(['id' => 9])->zona());
     }
 
+    public function test_dashboard_popular_card_only_ranks_posts_from_the_last_30_days(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Post::factory()->create(['title' => 'Berita lama yang ramai', 'views' => 9000, 'created_at' => now()->subDays(45)]);
+        Post::factory()->create(['title' => 'Berita sepekan lalu', 'views' => 120, 'created_at' => now()->subDays(7)]);
+        Post::factory()->create(['title' => 'Berita kemarin', 'views' => 300, 'created_at' => now()->subDay()]);
+        Post::factory()->create(['title' => 'Berita belum dibaca', 'views' => 0, 'created_at' => now()->subDay()]);
+
+        $this->actingAs($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('Populer 30 hari terakhir')
+            ->assertDontSee('Paling banyak dibaca')
+            // Kartu Berita terbaru di dasbor yang sama juga memuat judul-judul ini; tautan kartu populer berlabel
+            // "(buka di situs)".
+            ->assertSeeInOrder(['Berita kemarin (buka di situs)', 'Berita sepekan lalu (buka di situs)'])
+            ->assertDontSee('Berita lama yang ramai (buka di situs)')
+            ->assertDontSee('Berita belum dibaca (buka di situs)');
+    }
+
     public function test_editor_cannot_manage_categories_or_users(): void
     {
         $this->actingAs(User::factory()->create());
@@ -312,6 +331,17 @@ class AdminContentTest extends TestCase
             calls: [['method' => 'hapusTerpilih', 'params' => [], 'path' => '']],
             updates: ['terpilih' => $ids],
         );
+    }
+
+    public function test_post_form_lists_categories_in_menu_order(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        // Abjad akan memberi Agenda, Berita, Pengumuman; urutan halaman Kategori: menu utama dulu, lalu posisi.
+        Category::factory()->create(['name' => 'Agenda', 'position' => 1]);
+        Category::factory()->diMenu()->create(['name' => 'Pengumuman', 'position' => 3]);
+        Category::factory()->diMenu()->create(['name' => 'Berita', 'position' => 2]);
+
+        Livewire::test(PostForm::class)->assertSeeHtmlInOrder(['>Berita</span>', '>Pengumuman</span>', '>Agenda</span>']);
     }
 
     public function test_admin_can_reorder_categories_and_choose_main_menu(): void

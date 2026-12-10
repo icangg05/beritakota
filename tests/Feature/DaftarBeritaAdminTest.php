@@ -60,6 +60,8 @@ class DaftarBeritaAdminTest extends TestCase
 
         $this->get('/admin/posts?tampil=25')->assertOk()->assertSee('Menampilkan', false)->assertSee('1–25', false);
         $this->get('/admin/posts?tampil=9999')->assertOk()->assertSee('1–15', false);
+        // Paling banyak 100 per halaman: 200 (pilihan lama) kembali ke bawaan.
+        $this->get('/admin/posts?tampil=200')->assertOk()->assertSee('1–15', false)->assertDontSee('<option value="200"', false);
         $this->get('/admin/posts?tampil=abc')->assertOk()->assertSee('1–15', false);
     }
 
@@ -167,6 +169,21 @@ class DaftarBeritaAdminTest extends TestCase
 
         // Nomor halaman yang terlalu besar di alamat juga jatuh ke halaman terakhir.
         $this->get('/admin/posts?page=99')->assertOk()->assertDontSee('Belum ada berita');
+    }
+
+    public function test_saringan_kategori_urut_seperti_halaman_kategori(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        // Abjad akan memberi Agenda, Berita, Pengumuman; urutan halaman Kategori: menu utama dulu, lalu posisi.
+        Category::factory()->create(['name' => 'Agenda', 'slug' => 'agenda', 'position' => 1]);
+        Category::factory()->diMenu()->create(['name' => 'Pengumuman', 'slug' => 'pengumuman', 'position' => 3]);
+        Category::factory()->diMenu()->create(['name' => 'Berita', 'slug' => 'berita', 'position' => 2]);
+
+        Livewire::test(PostIndex::class)->assertSeeHtmlInOrder([
+            '<option value="berita">Berita</option>',
+            '<option value="pengumuman">Pengumuman</option>',
+            '<option value="agenda">Agenda</option>',
+        ]);
     }
 
     public function test_tautan_ke_situs_publik_di_panel_tidak_membuka_tab_baru(): void

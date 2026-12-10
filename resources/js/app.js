@@ -494,6 +494,10 @@ function initKepala() {
  | sebagai batas barisnya. Tidak ada ruang untuk satu baris pun: ringkasan disembunyikan. Sampul di atas teks
  | (HP): batas baris kembali ke bawaan CSS. Dihitung ulang setiap kali lebar baris atau tinggi judul berubah
  | (ukuran layar, huruf selesai dimuat, terjemahan).
+ |
+ | Blok sorotan beranda (components/home/sorotan.blade.php) memakai acuan lain: ringkasan berita utama berakhir
+ | paling bawah sejajar tepi bawah sampul terakhir di daftar sebelahnya (data-ringkas-acuan = id daftar itu).
+ | Ringkasan yang lebih pendek dibiarkan apa adanya. Daftar berada di bawah (HP): batas baris kembali ke bawaan.
  * ------------------------------------------------------------------ */
 function initRingkasan() {
     const semua = [...document.querySelectorAll('[data-ringkas]')];
@@ -502,9 +506,39 @@ function initRingkasan() {
         return;
     }
 
+    const tinggiBarisDari = (isi) => {
+        const gaya = getComputedStyle(isi);
+
+        return parseFloat(gaya.lineHeight) || parseFloat(gaya.fontSize) * 1.5;
+    };
+
+    const acuanDari = (artikel) => (artikel.dataset.ringkasAcuan ? document.getElementById(artikel.dataset.ringkasAcuan) : null);
+
+    const ukurAcuan = (artikel, acuan, isi) => {
+        const kotak = artikel.getBoundingClientRect();
+        const kotakAcuan = acuan.getBoundingClientRect();
+
+        // Hanya selama berdampingan (rentang mendatarnya tidak bertumpuk), apa pun arah tulisannya.
+        if (kotakAcuan.left < kotak.right - 1 && kotakAcuan.right > kotak.left + 1) {
+            return { isi, baris: null, acuan: true };
+        }
+
+        const sampulTerakhir = [...acuan.querySelectorAll('img')].at(-1) ?? acuan;
+        const tinggiBaris = tinggiBarisDari(isi);
+        const sisa = sampulTerakhir.getBoundingClientRect().bottom - isi.getBoundingClientRect().top;
+
+        // +0.5: toleransi pembulatan subpiksel, supaya baris yang pas tidak terbuang.
+        return { isi, tinggiBaris, baris: Math.floor((sisa + 0.5) / tinggiBaris), acuan: true };
+    };
+
     const ukur = (artikel) => {
         const sampul = artikel.querySelector('[data-ringkas-sampul]');
         const isi = artikel.querySelector('[data-ringkas-isi]');
+        const acuan = acuanDari(artikel);
+
+        if (isi && acuan) {
+            return ukurAcuan(artikel, acuan, isi);
+        }
 
         if (!sampul || !isi) {
             return null;
@@ -519,8 +553,7 @@ function initRingkasan() {
         const lain = [...kolom.children]
             .filter((anak) => anak !== isi)
             .reduce((jumlah, anak) => jumlah + anak.getBoundingClientRect().height + celah, 0);
-        const gaya = getComputedStyle(isi);
-        const tinggiBaris = parseFloat(gaya.lineHeight) || parseFloat(gaya.fontSize) * 1.5;
+        const tinggiBaris = tinggiBarisDari(isi);
 
         // +0.5: toleransi pembulatan subpiksel, supaya baris yang pas tidak terbuang.
         return { isi, tinggiBaris, baris: Math.floor((sampul.getBoundingClientRect().height - lain + 0.5) / tinggiBaris) };
@@ -541,7 +574,11 @@ function initRingkasan() {
 
     // Isi berita yang terlalu singkat untuk mengisi sisa tinggi tidak digantung di bawah: ringkasannya langsung
     // mengikuti meta seperti biasa.
-    const rapatkan = ({ isi, baris, tinggiBaris }) => {
+    const rapatkan = ({ isi, baris, tinggiBaris, acuan }) => {
+        if (acuan) {
+            return;
+        }
+
         const singkat = baris !== null && baris >= 1 && isi.getBoundingClientRect().height < baris * tinggiBaris - 1;
         const letak = singkat ? 'flex-start' : '';
 
@@ -558,15 +595,29 @@ function initRingkasan() {
         hasil.forEach(rapatkan);
     };
 
+    // Elemen yang diamati -> artikel yang ringkasannya bergantung padanya. Daftar acuan berada di luar artikelnya.
+    const milik = new Map();
+    const amati = (el, artikel) => {
+        milik.set(el, artikel);
+        pengamat.observe(el);
+    };
+
     const pengamat = new ResizeObserver((entri) => {
-        atur([...new Set(entri.map((e) => e.target.closest('[data-ringkas]')))]);
+        atur([...new Set(entri.map((e) => milik.get(e.target)))].filter(Boolean));
     });
 
     semua.forEach((artikel) => {
-        pengamat.observe(artikel);
+        amati(artikel, artikel);
         [...(artikel.querySelector('[data-ringkas-isi]')?.parentElement.children ?? [])]
             .filter((anak) => !anak.matches('[data-ringkas-isi]'))
-            .forEach((anak) => pengamat.observe(anak));
+            .forEach((anak) => amati(anak, artikel));
+
+        // Tinggi daftar acuan berubah bila judul di dalamnya membungkus ulang (ukuran layar, huruf, terjemahan).
+        const acuan = acuanDari(artikel);
+
+        if (acuan) {
+            amati(acuan, artikel);
+        }
     });
 
     atur(semua);

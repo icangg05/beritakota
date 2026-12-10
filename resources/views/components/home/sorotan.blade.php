@@ -1,4 +1,7 @@
-{{-- Blok satu besar + empat kecil: berita utama dengan ringkasan, lalu daftar di kanan. --}}
+{{-- Blok satu besar + empat kecil: berita utama dengan ringkasan, lalu daftar di kanan.
+     Selama daftar berada di kanan, ringkasan berita utama berakhir paling bawah sejajar tepi bawah sampul terakhir
+     daftar itu: initRingkasan (resources/js/app.js) menghitung jumlah barisnya (data-ringkas-acuan = id daftar).
+     Di HP (daftar di bawah) ringkasan tampil utuh; tanpa JavaScript berlaku batas 4 baris dari CSS. --}}
 @props(['category', 'posts'])
 
 @php
@@ -11,7 +14,7 @@
   <x-berita.judul-blok :title="$category->name" :url="$category->url()" :id="$headingId" />
 
   <div class="grid gap-[30px] md:grid-cols-2 md:gap-4">
-    <article>
+    <article @if ($rest->isNotEmpty()) data-ringkas data-ringkas-acuan="{{ $headingId }}-daftar" @endif>
       <a href="{{ $lead->url() }}" tabindex="-1" aria-hidden="true" class="block">
         <img src="{{ $lead->thumbUrl(960) }}" alt="{{ $lead->title }}" loading="lazy"
           class="tepi-sampul aspect-[12/7] w-full rounded-[5px] bg-garis object-cover object-top dark:bg-dark-garis">
@@ -28,11 +31,11 @@
         <span class="opacity-60" aria-hidden="true">&bull;</span>
         <x-berita.tanggal :news="$lead" :icon="false" />
       </p>
-      <p class="text-[13px] wrap-anywhere text-teks-2 dark:text-gray-300">{{ $lead->excerpt(40) }}</p>
+      <p data-ringkas-isi class="text-[13px] leading-[1.5] wrap-anywhere text-teks-2 md:line-clamp-4 dark:text-gray-300">{{ $lead->excerpt(40) }}</p>
     </article>
 
     @if ($rest->isNotEmpty())
-      <div class="grid content-start gap-3">
+      <div id="{{ $headingId }}-daftar" class="grid content-start gap-3">
         @foreach ($rest as $item)
           <x-berita.baris :news="$item" radius="rounded-[5px]" />
         @endforeach

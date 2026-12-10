@@ -22,7 +22,7 @@ class Post extends Model
 
     /** @var array<string, string> */
     public const SOURCES = [
-        self::SOURCE_MANUAL => 'Input langsung',
+        self::SOURCE_MANUAL => 'Ditulis di portal',
         self::SOURCE_WORDPRESS => 'Sistem lama',
     ];
 

@@ -723,7 +723,7 @@ class ImporWordpressTest extends TestCase
         $lama = Post::factory()->create(['title' => 'Berita dari situs lama', 'source' => Post::SOURCE_WORDPRESS, 'source_id' => 9]);
 
         Livewire::test(PostIndex::class)
-            ->assertSee('Input langsung')
+            ->assertSee('Ditulis di portal')
             ->assertSee('Sistem lama')
             ->set('sumber', Post::SOURCE_WORDPRESS)
             ->assertSee($lama->title)

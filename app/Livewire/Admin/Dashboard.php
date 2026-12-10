@@ -26,6 +26,7 @@ class Dashboard extends Component
         $posts = Post::query()->tap($milik);
         $jumlahDraf = Post::drafts()->tap($milik)->count();
         $ketDraf = $jumlahDraf > 0 ? ' · '.number_format($jumlahDraf, 0, ',', '.').' draf' : '';
+        $hariPopuler = (int) config('app.populer.hari');
 
         return view('livewire.admin.dashboard', [
             // Tiap angka membawa ikon, keterangan, dan tujuan tautan (null bila pengguna tak berhak membuka halamannya).
@@ -50,8 +51,18 @@ class Dashboard extends Component
                 ->get(['id', 'name', 'slug']),
             // Draf ikut tampil (berlencana) supaya tulisan yang belum selesai mudah dilanjutkan.
             'latestPosts' => (clone $posts)->withDrafts()->with(['user:id,name', 'categories:id,name'])->latestFirst()->limit(5)->get(),
-            // Hanya berita yang sudah pernah dibaca; tanpa kunjungan, peringkat tidak bermakna.
-            'popularPosts' => (clone $posts)->where('views', '>', 0)->orderByDesc('views')->limit(5)->get(['id', 'title', 'slug', 'views', 'shares']),
+            // Populer 30 hari terakhir: paling banyak dibaca di antara berita yang terbit dalam rentang itu, seperti blok
+            // Terpopuler di situs tetapi tanpa cadangan 31-60 hari, supaya isinya sesuai judul kartu. Yang disimpan
+            // hanya jumlah dibaca, bukan kapan dibacanya, jadi rentangnya dihitung dari tanggal terbit. Hanya berita
+            // yang sudah pernah dibaca; tanpa kunjungan, peringkat tidak bermakna.
+            'hariPopuler' => $hariPopuler,
+            'popularPosts' => (clone $posts)
+                ->where('created_at', '>=', now()->subDays($hariPopuler))
+                ->where('views', '>', 0)
+                ->orderByDesc('views')
+                ->latestFirst()
+                ->limit(5)
+                ->get(['id', 'title', 'slug', 'views', 'shares']),
         ]);
     }
 }
