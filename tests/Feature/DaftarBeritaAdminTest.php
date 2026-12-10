@@ -199,7 +199,10 @@ class DaftarBeritaAdminTest extends TestCase
             $this->get($alamat)->assertOk()->assertDontSee('target="_blank"', false);
         }
 
-        $this->get('/admin')->assertSee('href="'.route('home').'" class="adm-sisi__item"', false);
+        // Lihat situs ada di sidebar dan di bilah atas HP.
+        $this->get('/admin')
+            ->assertSee('href="'.route('home').'" class="adm-sisi__item"', false)
+            ->assertSee('href="'.route('home').'" class="adm-tombol-ikon" aria-label="Lihat situs"', false);
         $this->get('/admin/posts')->assertSee('href="'.$post->url().'" aria-label', false);
         $this->get('/admin/categories')->assertSee('href="'.$kategori->url().'">', false);
         // Form berita masih punya tautan tab baru untuk alamat di dalam isi berita; tombol "Lihat di situs" tidak.

@@ -51,10 +51,14 @@
   <div @class(['adm-kerangka', 'adm-kerangka--mini' => $mini]) x-data="{ menu: false }" x-bind:class="{ 'adm-kerangka--laci': menu }"
     x-effect="document.documentElement.classList.toggle('adm-laci-terbuka', menu); if (menu) $nextTick(() => $refs.sisi.querySelector('a')?.focus())"
     x-on:keydown.escape.window="if (menu) { menu = false; $refs.tombolMenu.focus() }" x-on:livewire:navigated.window="menu = false">
-    {{-- Bilah atas hanya ada di bawah 64rem: merek, Tulis berita, dan tombol pembuka laci. --}}
+    {{-- Bilah atas hanya ada di bawah 64rem: merek, Lihat situs, Tulis berita, dan tombol pembuka laci. Lihat situs
+         berupa ikon dan, seperti di sidebar, dibuka di tab yang sama. --}}
     <header class="adm-atas">
       <x-admin.merek />
       <div class="adm-atas__aksi">
+        <a href="{{ route('home') }}" class="adm-tombol-ikon" aria-label="Lihat situs" title="Lihat situs">
+          <x-ikon name="external-link" />
+        </a>
         <a href="{{ route('admin.posts.create') }}" wire:navigate class="adm-atas__tulis"
           @if (request()->routeIs('admin.posts.create')) aria-current="page" @endif>
           <x-ikon name="plus" /> <span>Tulis berita</span>
