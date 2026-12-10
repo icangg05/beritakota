@@ -197,6 +197,8 @@
                 &middot; {{ $angka($media['gagal']) }} gagal diunduh
               @endif
             </p>
+            {{-- Diperbarui tiap langkah (beberapa berita) selesai. --}}
+            <x-admin.perkiraan-waktu :waktu="$waktuMedia" />
           @endif
 
           @if ($statusMedia === Impor::SELESAI && $jumlahTertunda > 0)
@@ -312,6 +314,8 @@
               &middot; halaman {{ $halaman }} dari {{ $totalHalaman }}
             @endif
           </p>
+          {{-- Perkiraan dari rata-rata waktu per berita sejauh ini; diperbarui tiap halaman selesai. --}}
+          <x-admin.perkiraan-waktu :waktu="$waktu" />
 
           @if ($galat)
             <div class="adm-pemberitahuan" role="alert">

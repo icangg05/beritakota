@@ -3852,6 +3852,22 @@ li:nth-child(3) .adm-peringkat {
   font-weight: 600;
 }
 
+/* Perkiraan sisa waktu dan jam selesai di bawah bilah kemajuan pengambilan. */
+.adm-impor-waktu {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-impor-waktu .lucide {
+  flex: none;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  color: var(--tautan);
+}
+
 .adm-info {
   display: flex;
   align-items: flex-start;

@@ -13,15 +13,23 @@ pasangGambarBawaan();
 const KUNCI_TEMA = 'currentTheme';
 
 /** Tema terang bawaan; gelap hanya bila dipilih lewat pengalih di sidebar atau tombol tema situs publik. */
-function terapkanTema() {
-    let tema = 'terang';
+function temaTersimpan() {
     try {
-        tema = localStorage.getItem(KUNCI_TEMA) === 'dark' ? 'gelap' : 'terang';
-    } catch {}
-    document.documentElement.dataset.tema = tema;
+        return localStorage.getItem(KUNCI_TEMA) === 'dark' ? 'gelap' : 'terang';
+    } catch {
+        return 'terang';
+    }
 }
 
-// wire:navigate mengganti <html> attributes dari respons server: pasang ulang tema setiap pindah halaman.
+function terapkanTema() {
+    document.documentElement.dataset.tema = temaTersimpan();
+}
+
+// wire:navigate menimpa atribut <html> dengan milik respons server (data-tema="terang") lalu baru membangun komponen
+// Alpine di halaman baru. Tema dipasang ulang tepat setelah halaman ditukar (onSwap), sebelum Alpine berjalan, supaya
+// halaman tidak sempat berkedip terang dan pengalih tema (temaAdmin) dibuat dengan tema yang benar. Ini berlaku juga
+// untuk tombol kembali/maju; livewire:navigated tinggal sebagai cadangan.
+document.addEventListener('livewire:navigating', (e) => e.detail?.onSwap?.(terapkanTema));
 document.addEventListener('livewire:navigated', terapkanTema);
 
 // Tema diganti di tab lain (panel atau situs publik): ikuti langsung.
@@ -39,7 +47,9 @@ Alpine.data('richEditor', richEditor);
 Alpine.data('jagaPerubahan', jagaPerubahan);
 
 Alpine.data('temaAdmin', () => ({
-    gelap: document.documentElement.dataset.tema === 'gelap',
+    // Dibaca dari penyimpanan, bukan dari <html data-tema>, yang sesaat setelah wire:navigate masih bernilai bawaan
+    // server; ikon dan label pengalih dulu selalu kembali ke "Tema gelap" setiap pindah halaman.
+    gelap: temaTersimpan() === 'gelap',
     init() {
         // Ikon dan label pengalih ikut berubah bila tema diganti di tab lain.
         this.ikutiTabLain = (e) => {

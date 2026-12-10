@@ -55,12 +55,21 @@ Alpine.data('mobileSearch', (endpoint) => ({
  | Kategori menu utama berderet satu baris. Yang tidak muat (nama panjang, layar lebih sempit, teks hasil
  | terjemahan) turun ke baris kedua dan terpotong oleh CSS; di sini dihitung berapa yang masih muat supaya
  | sisanya muncul di panel "Lainnya" bersama kategori di luar menu utama.
+ |
+ | Dengan tetikus, panel terbuka begitu tombol "Lainnya" disorot dan tertutup sesaat (JEDA_TUTUP_MENU) setelah penunjuk
+ | keluar dari tombol dan panelnya; jedanya menahan panel tetap terbuka saat penunjuk melintas ke panel atau keluar
+ | sekejap. Klik pada tombol yang panelnya baru dibuka sorotan tidak menutupnya lagi. Sentuhan (tap juga memicu
+ | pointerenter) dan papan ketik tetap membuka dan menutup lewat klik.
  * ------------------------------------------------------------------ */
+const JEDA_TUTUP_MENU = 250;
+
 Alpine.data('menuKategori', ({ jumlah, aktif, aktifLain, adaLain }) => ({
     buka: false,
     jumlah,
     adaLain,
     muat: jumlah,
+    dariSorot: false,
+    jedaTutup: null,
 
     // Tombol "Lainnya" ikut bertanda aktif bila kategori yang sedang dibuka ada di dalam panelnya.
     get lainAktif() {
@@ -72,6 +81,41 @@ Alpine.data('menuKategori', ({ jumlah, aktif, aktifLain, adaLain }) => ({
             this.buka = false;
             this.$refs.tombol.focus();
         }
+    },
+
+    klik() {
+        const baruDisorot = this.buka && this.dariSorot;
+
+        this.dariSorot = false;
+
+        if (!baruDisorot) {
+            this.buka = !this.buka;
+        }
+    },
+
+    sorot(event) {
+        if (event.pointerType !== 'mouse') {
+            return;
+        }
+
+        clearTimeout(this.jedaTutup);
+
+        if (!this.buka) {
+            this.buka = true;
+            this.dariSorot = true;
+        }
+    },
+
+    lepas(event) {
+        if (event.pointerType !== 'mouse') {
+            return;
+        }
+
+        clearTimeout(this.jedaTutup);
+        this.jedaTutup = setTimeout(() => {
+            this.buka = false;
+            this.dariSorot = false;
+        }, JEDA_TUTUP_MENU);
     },
 
     init() {
@@ -623,8 +667,64 @@ function initRingkasan() {
     atur(semua);
 }
 
+/* ------------------------------------------------------------------
+ | Kemajuan membaca di halaman berita (bilah di components/site-header.blade.php, frontend/post.blade.php)
+ |
+ | Bilah tipis di tepi bawah kepala lengket memanjang dari kosong sampai penuh selama berita dibaca: kosong selama
+ | awal berita belum sampai di bawah kepala, penuh begitu akhir isi berita (sebelum kanal resmi dan berita terkait)
+ | terlihat di bawah layar. Berita yang seluruh isinya sudah terlihat tanpa menggulir langsung penuh. Diukur ulang
+ | setiap bingkai guliran, saat ukuran layar berubah, dan saat tinggi isi berubah (gambar selesai dimuat). Panjangnya
+ | lewat properti scale (bukan width), jadi tidak memicu tata letak ulang.
+ * ------------------------------------------------------------------ */
+function initKemajuanBaca() {
+    const bilah = document.querySelector('[data-kemajuan-baca]');
+    const artikel = document.querySelector('[data-baca]');
+    const isi = artikel?.querySelector('[data-baca-isi]');
+
+    if (!bilah || !isi) {
+        return;
+    }
+
+    const kepala = document.querySelector('[data-kepala]');
+    let terpasang = null;
+    let terjadwal = false;
+
+    const perbarui = () => {
+        terjadwal = false;
+
+        // Kotak <header> tetap 55px walau bilahnya mengecil (initKepala), jadi tingginya tidak berubah saat digulir.
+        const bawahKepala = kepala?.offsetHeight ?? 0;
+        const awal = artikel.getBoundingClientRect().top;
+        const akhir = isi.getBoundingClientRect().bottom;
+        const jarak = akhir - awal - window.innerHeight + bawahKepala;
+        const kemajuan =
+            jarak > 0
+                ? Math.min(Math.max((bawahKepala - awal) / jarak, 0), 1)
+                : Number(akhir <= window.innerHeight);
+        const nilai = kemajuan.toFixed(4);
+
+        if (nilai !== terpasang) {
+            terpasang = nilai;
+            bilah.style.scale = `${nilai} 1`;
+        }
+    };
+
+    const jadwalkan = () => {
+        if (!terjadwal) {
+            terjadwal = true;
+            requestAnimationFrame(perbarui);
+        }
+    };
+
+    perbarui();
+    window.addEventListener('scroll', jadwalkan, { passive: true });
+    window.addEventListener('resize', jadwalkan, { passive: true });
+    new ResizeObserver(jadwalkan).observe(isi);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initKepala();
+    initKemajuanBaca();
     initRingkasan();
     initCarousels();
     initClock();

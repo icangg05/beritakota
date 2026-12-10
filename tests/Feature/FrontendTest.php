@@ -418,6 +418,18 @@ class FrontendTest extends TestCase
         $this->get('/berita-singkat')->assertOk()->assertSeeInOrder(['fa-book-open', '1 menit baca'], false);
     }
 
+    public function test_reading_progress_bar_only_on_post_pages(): void
+    {
+        Post::factory()->create(['slug' => 'berita-dibaca', 'content' => '<p>Isi.</p>']);
+
+        // Bilah di kepala dan awal-akhir yang diukur initKemajuanBaca (resources/js/app.js).
+        $this->get('/berita-dibaca')->assertOk()
+            ->assertSeeInOrder(['data-kepala', 'data-kemajuan-baca', 'data-baca', 'data-baca-isi'], false);
+
+        $this->get('/')->assertOk()->assertDontSee('data-kemajuan-baca', false);
+        $this->get('/search?q=isi')->assertOk()->assertDontSee('data-kemajuan-baca', false);
+    }
+
     public function test_post_page_marks_cover_and_content_for_the_image_viewer(): void
     {
         Post::factory()->create(['slug' => 'berita-bergambar', 'content' => '<p>Isi.</p>']);

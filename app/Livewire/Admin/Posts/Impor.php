@@ -30,6 +30,10 @@ use Throwable;
  * situs lama: yang diambil sebelum gambar ikut diunduh, atau yang unduhannya gagal (App\Support\MediaWordpress).
  * Berita yang masih menaut ke situs lama didaftar di kartu itu, lengkap dengan berkas yang gagal dan sebabnya.
  *
+ * Selama kedua proses berjalan tampil perkiraan sisa waktu dan jam selesainya, dari rata-rata waktu per berita sejauh
+ * ini (lihat keteranganWaktu()); jeda saat dihentikan tidak ikut dihitung. Setelah selesai tampil lama prosesnya dan
+ * jam selesainya.
+ *
  * Begitu pengambilan selesai dan ada berita yang diperbarui, gambar dan berkas yang tidak lagi dipakai berita mana
  * pun langsung dibersihkan (MediaTakTerpakai::sapuSetelahImpor), supaya berkas yang diganti atau dicabut di situs
  * lama tidak menumpuk di portal.
@@ -43,6 +47,10 @@ class Impor extends Component
     public const BERHENTI = 'berhenti';
 
     public const SELESAI = 'selesai';
+
+    private const PROSES_IMPOR = 'impor';
+
+    private const PROSES_MEDIA = 'media';
 
     /** Baris riwayat terbaru yang disimpan (ikut bolak-balik di snapshot Livewire). */
     private const MAKS_LOG = 300;
@@ -114,6 +122,16 @@ class Impor extends Component
 
     #[Locked]
     public ?string $galat = null;
+
+    /**
+     * Pewaktu tiap proses (PROSES_IMPOR = pengambilan, PROSES_MEDIA = "Unduh gambar"): lama berjalan (milidetik)
+     * sebelum giliran yang sekarang, kapan giliran yang sekarang mulai (milidetik Unix; 0 bila sedang tidak berjalan),
+     * dan kapan prosesnya selesai (detik Unix). Jeda saat dihentikan tidak dihitung; lihat hentikanPewaktu().
+     *
+     * @var array<string, array{lama: int, sejak: int, selesai: ?int}>
+     */
+    #[Locked]
+    public array $pewaktu = [];
 
     /**
      * Hasil pembersihan media tak terpakai di akhir pengambilan: jumlah berkas dan bitanya. Null bila tidak
@@ -226,9 +244,11 @@ class Impor extends Component
         $this->dibersihkan = null;
         // Hasil "Unduh gambar" sebelumnya tidak berlaku lagi: berita baru bisa menambah yang perlu dicoba.
         $this->statusMedia = '';
+        unset($this->pewaktu[self::PROSES_MEDIA]);
         // Angka Cek jumlah berubah begitu berita mulai diambil.
         $this->lupakanCek();
         $this->status = self::BERJALAN;
+        $this->mulaiPewaktu(self::PROSES_IMPOR, dariAwal: true);
 
         $this->langkah();
     }
@@ -247,6 +267,7 @@ class Impor extends Component
     {
         if ($this->status === self::BERJALAN) {
             $this->status = self::BERHENTI;
+            $this->hentikanPewaktu(self::PROSES_IMPOR);
         }
     }
 
@@ -261,6 +282,7 @@ class Impor extends Component
 
         $this->galat = null;
         $this->status = self::BERJALAN;
+        $this->mulaiPewaktu(self::PROSES_IMPOR);
         $this->langkah();
     }
 
@@ -275,6 +297,7 @@ class Impor extends Component
 
         $this->media = ['total' => Post::withDrafts()->withPendingMedia()->count(), 'diproses' => 0, 'terakhir' => 0] + $this->mediaKosong();
         $this->statusMedia = self::BERJALAN;
+        $this->mulaiPewaktu(self::PROSES_MEDIA, dariAwal: true);
 
         $this->langkahMedia();
     }
@@ -293,6 +316,7 @@ class Impor extends Component
     {
         if ($this->statusMedia === self::BERJALAN) {
             $this->statusMedia = self::BERHENTI;
+            $this->hentikanPewaktu(self::PROSES_MEDIA);
         }
     }
 
@@ -305,6 +329,7 @@ class Impor extends Component
         }
 
         $this->statusMedia = self::BERJALAN;
+        $this->mulaiPewaktu(self::PROSES_MEDIA);
         $this->langkahMedia();
     }
 
@@ -317,6 +342,8 @@ class Impor extends Component
             // Menurut ID, sama dengan urutan "Unduh gambar" memprosesnya.
             'tertunda' => Post::withDrafts()->withPendingMedia()->orderBy('id')->limit(self::MAKS_TERTUNDA)->get(['id', 'title', 'source_url']),
             'persen' => $this->total > 0 ? min(100, (int) floor($this->diproses / $this->total * 100)) : ($this->status === self::SELESAI ? 100 : 0),
+            'waktu' => $this->keteranganWaktu(self::PROSES_IMPOR, $this->status, $this->diproses, $this->total),
+            'waktuMedia' => $this->keteranganWaktu(self::PROSES_MEDIA, $this->statusMedia, $this->media['diproses'] ?? 0, $this->media['total'] ?? 0),
         ]);
     }
 
@@ -334,6 +361,7 @@ class Impor extends Component
         } catch (RuntimeException $e) {
             $this->galat = $e->getMessage();
             $this->status = self::BERHENTI;
+            $this->hentikanPewaktu(self::PROSES_IMPOR);
 
             return;
         }
@@ -375,6 +403,7 @@ class Impor extends Component
 
         if ($hasilHalaman['berita'] === [] || $habis) {
             $this->status = self::SELESAI;
+            $this->hentikanPewaktu(self::PROSES_IMPOR, selesai: true);
 
             // Berita yang diperbarui melepas gambar dan berkas lamanya: dibersihkan sekarang, tidak menunggu
             // pembersihan harian.
@@ -425,11 +454,109 @@ class Impor extends Component
 
         if ($berita->count() < self::MEDIA_PER_LANGKAH) {
             $this->statusMedia = self::SELESAI;
+            $this->hentikanPewaktu(self::PROSES_MEDIA, selesai: true);
 
             return;
         }
 
         $this->js('$wire.lanjutMedia()');
+    }
+
+    /**
+     * Keterangan waktu di kartu proses. Berjalan: perkiraan sisa dan jam selesai. Dihentikan: perkiraan sisa bila
+     * dilanjutkan. Selesai: lama proses dan jam selesai. Perkiraan memakai rata-rata waktu per berita sejauh ini, jadi
+     * baru ada setelah langkah pertama, dan tidak ada bila jumlah totalnya tidak diketahui (situs lama tidak mengirim
+     * X-WP-Total).
+     *
+     * @return array{sisa: ?string, selesai: ?string, lama: ?string}|null
+     */
+    private function keteranganWaktu(string $proses, string $status, int $diproses, int $total): ?array
+    {
+        $pewaktu = $this->pewaktu[$proses] ?? null;
+
+        if ($pewaktu === null) {
+            return null;
+        }
+
+        $sekarang = now();
+        $lamaMs = $pewaktu['lama'] + ($pewaktu['sejak'] > 0 ? max(0, $sekarang->getTimestampMs() - $pewaktu['sejak']) : 0);
+
+        if ($status === self::SELESAI) {
+            return $pewaktu['selesai'] === null ? null : [
+                'sisa' => null,
+                'selesai' => self::jamTeks(Carbon::createFromTimestamp($pewaktu['selesai'], $sekarang->getTimezone())),
+                'lama' => self::lamaTeks((int) round($lamaMs / 1000)),
+            ];
+        }
+
+        if ($diproses === 0 || $total <= $diproses) {
+            return null;
+        }
+
+        $sisa = (int) round($lamaMs / $diproses * ($total - $diproses) / 1000);
+
+        return [
+            'sisa' => self::lamaTeks($sisa),
+            'selesai' => $status === self::BERJALAN ? self::jamTeks($sekarang->copy()->addSeconds($sisa)) : null,
+            'lama' => null,
+        ];
+    }
+
+    /** "kurang dari 1 menit", "6 menit", "1 jam 5 menit". */
+    private static function lamaTeks(int $detik): string
+    {
+        if ($detik < 60) {
+            return 'kurang dari 1 menit';
+        }
+
+        $menit = (int) round($detik / 60);
+        $jam = intdiv($menit, 60);
+        $menit %= 60;
+
+        return trim(($jam > 0 ? "{$jam} jam " : '').($menit > 0 || $jam === 0 ? "{$menit} menit" : ''));
+    }
+
+    /** "pukul 14.32"; diberi "besok" atau tanggalnya bila bukan hari ini. */
+    private static function jamTeks(Carbon $waktu): string
+    {
+        $jam = 'pukul '.$waktu->format('H.i');
+
+        return match (true) {
+            $waktu->isToday() => $jam,
+            $waktu->isTomorrow() => 'besok '.$jam,
+            default => $waktu->translatedFormat('j M Y').' '.$jam,
+        };
+    }
+
+    /** Mulai giliran berjalan; dariAwal = proses baru, lama giliran sebelumnya dibuang. */
+    private function mulaiPewaktu(string $proses, bool $dariAwal = false): void
+    {
+        $this->pewaktu[$proses] = [
+            'lama' => $dariAwal ? 0 : ($this->pewaktu[$proses]['lama'] ?? 0),
+            'sejak' => now()->getTimestampMs(),
+            'selesai' => null,
+        ];
+    }
+
+    /** Tambahkan giliran berjalan yang baru berakhir (dihentikan, galat, atau selesai) ke lama proses. */
+    private function hentikanPewaktu(string $proses, bool $selesai = false): void
+    {
+        if (! isset($this->pewaktu[$proses])) {
+            return;
+        }
+
+        $pewaktu = $this->pewaktu[$proses];
+
+        if ($pewaktu['sejak'] > 0) {
+            $pewaktu['lama'] += max(0, now()->getTimestampMs() - $pewaktu['sejak']);
+            $pewaktu['sejak'] = 0;
+        }
+
+        if ($selesai) {
+            $pewaktu['selesai'] = now()->getTimestamp();
+        }
+
+        $this->pewaktu[$proses] = $pewaktu;
     }
 
     private function catat(array $hasil): void

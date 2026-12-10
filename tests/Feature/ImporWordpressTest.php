@@ -13,8 +13,10 @@ use App\Support\MediaTakTerpakai;
 use App\Support\PengaturanUnggah;
 use App\Support\SumberWordpress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -313,6 +315,46 @@ class ImporWordpressTest extends TestCase
         // Hanya berita hasil impor yang disentuh.
         $this->assertStringContainsString(self::SITUS, $manual->fresh()->content);
         $this->assertSame(0, Post::query()->withPendingMedia()->count());
+    }
+
+    public function test_download_progress_shows_remaining_time_and_finish_time_without_counting_pauses(): void
+    {
+        foreach (range(1, 7) as $id) {
+            Post::factory()->create([
+                'source' => Post::SOURCE_WORDPRESS,
+                'source_id' => $id,
+                'pending_media' => 1,
+                'image' => self::SITUS."/wp-content/uploads/2026/10/sampul-{$id}.jpg",
+            ]);
+        }
+
+        // Tiap berita makan waktu 30 detik (saat sampulnya diunduh).
+        Event::listen(RequestSending::class, function (RequestSending $event) {
+            if (str_contains($event->request->url(), '/sampul-')) {
+                $this->travel(30)->seconds();
+            }
+        });
+
+        $komponen = Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class)
+            // 10.01.30: 3 berita dalam 90 detik, sisa 4 berita ≈ 2 menit.
+            ->call('unduhMedia')
+            ->assertSet('media.diproses', 3)
+            ->assertSee('Perkiraan sisa 2 menit')
+            ->assertSee('selesai sekitar pukul 10.03')
+            ->call('hentikanMedia')
+            ->assertSee('Perkiraan sisa 2 menit bila dilanjutkan')
+            ->assertDontSee('selesai sekitar');
+
+        $this->travel(10)->minutes();
+
+        $komponen->call('lanjutkanMedia')
+            ->assertSee('Perkiraan sisa kurang dari 1 menit')
+            ->assertSee('selesai sekitar pukul 10.13')
+            ->call('lanjutMedia')
+            ->assertSet('statusMedia', Impor::SELESAI)
+            ->assertSee('Lama proses 4 menit')
+            ->assertSee('selesai pukul 10.13')
+            ->assertDontSee('Perkiraan sisa');
     }
 
     public function test_copied_images_are_reused_when_the_post_is_updated_after_the_old_site_lost_them(): void
@@ -699,6 +741,46 @@ class ImporWordpressTest extends TestCase
             ->call('lanjutkan')
             ->assertSet('status', Impor::SELESAI)
             ->assertSet('hitung.baru', 2);
+    }
+
+    public function test_progress_shows_remaining_time_and_finish_time_without_counting_pauses(): void
+    {
+        // 4 halaman × 3 berita; tiap halaman API makan waktu 30 detik (10 detik per berita).
+        Http::fake([self::API.'/posts*' => function (Request $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+            $awal = ((int) $q['page'] - 1) * 3;
+            $this->travel(30)->seconds();
+
+            return Http::response(
+                [$this->pos($awal + 1), $this->pos($awal + 2), $this->pos($awal + 3)],
+                200,
+                ['X-WP-Total' => 12, 'X-WP-TotalPages' => 4],
+            );
+        }]);
+
+        $komponen = Livewire::actingAs(User::factory()->admin()->create())->test(Impor::class)
+            ->set('dari', '2026-11-01')->set('sampai', '2026-11-30')
+            // 10.00.30: 3 berita dalam 30 detik, sisa 9 berita ≈ 90 detik.
+            ->call('mulai')
+            ->assertSee('Perkiraan sisa 2 menit')
+            ->assertSee('selesai sekitar pukul 10.02')
+            ->call('hentikan')
+            ->assertSee('Perkiraan sisa 2 menit bila dilanjutkan')
+            ->assertDontSee('selesai sekitar');
+
+        // Jeda 10 menit tidak ikut dihitung: tetap 10 detik per berita.
+        $this->travel(10)->minutes();
+
+        $komponen->call('lanjutkan')
+            ->assertSee('Perkiraan sisa 1 menit')
+            ->assertSee('selesai sekitar pukul 10.12')
+            ->call('lanjut')
+            ->assertSee('Perkiraan sisa kurang dari 1 menit')
+            ->call('lanjut')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSee('Lama proses 2 menit')
+            ->assertSee('selesai pukul 10.12')
+            ->assertDontSee('Perkiraan sisa');
     }
 
     public function test_remote_cover_is_never_deleted_from_local_storage(): void

@@ -271,8 +271,8 @@
     {{-- Tanggal & jam WITA --}}
     <x-top-nav />
 
-    {{-- Logo | menu kategori | tema | cari --}}
-    <x-site-header :navLinks="$navLinks" />
+    {{-- Logo | menu kategori | tema | cari; halaman berita (type article) ditambah bilah kemajuan membaca. --}}
+    <x-site-header :navLinks="$navLinks" :bacaan="$type === 'article'" />
 
     <main id="isi" class="flex-1">
       {{ $slot }}

@@ -50,8 +50,9 @@
     <x-banner jenis="lebar" class="mb-5" :malas="false" />
 
     {{-- data-penampil-lingkup: sampul dan gambar di isi berita bisa diklik untuk dibuka di penampil gambar
-         (components/berita/penampil, resources/js/penampil.js). --}}
-    <article data-view-url="{{ route('posts.view', $post) }}" data-penampil-lingkup>
+         (components/berita/penampil, resources/js/penampil.js). data-baca dan data-baca-isi: awal dan akhir yang
+         diukur bilah kemajuan membaca di kepala (initKemajuanBaca di resources/js/app.js). --}}
+    <article data-view-url="{{ route('posts.view', $post) }}" data-penampil-lingkup data-baca>
       <h1 class="mb-[15px] text-2xl leading-[1.2] font-bold text-teks lg:text-[30px] dark:text-gray-100">
         {{ $post->title }}
       </h1>
@@ -143,7 +144,7 @@
       @endif
 
       {{-- Isi berita --}}
-      <div data-penampil-isi
+      <div data-penampil-isi data-baca-isi
         class="prose prose-base mt-5 max-w-none text-base leading-[1.65] lg:text-[17px] dark:prose-invert prose-headings:font-bold prose-a:font-medium">
         {!! $contentWithAlsoRead ?? $content !!}
         @if ($alsoRead && $contentWithAlsoRead === null)

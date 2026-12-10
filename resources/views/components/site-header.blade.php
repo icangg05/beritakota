@@ -1,4 +1,4 @@
-@props(['navLinks'])
+@props(['navLinks', 'bacaan' => false])
 
 @php
   $iconButton =
@@ -43,7 +43,15 @@
      tembus pandang dan tidak menangkap klik (pointer-events-none). Logo diperkecil dengan skala, bukan tinggi,
      supaya lebar deret menu tidak berubah dan butir menu tidak pindah keluar-masuk panel "Lainnya". --}}
 <header data-kepala class="permukaan-gelap pointer-events-none sticky top-0 z-50 h-[55px]">
-  <div class="pointer-events-auto bg-kota shadow-kepala dark:shadow-black/60">
+  <div class="pointer-events-auto relative bg-kota shadow-kepala dark:shadow-black/60">
+    {{-- Halaman berita: bilah kemajuan membaca di tepi bawah bilah navy, ikut naik saat kepala mengecil. Panjangnya
+         diisi initKemajuanBaca (resources/js/app.js) lewat properti scale; tanpa JavaScript tetap kosong. Biru muda
+         supaya tidak tertukar dengan garis bawah putih menu aktif. --}}
+    @if ($bacaan)
+      <div data-kemajuan-baca aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[3px] origin-left scale-x-0 bg-aksi-terang rtl:origin-right">
+      </div>
+    @endif
     <div
       class="relative mx-auto flex h-[calc(55px-11px*var(--ciut,0))] max-w-[1200px] items-center pl-5 pr-2 transition-[height] duration-150 ease-out motion-reduce:transition-none lg:pr-3">
       {{-- Logo --}}
@@ -71,8 +79,11 @@
             @endforeach
           </ul>
 
-          <div class="relative h-full shrink-0" x-show="adaLain || muat < jumlah" @if ($lainnya->isEmpty()) x-cloak @endif>
-            <button type="button" x-ref="tombol" x-on:click="buka = !buka" aria-haspopup="true"
+          {{-- Tetikus: panel terbuka saat tombol disorot dan tertutup sesaat setelah penunjuk keluar dari tombol dan
+               panel (sorot/lepas di menuKategori). Sentuhan dan papan ketik lewat klik. --}}
+          <div class="relative h-full shrink-0" x-show="adaLain || muat < jumlah" @if ($lainnya->isEmpty()) x-cloak @endif
+            x-on:pointerenter="sorot($event)" x-on:pointerleave="lepas($event)">
+            <button type="button" x-ref="tombol" x-on:click="klik()" aria-haspopup="true"
               aria-controls="menu-lainnya" aria-expanded="false" x-bind:aria-expanded="buka.toString()"
               x-bind:data-aktif="lainAktif" @if ($aktifLain) data-aktif="true" @endif
               class="group {{ $menuItem }} {{ $menuDiam }} aria-expanded:bg-kota-tekan aria-expanded:text-white data-aktif:bg-kota-tekan data-aktif:text-white data-aktif:shadow-[inset_0_-3px_0_#fff]">
