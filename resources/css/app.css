@@ -411,6 +411,60 @@
   }
 }
 
+/* Grafik penghitung kunjungan di kaki (components/footer, resources/js/kunjungan.js): empat batang biru muda yang
+   naik-turun seperti grafik penghitung Histats lama. Tinggi tiap batang diatur lewat --rendah dan --tinggi (skala
+   0 sampai 1 dari 20px), gerakannya lewat --lama dan --tunda (tunda negatif: batang sudah di tengah gerak saat
+   tampil, jadi tidak mulai serempak). Gerak minimal: batang diam setinggi --rendah. */
+.grafik-batang {
+  width: 4px;
+  height: 1.25rem;
+  border-radius: 1px 1px 0 0;
+  background: var(--color-aksi-terang);
+  transform-origin: bottom;
+  scale: 1 var(--rendah, 0.6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grafik-batang {
+    animation: grafik-goyang var(--lama, 1.2s) ease-in-out var(--tunda, 0s) infinite alternate;
+  }
+}
+
+@keyframes grafik-goyang {
+  from {
+    scale: 1 var(--rendah, 0.6);
+  }
+  to {
+    scale: 1 var(--tinggi, 1);
+  }
+}
+
+/* Kerangka angka kunjungan selama Histats belum mengirim angkanya: bilah putih tipis dengan kilau yang menyapu searah
+   bacaan. Gerak minimal: bilah diam tanpa kilau. */
+.kerangka-kunjungan {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.12) 35%, rgb(255 255 255 / 0.3) 50%, rgb(255 255 255 / 0.12) 65%)
+    0 0 / 300% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kerangka-kunjungan {
+    animation: kerangka-kilau 1.5s ease-in-out infinite;
+  }
+
+  [dir='rtl'] .kerangka-kunjungan {
+    animation-direction: reverse;
+  }
+}
+
+@keyframes kerangka-kilau {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
 /*
   Salin tautan di halaman berita (post.blade.php, Alpine salinTautan): saat tersalin tombol berubah hijau, ikon
   tautan berganti centang yang muncul membesar, tombol memantul sekali, dan label kecil "Tautan disalin" naik di

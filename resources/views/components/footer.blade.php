@@ -28,6 +28,43 @@
         Portal berita resmi Pemerintah Kota Kendari. Informasi langsung dari Pemkot: pengumuman, program, kebijakan,
         dan kegiatan pimpinan daerah.
       </p>
+
+      {{-- Penghitung kunjungan Histats: ID situs sama dengan situs WordPress lama, jadi angkanya melanjutkan statistik
+           lama (config services.histats; kosongkan HISTATS_ID untuk mematikan). Pelacak, angka, dan keadaannya diurus
+           resources/js/kunjungan.js: kerangka berkilau selama memuat (.kerangka-kunjungan di app.css), angka menghitung
+           naik saat siap, blok disembunyikan bila Histats gagal dimuat. Tanpa JavaScript blok tidak tampil. Seperti
+           kotak Histats aslinya, blok menautkan ke halaman statistik Histats (tab baru). Ubin kaca sama dengan logo di
+           daftar Ikuti Kami; batangnya bergoyang (.grafik-batang di app.css). --}}
+      @php($histats = (int) config('services.histats.id'))
+      @if ($histats > 0)
+        <a x-data="kunjungan({{ $histats }})" hidden x-bind:hidden="status === 'gagal'"
+          x-bind:aria-busy="status === 'memuat'" href="https://www.histats.com/viewstats/?sid={{ $histats }}&amp;ccid=1039"
+          target="_blank" rel="noopener" class="group mt-6 inline-flex items-center gap-3 rounded-[6px]">
+          <span class="keping-kaca flex size-10 shrink-0 items-end justify-center gap-[3px] rounded-[6px] pb-[9px]"
+            aria-hidden="true">
+            <span class="grafik-batang" style="--rendah: .45; --tinggi: .9; --lama: 1.1s"></span>
+            <span class="grafik-batang" style="--rendah: .7; --tinggi: .35; --lama: 1.35s; --tunda: -.4s"></span>
+            <span class="grafik-batang" style="--rendah: .3; --tinggi: 1; --lama: .95s; --tunda: -.2s"></span>
+            <span class="grafik-batang" style="--rendah: .85; --tinggi: .5; --lama: 1.25s; --tunda: -.7s"></span>
+          </span>
+          <span class="leading-tight">
+            {{-- Kerangka dan angka berbagi satu baris setinggi teks 1.25rem, jadi pergantiannya tidak menggeser apa pun. --}}
+            <span class="notranslate block text-xl font-bold tracking-[-0.01em] text-white tabular-nums" translate="no"
+              aria-hidden="true">
+              <span x-show="status !== 'siap'" class="kerangka-kunjungan inline-block h-[0.8em] w-[6.5ch] rounded-[3px] align-[-0.05em]"></span>
+              <span x-show="status === 'siap'" x-transition.opacity.duration.200ms x-text="tampil"></span>
+            </span>
+            <span class="mt-1 flex items-center gap-1.5 text-[13px] text-white/80">
+              <span class="underline-offset-2 group-hover:underline">Total kunjungan</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-white/70 transition-[translate,color] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none rtl:group-hover:-translate-x-0.5"
+                aria-hidden="true"></i>
+              <span class="sr-only notranslate" translate="no" x-text="total === null ? ', sedang dimuat' : ': ' + akhir"></span>
+              <span class="sr-only">&nbsp;(buka statistik Histats di tab baru)</span>
+            </span>
+          </span>
+        </a>
+        <noscript><img src="https://sstatic1.histats.com/0.gif?{{ $histats }}&amp;101" alt="" width="1" height="1"></noscript>
+      @endif
     </div>
 
     <div class="flex flex-col md:w-[47%] lg:w-[20%]">
@@ -55,29 +92,6 @@
       <x-sosial ukuran="daftar" />
     </div>
   </div>
-
-  {{-- Penghitung kunjungan Histats, disalin dari widget teks di kolom samping situs WordPress lama (ID dan gaya
-       penghitung sama, jadi angkanya melanjutkan statistik lama). ID dari config services.histats; tampil di semua
-       lingkungan (lokal juga), kosongkan HISTATS_ID untuk mematikan. ID dijadikan angka supaya aman disisipkan ke skrip. min-h-8 menahan tempat setinggi penghitungnya (kanvas 32px)
-       selama skrip histats.com dimuat, supaya kaki halaman tidak bergeser; jaraknya pakai margin karena padding ikut
-       terhitung dalam min-h. notranslate mencegah Google Translate mengubah isinya. --}}
-  @php($histats = (int) config('services.histats.id'))
-  @if ($histats > 0)
-    <div id="histats_counter" class="notranslate mx-5 mt-5 flex min-h-8 justify-center" translate="no"></div>
-    <script>
-      var _Hasync = _Hasync || [];
-      _Hasync.push(['Histats.start', '1,{{ $histats }},4,1039,200,30,00001000']);
-      _Hasync.push(['Histats.fasi', '1']);
-      _Hasync.push(['Histats.track_hits', '']);
-      (function() {
-        var hs = document.createElement('script');
-        hs.async = true;
-        hs.src = 'https://s10.histats.com/js15_as.js';
-        (document.head || document.body).appendChild(hs);
-      })();
-    </script>
-    <noscript><img src="https://sstatic1.histats.com/0.gif?{{ $histats }}&amp;101" alt="" width="1" height="1"></noscript>
-  @endif
 
   <p class="p-5 text-center text-[13px] text-white/90">
     &#169; 2021-{{ now()->year }}

@@ -553,15 +553,22 @@ class FrontendTest extends TestCase
             return $cocok[0];
         };
 
-        // ID dan gaya penghitung sama dengan situs WordPress lama, jadi angkanya melanjutkan statistik lama.
+        // ID situs sama dengan situs WordPress lama, jadi angkanya melanjutkan statistik lama. Pelacak dan angkanya
+        // diurus resources/js/kunjungan.js: kerangka selama memuat, tersembunyi bila Histats gagal dimuat.
         $kaki = $kakiHalaman();
-        $this->assertStringContainsString('<div id="histats_counter"', $kaki);
-        $this->assertStringContainsString("_Hasync.push(['Histats.start', '1,4541039,4,1039,200,30,00001000']);", $kaki);
-        $this->assertStringContainsString('https://s10.histats.com/js15_as.js', $kaki);
+        $this->assertStringContainsString('<a x-data="kunjungan(4541039)" hidden x-bind:hidden="status === \'gagal\'"', $kaki);
+        $this->assertStringContainsString('class="kerangka-kunjungan', $kaki);
+        $this->assertStringContainsString('Total kunjungan', $kaki);
+        // Seperti kotak Histats aslinya, blok menautkan ke halaman statistik Histats.
+        $this->assertStringContainsString('href="https://www.histats.com/viewstats/?sid=4541039&amp;ccid=1039"', $kaki);
         $this->assertStringContainsString('src="https://sstatic1.histats.com/0.gif?4541039&amp;101"', $kaki);
+        // Tanpa #histats_counter, skrip Histats tidak menggambar kotak oranye bawaannya.
+        $this->assertStringNotContainsString('histats_counter', $kaki);
 
         // HISTATS_ID kosong mematikannya.
         config(['services.histats.id' => '']);
-        $this->assertStringNotContainsString('histats', $kakiHalaman());
+        $kaki = $kakiHalaman();
+        $this->assertStringNotContainsString('kunjungan(', $kaki);
+        $this->assertStringNotContainsString('histats', $kaki);
     }
 }

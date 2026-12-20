@@ -5,6 +5,7 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import pasangGambarBawaan from './gambar-bawaan';
 import initPenampil from './penampil';
+import kunjungan from './kunjungan';
 import './ikon';
 
 pasangGambarBawaan();
@@ -338,6 +339,8 @@ Alpine.data('salinTautan', (url) => ({
         this.timer = setTimeout(() => (this.status = ''), 2000);
     },
 }));
+
+Alpine.data('kunjungan', kunjungan);
 
 window.Alpine = Alpine;
 Alpine.start();
