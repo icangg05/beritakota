@@ -41,6 +41,16 @@ return [
         'alias' => ['https://www.kendarikota.go.id/berita', 'https://kendarikota.go.id'],
     ],
 
+    /*
+    | Penghitung kunjungan Histats (histats.com) di kaki halaman situs publik (components/footer). Statistiknya
+    | tersimpan di Histats per ID situs, bukan di database: ID ini sama dengan yang dipakai situs WordPress lama,
+    | jadi hitungannya berlanjut. Tampil di lokal maupun produksi (kunjungan di lokal ikut terhitung); isi
+    | HISTATS_ID= (kosong) di .env untuk mematikannya.
+    */
+    'histats' => [
+        'id' => env('HISTATS_ID', '4541039'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

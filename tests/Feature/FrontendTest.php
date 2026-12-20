@@ -544,4 +544,24 @@ class FrontendTest extends TestCase
             ->assertSee('Allow: /')
             ->assertSee('Sitemap: '.route('sitemap'));
     }
+
+    public function test_histats_counter_in_footer(): void
+    {
+        $kakiHalaman = function (): string {
+            preg_match('#<footer.*?</footer>#s', $this->get('/')->assertOk()->getContent(), $cocok);
+
+            return $cocok[0];
+        };
+
+        // ID dan gaya penghitung sama dengan situs WordPress lama, jadi angkanya melanjutkan statistik lama.
+        $kaki = $kakiHalaman();
+        $this->assertStringContainsString('<div id="histats_counter"', $kaki);
+        $this->assertStringContainsString("_Hasync.push(['Histats.start', '1,4541039,4,1039,200,30,00001000']);", $kaki);
+        $this->assertStringContainsString('https://s10.histats.com/js15_as.js', $kaki);
+        $this->assertStringContainsString('src="https://sstatic1.histats.com/0.gif?4541039&amp;101"', $kaki);
+
+        // HISTATS_ID kosong mematikannya.
+        config(['services.histats.id' => '']);
+        $this->assertStringNotContainsString('histats', $kakiHalaman());
+    }
 }

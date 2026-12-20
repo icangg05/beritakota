@@ -56,6 +56,29 @@
     </div>
   </div>
 
+  {{-- Penghitung kunjungan Histats, disalin dari widget teks di kolom samping situs WordPress lama (ID dan gaya
+       penghitung sama, jadi angkanya melanjutkan statistik lama). ID dari config services.histats; tampil di semua
+       lingkungan (lokal juga), kosongkan HISTATS_ID untuk mematikan. ID dijadikan angka supaya aman disisipkan ke skrip. min-h-8 menahan tempat setinggi penghitungnya (kanvas 32px)
+       selama skrip histats.com dimuat, supaya kaki halaman tidak bergeser; jaraknya pakai margin karena padding ikut
+       terhitung dalam min-h. notranslate mencegah Google Translate mengubah isinya. --}}
+  @php($histats = (int) config('services.histats.id'))
+  @if ($histats > 0)
+    <div id="histats_counter" class="notranslate mx-5 mt-5 flex min-h-8 justify-center" translate="no"></div>
+    <script>
+      var _Hasync = _Hasync || [];
+      _Hasync.push(['Histats.start', '1,{{ $histats }},4,1039,200,30,00001000']);
+      _Hasync.push(['Histats.fasi', '1']);
+      _Hasync.push(['Histats.track_hits', '']);
+      (function() {
+        var hs = document.createElement('script');
+        hs.async = true;
+        hs.src = 'https://s10.histats.com/js15_as.js';
+        (document.head || document.body).appendChild(hs);
+      })();
+    </script>
+    <noscript><img src="https://sstatic1.histats.com/0.gif?{{ $histats }}&amp;101" alt="" width="1" height="1"></noscript>
+  @endif
+
   <p class="p-5 text-center text-[13px] text-white/90">
     &#169; 2021-{{ now()->year }}
     <a href="https://diskominfo.kendarikota.go.id" target="_blank" rel="noopener" class="hover:underline">Dinas Komunikasi dan Informatika Kota Kendari</a>
