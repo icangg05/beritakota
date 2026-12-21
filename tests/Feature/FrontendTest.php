@@ -4,7 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Post;
+use App\Models\User;
+use App\Support\Gambar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Js;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class FrontendTest extends TestCase
@@ -418,6 +423,51 @@ class FrontendTest extends TestCase
         $this->get('/berita-singkat')->assertOk()->assertSeeInOrder(['fa-book-open', '1 menit baca'], false);
     }
 
+    public function test_video_opening_the_content_takes_the_place_of_the_cover(): void
+    {
+        $video = fn (string $id, string $atribut = ' data-rata="tengah"') => '<div data-youtube-video'.$atribut.'><iframe src="https://www.youtube-nocookie.com/embed/'
+            .$id.'?start&#61;90&amp;rel&#61;0" width="640" height="360" allowfullscreen="true" loading="lazy" title="Video YouTube"></iframe></div>';
+        Post::factory()->create(['slug' => 'video-tanpa-sampul', 'title' => 'Siaran Langsung', 'content' => $video('DZ1wKqo1Luo')."\n<p>Keterangan video.</p>"]);
+        Post::factory()->create([
+            'slug' => 'video-bersampul', 'content' => $video('X9TDnHJf8IM'),
+            'image' => 'https://berita.kendarikota.go.id/wp-content/uploads/2023/12/sampul.jpg',
+        ]);
+        Post::factory()->create(['slug' => 'video-di-tengah', 'title' => 'Video di Tengah', 'content' => '<p>Pembuka.</p>'.$video('abcDEF12345')]);
+        Post::factory()->create([
+            'slug' => 'video-dikecilkan', 'title' => 'Video Dikecilkan',
+            'content' => $video('abcDEF12345', ' data-rata="kiri" style="width: 50%"').'<p>Teks di sisi video.</p>',
+        ]);
+
+        // Tanpa sampul sendiri: gambar muka dari YouTube (yang lebih tajam dipasang JavaScript bila ada), bukan gambar
+        // bawaan. Pemutar dimuat saat diklik dan langsung diputar dari detik yang sama; tanpa JavaScript membuka YouTube.
+        $this->get('/video-tanpa-sampul')->assertOk()
+            ->assertSee('src="https://i.ytimg.com/vi/DZ1wKqo1Luo/hqdefault.jpg"', false)
+            ->assertSee('videoSampul('.Js::from('https://www.youtube-nocookie.com/embed/DZ1wKqo1Luo?start=90&rel=0&autoplay=1')->toHtml()
+                .', '.Js::from(['https://i.ytimg.com/vi/DZ1wKqo1Luo/maxresdefault.jpg', 'https://i.ytimg.com/vi/DZ1wKqo1Luo/sddefault.jpg'])->toHtml().')', false)
+            ->assertSee('href="https://www.youtube.com/watch?v=DZ1wKqo1Luo"', false)
+            ->assertSee('aria-label="Putar video: Siaran Langsung"', false)
+            ->assertDontSee('data-youtube-video', false)
+            ->assertDontSee('Perbesar gambar utama')
+            ->assertDontSee('<img src="'.Gambar::bawaan().'" alt="Siaran Langsung"', false)
+            ->assertSee('<p>Keterangan video.</p>', false);
+
+        // Sampul sendiri menjadi gambar muka video.
+        $this->get('/video-bersampul')->assertOk()
+            ->assertSee('src="https://berita.kendarikota.go.id/wp-content/uploads/2023/12/sampul.jpg"', false)
+            ->assertDontSee('i.ytimg.com', false)
+            ->assertSee('videoSampul('.Js::from('https://www.youtube-nocookie.com/embed/X9TDnHJf8IM?start=90&rel=0&autoplay=1')->toHtml().', [])', false)
+            ->assertSee('href="https://www.youtube.com/watch?v=X9TDnHJf8IM"', false)
+            ->assertDontSee('data-youtube-video', false);
+
+        // Video di tengah isi atau yang diatur penulis di sisi teks tetap di isi; sampul seperti biasa.
+        foreach (['/video-di-tengah' => 'Video di Tengah', '/video-dikecilkan' => 'Video Dikecilkan'] as $alamat => $judul) {
+            $this->get($alamat)->assertOk()
+                ->assertSee('data-youtube-video', false)
+                ->assertDontSee('videoSampul', false)
+                ->assertSee('<img src="'.Gambar::bawaan().'" alt="'.$judul.'" fetchpriority="high"', false);
+        }
+    }
+
     public function test_reading_progress_bar_only_on_post_pages(): void
     {
         Post::factory()->create(['slug' => 'berita-dibaca', 'content' => '<p>Isi.</p>']);
@@ -458,7 +508,7 @@ class FrontendTest extends TestCase
 
         // Halaman login menghapus tanda itu, kerangka panel memasangnya.
         $this->get(route('admin.login'))->assertOk()->assertSee("localStorage.removeItem('{$tanda}')", false);
-        $this->actingAs(\App\Models\User::factory()->create())->get(route('admin.dashboard'))->assertOk()
+        $this->actingAs(User::factory()->create())->get(route('admin.dashboard'))->assertOk()
             ->assertSee("localStorage.setItem('{$tanda}', '1')", false);
     }
 
@@ -500,7 +550,7 @@ class FrontendTest extends TestCase
         $dipakai = [];
 
         foreach ([resource_path('views'), app_path()] as $folder) {
-            foreach (\Illuminate\Support\Facades\File::allFiles($folder) as $berkas) {
+            foreach (File::allFiles($folder) as $berkas) {
                 preg_match_all('/\bfa-(?:solid|regular|brands) fa-([a-z0-9-]+)/', $berkas->getContents(), $cocok);
                 $dipakai = [...$dipakai, ...$cocok[1]];
             }
@@ -509,7 +559,7 @@ class FrontendTest extends TestCase
         $this->assertNotEmpty($dipakai);
 
         foreach (array_unique($dipakai) as $nama) {
-            $impor = 'fa'.\Illuminate\Support\Str::studly($nama);
+            $impor = 'fa'.Str::studly($nama);
             $this->assertMatchesRegularExpression(
                 '/\b'.$impor.'\b/',
                 $ikonJs,

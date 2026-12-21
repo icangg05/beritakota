@@ -39,6 +39,13 @@ class ImporWordpressTest extends TestCase
     private array $detail = [];
 
     /**
+     * Alamat yang ditempel di kotak "Video" WordPress per path halaman berita situs lama (berita berformat video).
+     *
+     * @var array<string, string>
+     */
+    private array $video = [];
+
+    /**
      * Berkas di /wp-content/uploads situs lama per path: 'hilang' (HTTP 404), 'gagal' (HTTP 500), atau isi berkasnya.
      * Path lain: gambar JPEG.
      *
@@ -74,7 +81,7 @@ class ImporWordpressTest extends TestCase
 
             $angka = array_key_exists($path, $this->detail) ? $this->detail[$path] : ['0', '0'];
 
-            return $angka === 'gagal' ? Http::response('Galat', 500) : Http::response($this->halamanDetail($angka));
+            return $angka === 'gagal' ? Http::response('Galat', 500) : Http::response($this->halamanDetail($angka, $this->video[$path] ?? null));
         }]);
     }
 
@@ -532,7 +539,7 @@ class ImporWordpressTest extends TestCase
         // Berita yang sudah diambil tidak meminta halamannya lagi kecuali diperbarui.
         $halamanDetail = fn () => Http::recorded(fn (Request $request) => ! str_contains($request->url(), '/wp-json/'))->count();
         $sebelum = $halamanDetail();
-        $this->assertSame([], app(ImporWordpress::class)->statistik([$this->pos(1), $this->pos(2)]));
+        $this->assertSame([], app(ImporWordpress::class)->bacaHalamanLama([$this->pos(1), $this->pos(2)]));
         $this->assertSame($sebelum, $halamanDetail());
 
         // Angka dibaca di halaman sudah memuat kunjungan pengunjung ini (PostController): 22.900 + 1.
@@ -550,10 +557,10 @@ class ImporWordpressTest extends TestCase
         Post::where('source_id', 1)->update(['views' => 30000, 'shares' => 6]);
 
         $this->detail = ['/berita-lama-1/' => ['8.7k', '22.9k']];
-        $statistik = $impor->statistik([$this->pos(1)], ['perbarui' => true]);
-        $this->assertSame([1 => ['views' => 22900, 'shares' => 8700]], $statistik);
+        $halaman = $impor->bacaHalamanLama([$this->pos(1)], ['perbarui' => true]);
+        $this->assertSame([1 => ['statistik' => ['views' => 22900, 'shares' => 8700], 'video' => null]], $halaman);
 
-        $hasil = $impor->simpan($this->pos(1), $admin, ['perbarui' => true], $statistik[1]);
+        $hasil = $impor->simpan($this->pos(1), $admin, ['perbarui' => true], $halaman[1]['statistik']);
 
         $this->assertSame(ImporWordpress::DIPERBARUI, $hasil['status']);
         $this->assertSame(['views' => 30000, 'shares' => 8700], Post::where('source_id', 1)->sole()->only('views', 'shares'));
@@ -576,6 +583,119 @@ class ImporWordpressTest extends TestCase
 
         $this->assertSame(['views' => 887, 'shares' => 337], ImporWordpress::statistikDariHalaman($this->halamanDetail(['337', '887'])));
         $this->assertNull(ImporWordpress::statistikDariHalaman('<html><body>Tanpa penghitung</body></html>'));
+    }
+
+    public function test_video_of_old_video_posts_is_read_from_the_page_and_put_at_the_top_of_the_content(): void
+    {
+        // Di situs lama (JNews) alamat video tersimpan di meta pos, jadi isi dari REST API tanpa video, sering kosong.
+        $this->video = [
+            '/berita-lama-1/' => 'https://www.youtube.com/watch?v=DZ1wKqo1Luo&feature=share',
+            '/berita-lama-2/' => 'https://youtu.be/X9TDnHJf8IM',
+            '/berita-lama-3/' => 'https://www.youtube.com/watch?v=pfqAfGmlPFw&t=4575s',
+        ];
+        $this->detail = ['/berita-lama-3/' => null];
+        $video = fn (int $id, string $isi) => $this->pos($id, ['format' => 'video', 'content' => ['rendered' => $isi]]);
+        $this->fakeApi([[
+            $video(1, ''),
+            // Penulis ikut menempel video yang sama di isi: tidak dobel.
+            $video(2, '<p class="wp-block-paragraph"></p><p>Simak videonya.</p><figure class="wp-block-embed is-provider-youtube"><div class="wp-block-embed__wrapper">https://youtu.be/X9TDnHJf8IM</div></figure>'),
+            // Halaman tanpa penghitung tetap dibaca videonya.
+            $video(3, '<p class="wp-block-paragraph"></p><p>Laporan langsung.</p>'),
+            $this->pos(4),
+        ]]);
+        $admin = User::factory()->admin()->create();
+
+        Livewire::actingAs($admin)->test(Impor::class)
+            ->set('dari', '2026-11-01')->set('sampai', '2026-11-30')
+            ->call('mulai')
+            ->assertSet('status', Impor::SELESAI)
+            ->assertSet('hitung.baru', 4);
+
+        $isi = fn (int $id) => Post::where('source_id', $id)->sole()->content;
+        $semat = fn (string $src) => '<div data-youtube-video data-rata="tengah"><iframe src="'.$src.'" width="640" height="360" allowfullscreen="true" loading="lazy" title="Video YouTube"></iframe></div>';
+
+        // Bentuknya sama dengan video dari tombol video di editor, jadi bisa disunting di sana.
+        $this->assertSame($semat('https://www.youtube-nocookie.com/embed/DZ1wKqo1Luo?rel&#61;0'), $isi(1));
+        $this->assertSame(1, substr_count($isi(2), 'X9TDnHJf8IM'));
+        $this->assertStringNotContainsString('data-youtube-video', $isi(2));
+        $this->assertSame($semat('https://www.youtube-nocookie.com/embed/pfqAfGmlPFw?start&#61;4575&amp;rel&#61;0')."\n<p>Laporan langsung.</p>", $isi(3));
+        $this->assertStringNotContainsString('youtube', $isi(4));
+
+        // Di halaman berita videonya tampil di tempat sampul (App\Support\VideoUtama), tidak dobel.
+        $this->get('/berita-lama-1')->assertOk()
+            ->assertSee('href="https://www.youtube.com/watch?v=DZ1wKqo1Luo"', false)
+            ->assertDontSee('data-youtube-video', false);
+    }
+
+    public function test_youtube_addresses_are_turned_into_embed_addresses(): void
+    {
+        $embed = fn (string $id, string $q = '') => 'https://www.youtube-nocookie.com/embed/'.$id.'?'.$q.'rel=0';
+
+        $this->assertSame($embed('ZzQCvePnJcE'), ImporWordpress::alamatYoutube('https://www.youtube.com/watch?v=ZzQCvePnJcE&feature=share&fbclid=IwAR2xJ'));
+        $this->assertSame($embed('X9TDnHJf8IM'), ImporWordpress::alamatYoutube('https://youtu.be/X9TDnHJf8IM?list=UUFytYxv0Xw4WnDTQUKfRQCg'));
+        $this->assertSame($embed('g8ThHg72JWc'), ImporWordpress::alamatYoutube('https://studio.youtube.com/video/g8ThHg72JWc/edit'));
+        $this->assertSame($embed('abcDEF12345'), ImporWordpress::alamatYoutube('https://www.youtube.com/live/abcDEF12345?si=xyz'));
+        $this->assertSame($embed('abcDEF12345'), ImporWordpress::alamatYoutube('https://m.youtube.com/shorts/abcDEF12345'));
+        $this->assertSame($embed('abcDEF12345', 'start=18&'), ImporWordpress::alamatYoutube('https://www.youtube.com/watch?v=abcDEF12345&t=18s'));
+        $this->assertSame($embed('abcDEF12345', 'start=3723&'), ImporWordpress::alamatYoutube('https://youtu.be/abcDEF12345?t=1h2m3s'));
+        $this->assertSame($embed('abcDEF12345', 'start=90&'), ImporWordpress::alamatYoutube('https://www.youtube.com/embed/abcDEF12345?start=90'));
+        $this->assertNull(ImporWordpress::alamatYoutube('https://vimeo.com/123456789'));
+        $this->assertNull(ImporWordpress::alamatYoutube('https://www.youtube.com/channel/UCabc'));
+        $this->assertNull(ImporWordpress::alamatYoutube('https://youtube.com.situs-lain.test/watch?v=abcDEF12345'));
+        $this->assertNull(ImporWordpress::alamatYoutube(''));
+
+        $this->assertSame($embed('DZ1wKqo1Luo'), ImporWordpress::videoDariHalaman($this->halamanDetail(['1', '2'], 'https://www.youtube.com/watch?v=DZ1wKqo1Luo&feature=share')));
+        $this->assertNull(ImporWordpress::videoDariHalaman($this->halamanDetail(['1', '2'])));
+        // Berita berformat video yang kotak videonya dibiarkan kosong.
+        $this->assertNull(ImporWordpress::videoDariHalaman("<div class='jeg_featured_video_wrapper'><div class=\"jeg_video_container\" style=\"display: none;\"></div></div>"));
+    }
+
+    public function test_command_adds_missing_videos_to_posts_imported_before(): void
+    {
+        $diubah = Carbon::parse('2024-01-05 08:00:00');
+        $buat = fn (int $id, string $isi) => Post::factory()->create([
+            'source' => Post::SOURCE_WORDPRESS, 'source_id' => $id, 'slug' => "berita-lama-{$id}", 'content' => $isi, 'updated_at' => $diubah,
+        ]);
+        $buat(1, '');
+        $buat(2, '<p>Video: https://youtu.be/X9TDnHJf8IM</p>');
+        $buat(3, '<p>Berita biasa.</p>');
+        $buat(4, '<p>Video kosong.</p>');
+        $buat(5, '<p>Halaman gagal.</p>');
+        Post::factory()->create(['slug' => 'tulisan-redaksi', 'content' => '<p>Tulisan redaksi.</p>']);
+
+        $this->video = [
+            '/berita-lama-1/' => 'https://www.youtube.com/watch?v=DZ1wKqo1Luo',
+            '/berita-lama-2/' => 'https://youtu.be/X9TDnHJf8IM',
+            '/berita-lama-5/' => 'https://youtu.be/abcDEF12345',
+        ];
+        $this->detail = ['/berita-lama-5/' => 'gagal'];
+        Http::fake([self::API.'/posts*' => function (Request $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+            $this->assertSame('id,link,format', $q['_fields']);
+            $this->assertEqualsCanonicalizing(['1', '2', '3', '4', '5'], explode(',', $q['include']));
+
+            return Http::response(array_map(fn (int $id) => [
+                'id' => $id, 'link' => self::SITUS."/berita-lama-{$id}/", 'format' => $id === 3 ? 'standard' : 'video',
+            ], [1, 2, 3, 4, 5]));
+        }]);
+
+        $this->artisan('berita:video-wordpress', ['--coba' => true])
+            ->expectsOutputToContain('1 berita akan diberi video, 1 sudah memuat videonya, 1 tanpa video YouTube di situs lama, 1 gagal')
+            ->assertSuccessful();
+        $this->assertSame('', Post::where('source_id', 1)->sole()->content);
+
+        $this->artisan('berita:video-wordpress')->expectsOutputToContain('1 berita diberi video')->assertSuccessful();
+
+        $post = Post::where('source_id', 1)->sole();
+        $this->assertStringStartsWith('<div data-youtube-video data-rata="tengah"><iframe src="https://www.youtube-nocookie.com/embed/DZ1wKqo1Luo?rel&#61;0"', $post->content);
+        $this->assertTrue($post->updated_at->equalTo($diubah), 'Tanggal diperbarui berita tidak berubah.');
+        $this->assertSame('<p>Video: https://youtu.be/X9TDnHJf8IM</p>', Post::where('source_id', 2)->sole()->content);
+        $this->assertSame('<p>Berita biasa.</p>', Post::where('source_id', 3)->sole()->content);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/berita-lama-3/'));
+
+        // Dijalankan lagi: tidak ada yang dobel.
+        $this->artisan('berita:video-wordpress')->expectsOutputToContain('0 berita diberi video, 2 sudah memuat videonya')->assertSuccessful();
+        $this->assertSame(1, substr_count(Post::where('source_id', 1)->sole()->content, 'DZ1wKqo1Luo'));
     }
 
     public function test_slug_already_used_by_another_post_is_skipped(): void
@@ -973,12 +1093,18 @@ class ImporWordpressTest extends TestCase
     }
 
     /**
-     * Potongan halaman berita situs lama (tema JNews) dengan penghitungnya.
+     * Potongan halaman berita situs lama (tema JNews) dengan penghitungnya, dan video di atas judul bila berita
+     * berformat video (markah seperti aslinya, & ditulis &#038;).
      *
      * @param  array{0: string, 1: string}|null  $angka  [dibagikan, dibaca]; null = tanpa penghitung
      */
-    private function halamanDetail(?array $angka): string
+    private function halamanDetail(?array $angka, ?string $video = null): string
     {
+        $unggulan = $video === null ? '' : '<div class="jeg_featured featured_video top_right" data-following=\'\' data-position=\'top_right\'>'
+            ."<div class='jeg_featured_video_wrapper'><div data-src=\"".str_replace('&', '&#038;', $video).'" data-type="youtube" '
+            .'data-repeat="false" data-autoplay="false" class="youtube-class clearfix"><div class="jeg_video_container"></div></div>'
+            ."<div class='floating_close'></div></div></div>";
+
         $penghitung = $angka === null ? '' : <<<HTML
                 <div class="jeg_share_stats">
                     <div class="jeg_share_count">
@@ -991,7 +1117,7 @@ class ImporWordpressTest extends TestCase
                 </div>
             HTML;
 
-        return "<!DOCTYPE html><html><body><div class=\"jeg_share_top_container\">{$penghitung}</div></body></html>";
+        return "<!DOCTYPE html><html><body>{$unggulan}<div class=\"jeg_share_top_container\">{$penghitung}</div></body></html>";
     }
 
     /** Pos WordPress seperti jawaban /wp/v2/posts?_embed=wp:featuredmedia,wp:term. */

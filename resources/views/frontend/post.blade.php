@@ -27,6 +27,9 @@
   $alsoReadHtml = $alsoRead ? view('components.berita.baca-juga', ['news' => $alsoRead])->render() : '';
   // Gambar lokal di isi yang berkasnya hilang diganti gambar bawaan (App\Support\Gambar::perbaikiIsi).
   $content = \App\Support\Gambar::perbaikiIsi((string) $post->content);
+  // Video YouTube yang membuka isi tampil di tempat sampul (App\Support\VideoUtama), jadi dibuang dari isi.
+  $video = \App\Support\VideoUtama::dariIsi($content);
+  $content = $video['isi'] ?? $content;
   $contentWithAlsoRead = $alsoRead ? insert_after_paragraph($content, $alsoReadHtml) : null;
   $initial = str($post->authorName())->trim()->substr(0, 1)->upper();
 
@@ -126,8 +129,42 @@
 
       {{-- Gambar utama: berkas sampulnya sendiri (hasil kompres otomatis saat diunggah), bukan versi kecil seperti
            di kartu dan daftar halaman lain. Tombolnya membuka penampil gambar dengan berkas yang sama (data-penuh).
-           Berita tanpa sampul memakai gambar bawaan dan tidak bisa diperbesar. --}}
-      @if ($post->hasImage())
+           Berita tanpa sampul memakai gambar bawaan dan tidak bisa diperbesar.
+
+           Berita yang diawali video: sampul menjadi gambar muka videonya dan pemutar YouTube baru dimuat saat
+           diklik (videoSampul di resources/js/app.js). Tanpa sampul sendiri dipakai gambar muka dari YouTube,
+           dipotong 16 : 9 karena versi yang selalu ada berpita hitam. Tanpa JavaScript tautannya membuka YouTube. --}}
+      @if ($video)
+        @php
+          $gambarTajam = $post->hasImage() ? [] : [
+              \App\Support\VideoUtama::gambar($video['id'], 'maxresdefault'),
+              \App\Support\VideoUtama::gambar($video['id'], 'sddefault'),
+          ];
+        @endphp
+        <div x-data="videoSampul(@js($video['putar']), @js($gambarTajam))"
+          class="mb-2.5">
+          <template x-if="putar">
+            <iframe x-bind:src="alamat" title="Video YouTube: {{ $post->title }}" allowfullscreen
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              class="block aspect-video w-full rounded-[7px] border-0 bg-black"></iframe>
+          </template>
+          <a href="{{ \App\Support\VideoUtama::tautan($video['id']) }}" target="_blank" rel="noopener"
+            x-show="!putar" x-on:click.prevent="putar = true" aria-label="Putar video: {{ $post->title }}"
+            class="group relative block w-full rounded-[7px]">
+            <img x-ref="gambar" alt="{{ $post->title }}" fetchpriority="high"
+              src="{{ $post->hasImage() ? $post->coverUrl() : \App\Support\VideoUtama::gambar($video['id']) }}"
+              @class([
+                  'tepi-sampul w-full rounded-[7px] bg-garis dark:bg-dark-garis',
+                  'aspect-video object-cover' => !$post->hasImage(),
+              ])>
+            <span
+              class="pointer-events-none absolute inset-0 m-auto flex size-14 items-center justify-center rounded-full bg-black/60 text-xl text-white shadow-lg transition-colors duration-300 group-hover:bg-aksi md:size-16 md:text-2xl"
+              aria-hidden="true">
+              <i class="fa-solid fa-play ms-1"></i>
+            </span>
+          </a>
+        </div>
+      @elseif ($post->hasImage())
         <button type="button" data-penampil-pemicu data-penuh="{{ $post->imageUrl() }}"
           aria-label="Perbesar gambar utama" class="group relative mb-2.5 block w-full rounded-[7px]">
           <img src="{{ $post->coverUrl() }}" alt="{{ $post->title }}" fetchpriority="high"

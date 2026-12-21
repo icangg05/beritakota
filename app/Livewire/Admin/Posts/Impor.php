@@ -369,12 +369,14 @@ class Impor extends Component
         $this->total = $hasilHalaman['total'];
         $this->totalHalaman = $hasilHalaman['total_halaman'];
 
-        // Jumlah dibaca dan dibagikan di situs lama, agar tidak mulai dari nol.
-        $statistik = $impor->statistik($hasilHalaman['berita'], $this->proses['opsi']);
+        // Jumlah dibaca dan dibagikan di situs lama (agar tidak mulai dari nol) dan video berita berformat video.
+        $halamanLama = $impor->bacaHalamanLama($hasilHalaman['berita'], $this->proses['opsi']);
 
         foreach ($hasilHalaman['berita'] as $wp) {
+            $dariHalaman = $halamanLama[(int) ($wp['id'] ?? 0)] ?? [];
+
             try {
-                $hasil = $impor->simpan($wp, auth()->user(), $this->proses['opsi'], $statistik[(int) ($wp['id'] ?? 0)] ?? null);
+                $hasil = $impor->simpan($wp, auth()->user(), $this->proses['opsi'], $dariHalaman['statistik'] ?? null, $dariHalaman['video'] ?? null);
             } catch (Throwable $e) {
                 report($e);
 

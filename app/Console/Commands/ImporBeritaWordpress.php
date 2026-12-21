@@ -91,10 +91,11 @@ class ImporBeritaWordpress extends Command
                 return self::FAILURE;
             }
 
-            $statistik = $impor->statistik($hasilHalaman['berita'], $opsi);
+            $halamanLama = $impor->bacaHalamanLama($hasilHalaman['berita'], $opsi);
 
             foreach ($hasilHalaman['berita'] as $wp) {
-                $hasil = $impor->simpan($wp, $penulis, $opsi, $statistik[(int) ($wp['id'] ?? 0)] ?? null);
+                $dariHalaman = $halamanLama[(int) ($wp['id'] ?? 0)] ?? [];
+                $hasil = $impor->simpan($wp, $penulis, $opsi, $dariHalaman['statistik'] ?? null, $dariHalaman['video'] ?? null);
                 $hitung[$hasil['status']]++;
                 array_push($kategoriBaru, ...$hasil['kategori_baru']);
                 $keterangan = $hasil['alasan'] ?? implode('; ', array_filter([

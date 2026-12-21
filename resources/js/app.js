@@ -340,6 +340,30 @@ Alpine.data('salinTautan', (url) => ({
     },
 }));
 
+// Sampul berita yang diawali video YouTube (resources/views/frontend/post.blade.php): pemutarnya baru dimuat saat
+// gambar muka diklik, lalu langsung diputar. tajam: gambar muka YouTube yang lebih tajam, terbaik dulu; yang pertama
+// dimiliki videonya dipasang. Ukuran yang tidak dimiliki dijawab YouTube dengan gambar abu-abu 120 piksel.
+Alpine.data('videoSampul', (alamat, tajam = []) => ({
+    putar: false,
+    alamat,
+
+    init() {
+        const coba = ([src, ...sisa]) => {
+            if (!src) return;
+
+            const uji = new Image();
+            uji.onload = () => {
+                if (uji.naturalWidth <= 120) return coba(sisa);
+                if (this.$refs.gambar) this.$refs.gambar.src = src;
+            };
+            uji.onerror = () => coba(sisa);
+            uji.src = src;
+        };
+
+        coba(tajam);
+    },
+}));
+
 Alpine.data('kunjungan', kunjungan);
 
 window.Alpine = Alpine;
