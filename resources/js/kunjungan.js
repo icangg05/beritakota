@@ -13,11 +13,57 @@
  | - siap: angka menghitung naik sekali (bagi yang memilih gerak minimal, angkanya langsung tampil);
  | - gagal: skrip Histats gagal dimuat (pemblokir iklan, jaringan) atau angkanya tidak tiba dalam BATAS_TUNGGU, blok
  |   disembunyikan supaya kerangkanya tidak berkilau selamanya. Angka yang tiba terlambat tetap ditampilkan.
+ |
+ | Jawaban penghitung Histats (s4.histats.com/stats/…) ikut menyisipkan skrip mitra iklannya, e.dtscout.com, yang lalu
+ | memanggil berantai belasan pelacak pihak ketiga (Tynt/33across, Eyeota, Lotame, The Trade Desk, Yahoo, …): halaman
+ | jadi berat, data pengunjung terkirim ke pialang iklan, dan konsol penuh error SSL dari ps.eyeota.net. tangkalPelacak
+ | menolak memasang skrip, iframe, dan gambar dari domain PELACAK, jadi rantainya putus di mata rantai pertama. Angka
+ | kunjungan tidak terpengaruh karena dicatat dan dikirim oleh server Histats sendiri.
  */
 const PENGHITUNG = 1039;
 const NILAI = `_HistatsCounterGraphics_${PENGHITUNG}_setValues`;
 const LAMA_HITUNG = 1400;
 const BATAS_TUNGGU = 15000;
+const PELACAK = /(^|\.)(dtscout\.com|dtscdn\.com|tynt\.com|33across\.com)$/i;
+
+let tertangkal = false;
+
+/** Elemen yang boleh dipasang: semua kecuali skrip, iframe, dan gambar yang sumbernya domain PELACAK. */
+function bolehDipasang(node) {
+    if (node?.nodeType !== Node.ELEMENT_NODE || !['SCRIPT', 'IFRAME', 'IMG'].includes(node.tagName)) {
+        return true;
+    }
+
+    const sumber = node.getAttribute('src');
+    if (!sumber) {
+        return true;
+    }
+
+    try {
+        return !PELACAK.test(new URL(sumber, window.location.href).hostname);
+    } catch {
+        return true;
+    }
+}
+
+/**
+ * Bungkus insertBefore dan appendChild sekali per halaman (Histats memakai insertBefore). Elemen yang ditolak
+ * dikembalikan tanpa dipasang, seperti hasil pemasangan biasa, supaya skrip pemanggilnya tidak melempar galat.
+ */
+function tangkalPelacak() {
+    if (tertangkal) {
+        return;
+    }
+    tertangkal = true;
+
+    const { insertBefore, appendChild } = Node.prototype;
+    Node.prototype.insertBefore = function (node, acuan) {
+        return bolehDipasang(node) ? insertBefore.call(this, node, acuan) : node;
+    };
+    Node.prototype.appendChild = function (node) {
+        return bolehDipasang(node) ? appendChild.call(this, node) : node;
+    };
+}
 
 const angka = new Intl.NumberFormat('id-ID');
 
@@ -29,8 +75,10 @@ function bacaTotal(daftar) {
     return Number.isSafeInteger(total) && total > 0 ? total : null;
 }
 
-/** Pasang kode pelacak Histats (antrean _Hasync seperti kode resminya) lalu muat skripnya. */
+/** Pasang penangkal pelacak dan kode pelacak Histats (antrean _Hasync seperti kode resminya), lalu muat skripnya. */
 function muatHistats(situs, gagal) {
+    tangkalPelacak();
+
     window._Hasync = window._Hasync || [];
     window._Hasync.push(
         ['Histats.start', `1,${situs},4,${PENGHITUNG},200,30,00001000`],
