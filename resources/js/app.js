@@ -503,14 +503,19 @@ function initCarousels() {
 }
 
 /* ------------------------------------------------------------------
- | Kepala lengket mengecil mengikuti guliran (components/site-header.blade.php)
+ | Kepala lengket mengecil saat halaman digulir (components/site-header.blade.php)
  |
- | Sejak kepala menempel di atas layar (bar tanggal sudah lewat), ukurannya turun sebanding dengan jarak guliran:
- | --ciut di <header> naik dari 0 ke 1 sepanjang JARAK_CIUT piksel, dan kelas calc() di Blade memakainya untuk
- | tinggi bilah (55px ke 44px), logo (ke 80%), serta teks menu dan ikon (ke 90%). Digulir balik ke atas, kepala
- | membesar lagi lewat jalur yang sama. Kotak <header> tidak berubah tinggi, jadi isi halaman tidak ikut bergeser.
+ | Begitu halaman digulir AMBANG_CIUT piksel melewati bar tanggal, --ciut di <header> berganti dari 0 ke 1 dan kelas
+ | calc() di Blade mengecilkan tinggi bilah (55px ke 44px), logo (ke 80%), serta teks menu dan ikon (ke 90%) dalam
+ | satu gerakan transisi 150ms. Digulir balik ke atas melewati titik yang sama, kepala membesar lagi. Kotak <header>
+ | tidak berubah tinggi, jadi isi halaman tidak ikut bergeser.
+ |
+ | Dulu --ciut naik sedikit demi sedikit sebanding jarak guliran sepanjang 200px. Itu membuat sekitar 40 elemen
+ | kepala dihitung ulang gayanya, ditata, dan digambar ulang di setiap bingkai guliran, dan transisinya dimulai ulang
+ | tiap bingkai sehingga kepala tertinggal dari guliran (terasa patah-patah saat digulir pelan di desktop, 25 Des
+ | 2026). Sekarang --ciut hanya ditulis saat melewati ambang; guliran biasa cukup membandingkan satu angka.
  * ------------------------------------------------------------------ */
-const JARAK_CIUT = 200;
+const AMBANG_CIUT = 100;
 
 function initKepala() {
     const kepala = document.querySelector('[data-kepala]');
@@ -526,7 +531,7 @@ function initKepala() {
     const perbarui = () => {
         terjadwal = false;
 
-        const ciut = Math.min(Math.max((window.scrollY - mulai) / JARAK_CIUT, 0), 1).toFixed(3);
+        const ciut = window.scrollY > mulai + AMBANG_CIUT ? '1' : '0';
 
         if (ciut !== terpasang) {
             terpasang = ciut;

@@ -7,12 +7,15 @@
       ? [['title' => $mainCategory->name, 'url' => $mainCategory->url()], ['title' => $post->title]]
       : [['title' => $post->title]];
 
-  $shareText = $post->title;
+  // Teks bagikan sama di semua tombol: "Judul | Baca selengkapnya: alamat" (teks_bagikan, app/Helpers/helpers.php).
+  // X dan Telegram menerima seluruh teks dalam satu parameter: X tidak perlu url terpisah (tautannya sudah di teks),
+  // dan Telegram menaruh parameter url di depan text, jadi seluruh teks dimasukkan ke url supaya judulnya di depan.
+  $shareText = teks_bagikan($post->title, $url);
   $shares = [
       ['label' => 'Facebook', 'icon' => 'fa-brands fa-facebook-f', 'url' => 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode($url), 'class' => 'bg-[#0866ff] hover:bg-[#1a50a6]'],
-      ['label' => 'X', 'icon' => 'fa-brands fa-x-twitter', 'url' => 'https://twitter.com/intent/tweet?url=' . rawurlencode($url) . '&text=' . rawurlencode($shareText), 'class' => 'bg-teks hover:bg-[#3a3333] dark:bg-gray-700 dark:hover:bg-gray-600'],
-      ['label' => 'WhatsApp', 'icon' => 'fa-brands fa-whatsapp', 'url' => 'https://wa.me/?text=' . rawurlencode("*{$shareText}*\n\nBaca selengkapnya: {$url}"), 'class' => 'bg-[#30d14e] hover:bg-[#069d22]'],
-      ['label' => 'Telegram', 'icon' => 'fa-brands fa-telegram', 'url' => 'https://t.me/share/url?url=' . rawurlencode($url) . '&text=' . rawurlencode($shareText), 'class' => 'bg-[#34aae2] hover:bg-[#1f8fc4]'],
+      ['label' => 'X', 'icon' => 'fa-brands fa-x-twitter', 'url' => 'https://twitter.com/intent/tweet?text=' . rawurlencode($shareText), 'class' => 'bg-teks hover:bg-[#3a3333] dark:bg-gray-700 dark:hover:bg-gray-600'],
+      ['label' => 'WhatsApp', 'icon' => 'fa-brands fa-whatsapp', 'url' => 'https://wa.me/?text=' . rawurlencode(teks_bagikan($post->title, $url, true)), 'class' => 'bg-[#30d14e] hover:bg-[#069d22]'],
+      ['label' => 'Telegram', 'icon' => 'fa-brands fa-telegram', 'url' => 'https://t.me/share/url?url=' . rawurlencode($shareText), 'class' => 'bg-[#34aae2] hover:bg-[#1f8fc4]'],
   ];
   $stats = [
       ['kolom' => 'shares', 'label' => 'Dibagikan', 'kata' => 'dibagikan', 'nilai' => (int) $post->shares],

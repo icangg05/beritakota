@@ -36,9 +36,10 @@
 
 {{-- Bilah kepala navy web kota (kota, #173454 seperti kdi-kendarikota); menu aktif berlatar navy lebih gelap bergaris
      bawah putih. Sama di kedua tema.
-     Kepala mengecil mengikuti guliran: initKepala (resources/js/app.js) mengisi --ciut di <header> dari 0 (belum
-     digulir) sampai 1 (ukuran terkecil) sebanding dengan jarak guliran, dan kelas calc() di bawah memakainya: bilah
-     turun dari 55px ke 44px, logo ke 80%, teks menu dan ikon ke 90%. Tanpa JavaScript --ciut kosong dan kepala tetap
+     Kepala mengecil saat halaman digulir: initKepala (resources/js/app.js) mengganti --ciut di <header> dari 0 ke 1
+     begitu halaman digulir melewati ambang di bawah bar tanggal (balik ke 0 saat digulir ke atas lagi), dan kelas
+     calc() di bawah memakainya dengan transisi 150ms: bilah turun dari 55px ke 44px, logo ke 80%, teks menu dan
+     ikon ke 90%. Tanpa JavaScript --ciut kosong dan kepala tetap
      ukuran penuh. Kotak <header> sendiri tetap 55px supaya isi halaman tidak ikut bergeser; sisa di bawah bilah
      tembus pandang dan tidak menangkap klik (pointer-events-none). Logo diperkecil dengan skala, bukan tinggi,
      supaya lebar deret menu tidak berubah dan butir menu tidak pindah keluar-masuk panel "Lainnya". --}}

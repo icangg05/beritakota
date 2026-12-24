@@ -33,6 +33,20 @@ if (! function_exists('gambar_bawaan')) {
     }
 }
 
+if (! function_exists('teks_bagikan')) {
+    /**
+     * Teks bagikan semua tombol share (X, WhatsApp, Telegram, tombol Bagikan di menu bawah HP): "Judul | Baca
+     * selengkapnya: alamat". $tebal membungkus judul dengan bintang supaya tebal di WhatsApp. Formatnya sama dengan
+     * tema WordPress situs lama (kb_teks_bagikan), supaya tautan yang dibagikan dari kedua situs terlihat sama.
+     */
+    function teks_bagikan(string $judul, string $alamat, bool $tebal = false): string
+    {
+        $judul = trim($judul);
+
+        return ($tebal ? '*'.$judul.'*' : $judul).' | Baca selengkapnya: '.$alamat;
+    }
+}
+
 if (! function_exists('format_views')) {
     function format_views($number)
     {

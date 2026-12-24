@@ -285,7 +285,7 @@
   <x-nav-mobile :navLinks="$navLinks" />
 
   {{-- Bilah menu bawah (mobile) --}}
-  <x-mobile-bar :navLinks="$navLinks" />
+  <x-mobile-bar :navLinks="$navLinks" :judulHalaman="filled($title) ? $fullTitle : $siteName" />
 
   {{-- Wadah widget Google Translate (tersembunyi); pemilihnya ada di bilah atas (components/pilih-bahasa). --}}
   <div id="google_translate_element" hidden></div>

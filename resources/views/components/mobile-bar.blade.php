@@ -4,16 +4,21 @@
   dibuka bersorot pil lebih terang. Tombol cari membuka kotak cari di kepala lengket dan berganti jadi tombol tutup
   selama kotak itu terbuka.
 --}}
-@props(['navLinks'])
+@props(['navLinks', 'judulHalaman' => null])
 
 @php
   $berita = $navLinks->firstWhere('slug', 'berita');
 
-  // Bagikan: di halaman berita teksnya sama dengan tombol WhatsApp di bawah judul (judul + tautan) dan kliknya ikut
-  // menambah angka "Dibagikan" lewat data-share-url (resources/js/app.js initPostStats). Halaman lain: alamatnya saja.
+  // Bagikan: teksnya sama dengan tombol WhatsApp di bawah judul berita, "*Judul* | Baca selengkapnya: alamat"
+  // (teks_bagikan). Di halaman berita kliknya ikut menambah angka "Dibagikan" lewat data-share-url
+  // (resources/js/app.js initPostStats). Halaman lain memakai judul halamannya (dari layout) dan alamatnya.
   $pos = request()->routeIs('posts.show') ? request()->route('post') : null;
   $pos = $pos instanceof \App\Models\Post ? $pos : null;
-  $shareText = rawurlencode($pos ? "*{$pos->title}*\n\nBaca selengkapnya: {$pos->url()}" : url()->current());
+  $shareText = rawurlencode(
+      $pos
+          ? teks_bagikan($pos->title, $pos->url(), true)
+          : teks_bagikan($judulHalaman ?: config('app.name'), url()->current(), true),
+  );
   $shareUrl = $pos ? route('posts.share', $pos) : null;
 
   // Yang bersorot: Beranda, Berita (kategori "berita"), atau Kategori untuk kategori lain.

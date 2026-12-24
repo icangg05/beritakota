@@ -530,17 +530,42 @@ class FrontendTest extends TestCase
         $diBerita = $menuBawah('/jalan-baru-diresmikan');
         $this->assertStringContainsString('data-share-url="'.route('posts.share', $post).'"', $diBerita);
         $this->assertStringContainsString(
-            'https://wa.me/?text='.rawurlencode("*Jalan Baru Diresmikan*\n\nBaca selengkapnya: ".$post->url()),
+            'https://wa.me/?text='.rawurlencode('*Jalan Baru Diresmikan* | Baca selengkapnya: '.$post->url()),
             $diBerita,
         );
 
-        // Halaman lain tidak punya berita untuk dihitung.
+        // Halaman lain tidak punya berita untuk dihitung; teksnya memakai nama situs (beranda) atau judul halaman.
         $diBeranda = $menuBawah('/');
-        $this->assertStringContainsString('https://wa.me/?text=', $diBeranda);
+        $this->assertStringContainsString(
+            'https://wa.me/?text='.rawurlencode('*'.config('app.name').'* | Baca selengkapnya: '.url('/')),
+            $diBeranda,
+        );
         $this->assertStringNotContainsString('data-share-url', $diBeranda);
+        $this->assertStringContainsString(
+            'https://wa.me/?text='.rawurlencode('*Cari berita - '.config('app.name').'* | Baca selengkapnya: '.route('search')),
+            $menuBawah(route('search')),
+        );
 
         $this->postJson(route('posts.share', $post))->assertOk()->assertJson(['shares' => 4]);
         $this->assertSame(4, $post->fresh()->shares);
+    }
+
+    public function test_share_buttons_use_the_same_text_format_as_the_old_site(): void
+    {
+        // Format sama dengan tema WordPress situs lama: "Judul | Baca selengkapnya: alamat", judul tebal di WhatsApp.
+        $post = Post::factory()->create(['title' => 'Jalan Baru Diresmikan', 'slug' => 'jalan-baru-diresmikan']);
+        $teks = rawurlencode('Jalan Baru Diresmikan | Baca selengkapnya: '.$post->url());
+        $html = html_entity_decode($this->get('/jalan-baru-diresmikan')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
+
+        $this->assertStringContainsString('https://www.facebook.com/sharer/sharer.php?u='.rawurlencode($post->url()).'"', $html);
+        $this->assertStringContainsString('https://twitter.com/intent/tweet?text='.$teks.'"', $html);
+        $this->assertStringContainsString('https://t.me/share/url?url='.$teks.'"', $html);
+        $this->assertSame(2, substr_count(
+            $html,
+            'https://wa.me/?text='.rawurlencode('*Jalan Baru Diresmikan* | Baca selengkapnya: '.$post->url()).'"',
+        ));
+        // Tidak ada lagi parameter url/text terpisah (X dan Telegram dulu menaruh tautan di depan judul).
+        $this->assertStringNotContainsString('&text=', $html);
     }
 
     public function test_every_font_awesome_icon_used_in_views_is_bundled(): void

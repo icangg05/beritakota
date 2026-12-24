@@ -1,5 +1,3 @@
-define('DISALLOW_FILE_MODS', true);
-
 # Portal Berita Kota Kendari
 
 Portal berita resmi Pemerintah Kota Kendari, dikelola Diskominfo Kota Kendari. Ada dua bagian:
