@@ -9,6 +9,13 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "2\",ui-sans-serif,system-ui,sans-serif",
+        "createdAt": "2026-12-25T06:51:21.718Z",
+        "reason": "Claude: font yang sama dengan DESIGN.md (Exo 2), ditulis 'Exo 2' berkutip tunggal karena halaman blokir dikirim lewat ErrorDocument .htaccess yang tidak boleh memuat kutip ganda; pemindai memenggal nama font"
+      }
+    ]
   }
 }
